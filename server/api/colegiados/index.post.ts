@@ -1,0 +1,290 @@
+import { v4 as uuidv4 } from 'uuid'
+import { hashPassword } from '../../utils/auth'
+import { executeQuery, executeQuerySingle, getConnection } from '../../utils/database'
+import type { CrearColegiadoRequest, ColegiadoResponse } from '~/shared/types/colegiado'
+import { colegiadoSchemas, validateData } from '../../utils/validation'
+import { applySanitization } from '../../utils/dataSanitization'
+import { logResourceAccess, AuditEventType } from '../../utils/auditLogger'
+import { getClientIPAddress } from '../../utils/auth'
+
+export default defineEventHandler(async (event) => {
+  let connection: any = null
+  
+  try {
+    const body = await readBody<CrearColegiadoRequest>(event)
+    const ipAddress = getClientIPAddress(event)
+    const userAgent = getHeader(event, 'user-agent') || 'unknown'
+
+    // Sanitización de datos (solo campos principales)
+    const sanitizedData = {
+      ...body,
+      nombres: applySanitization({ nombres: body.nombres }, { nombres: 'fullName' }).nombres,
+      apellidos: applySanitization({ apellidos: body.apellidos }, { apellidos: 'fullName' }).apellidos,
+      email: applySanitization({ email: body.email }, { email: 'email' }).email,
+      dni: applySanitization({ dni: body.dni }, { dni: 'dni' }).dni,
+      ...(body.telefono && { telefono: applySanitization({ telefono: body.telefono }, { telefono: 'phone' }).telefono }),
+      ...(body.celular && { celular: applySanitization({ celular: body.celular }, { celular: 'phone' }).celular }),
+      ...(body.codigo && { codigo: applySanitization({ codigo: body.codigo }, { codigo: 'plainText' }).codigo })
+    }
+
+    // Validación con Zod
+    const validation = validateData(colegiadoSchemas.crear, sanitizedData)
+    if (!validation.success) {
+      await logResourceAccess(
+        AuditEventType.COLEGIADO_CREATE,
+        'create',
+        'colegiados',
+        'unknown',
+        undefined,
+        sanitizedData.email,
+        ipAddress,
+        userAgent,
+        { errors: validation.errors },
+        false,
+        'Validation failed'
+      )
+      
+      return {
+        success: false,
+        message: 'Datos de entrada inválidos',
+        errors: validation.errors
+      } as ColegiadoResponse
+    }
+
+    const validatedData = validation.data
+
+    // Generar username automáticamente
+    const username = validatedData.nombres.charAt(0).toLowerCase() + validatedData.apellidos.split(' ')[0].toLowerCase()
+    
+    // Verificar si el email ya existe
+    const existingUser = await executeQuerySingle(`
+      SELECT id FROM colegiado_auth WHERE email = ?
+    `, [validatedData.email])
+
+    if (existingUser) {
+      return {
+        success: false,
+        message: 'El email ya está registrado'
+      } as ColegiadoResponse
+    }
+
+    // Verificar si el username ya existe
+    const existingUsername = await executeQuerySingle(`
+      SELECT id FROM colegiado_auth WHERE username = ?
+    `, [username])
+
+    if (existingUsername) {
+      return {
+        success: false,
+        message: 'Ya existe un usuario con esas iniciales. Por favor, contacte al administrador.'
+      } as ColegiadoResponse
+    }
+
+    // Verificar DNI único si se proporciona
+    if (validatedData.dni) {
+      const existingDni = await executeQuerySingle(`
+        SELECT colegiado_id FROM colegiado_data WHERE dni = ?
+      `, [validatedData.dni])
+
+      if (existingDni) {
+        return {
+          success: false,
+          message: 'El DNI ya está registrado'
+        } as ColegiadoResponse
+      }
+    }
+
+    // Verificar código único si se proporciona
+    if (validatedData.codigo) {
+      const existingCodigo = await executeQuerySingle(`
+        SELECT colegiado_id FROM colegiado_data WHERE codigo = ?
+      `, [validatedData.codigo])
+
+      if (existingCodigo) {
+        return {
+          success: false,
+          message: 'El código ya está registrado'
+        } as ColegiadoResponse
+      }
+    }
+
+    const defaultPassword = validatedData.dni // Usar DNI como contraseña por defecto
+    
+    const colegiadoId = uuidv4()
+    const hashedPassword = await hashPassword(defaultPassword)
+
+    // Obtener rol de usuario por defecto
+    const userRole = await executeQuerySingle(`
+      SELECT id FROM roles WHERE name = 'user'
+    `)
+
+    if (!userRole) {
+      return {
+        success: false,
+        message: 'Error de configuración: rol de usuario no encontrado'
+      } as ColegiadoResponse
+    }
+
+    // Iniciar transacción
+    connection = await getConnection()
+    await connection.beginTransaction()
+
+    try {
+
+      
+      // Crear registro de autenticación
+      await executeQuery(`
+        INSERT INTO colegiado_auth (id, email, username, password, active, role_id, email_verified)
+        VALUES (?, ?, ?, ?, 1, ?, 0)
+      `, [colegiadoId, validatedData.email, username, hashedPassword, userRole.id])
+
+      // Crear datos del colegiado
+      const colegiadoDataParams = [
+        colegiadoId, validatedData.nombres, validatedData.apellidos, validatedData.dni, validatedData.codigo || null,
+        validatedData.sexo || null, validatedData.fecha_nacimiento || null, validatedData.lugar_nacimiento || null,
+        validatedData.region_nacimiento || null, validatedData.provincia_nacimiento || null, validatedData.distrito_nacimiento || null,
+        validatedData.grupo_sanguineo || null, validatedData.estado_civil || null, validatedData.licencia_conducir || null,
+        validatedData.regimen_pension || null, validatedData.telefono || null, validatedData.celular || null
+      ]
+      
+      await executeQuery(`
+        INSERT INTO colegiado_data (
+          colegiado_id, nombres, apellidos, dni, codigo, sexo, fecha_nacimiento,
+          lugar_nacimiento, region_nacimiento, provincia_nacimiento, distrito_nacimiento,
+          grupo_sanguineo, estado_civil, licencia_conducir, regimen_pension,
+          telefono, celular, data_update, grupo
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
+      `, colegiadoDataParams)
+
+      // Crear residencia si se proporciona
+      if (body.residencia) {
+        await executeQuery(`
+          INSERT INTO colegiado_residencia (colegiado_id, direccion, referencia, region, provincia, distrito)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [
+          colegiadoId, body.residencia.direccion, body.residencia.referencia,
+          body.residencia.region, body.residencia.provincia, body.residencia.distrito
+        ])
+      }
+
+      // Crear familia si se proporciona
+      if (body.familia && body.familia.length > 0) {
+        for (const familiar of body.familia) {
+          await executeQuery(`
+            INSERT INTO colegiado_familia (colegiado_id, tipo, nombres, apellidos, dni, sexo, grupo_sanguineo, fecha_nacimiento)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `, [
+            colegiadoId, familiar.tipo, familiar.nombres, familiar.apellidos,
+            familiar.dni, familiar.sexo, familiar.grupo_sanguineo, familiar.fecha_nacimiento
+          ])
+        }
+      }
+
+      // Crear estudios si se proporciona
+      if (body.estudios && body.estudios.length > 0) {
+        for (const estudio of body.estudios) {
+          await executeQuery(`
+            INSERT INTO colegiado_estudios (colegiado_id, tipo, grado_academico, titulo_profesional, mencion, universidad, fecha_expedicion)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `, [
+            colegiadoId, estudio.tipo, estudio.grado_academico, estudio.titulo_profesional,
+            estudio.mencion, estudio.universidad, estudio.fecha_expedicion
+          ])
+        }
+      }
+
+      // Crear trabajo si se proporciona
+      if (body.trabajo) {
+        await executeQuery(`
+          INSERT INTO colegiado_trabajo (colegiado_id, centro_trabajo, sector, cargo, direccion, region, provincia, distrito)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          colegiadoId, body.trabajo.centro_trabajo, body.trabajo.sector, body.trabajo.cargo,
+          body.trabajo.direccion, body.trabajo.region, body.trabajo.provincia, body.trabajo.distrito
+        ])
+      }
+
+      // Crear deportes si se proporciona
+      if (body.deportes && body.deportes.length > 0) {
+        for (const deporte of body.deportes) {
+          await executeQuery(`
+            INSERT INTO colegiado_deportes (colegiado_id, deporte)
+            VALUES (?, ?)
+          `, [colegiadoId, deporte.deporte])
+        }
+      }
+
+      // Crear estado inicial (todos los valores en false)
+      await executeQuery(`
+        INSERT INTO colegiado_estado (
+          colegiado_id, fecha_documento, ultima_fecha_pago, codigo, concepto, habilitado, incorrecto, compromiso, vitalicio, fallecido
+        ) VALUES (?, CURDATE(), CURDATE(), ?, '1', 0, 0, 0, 0, 0)
+      `, [colegiadoId, body.codigo || 'TEMP'])
+
+      // Crear colegiación si se proporciona
+      if (body.colegiacion) {
+        await executeQuery(`
+          INSERT INTO colegiado_colegiacion (colegiado_id, fecha_colegiacion, codigo_colegiacion, fecha_colegiatura_regional, codigo_colegiatura_regional)
+          VALUES (?, ?, ?, ?, ?)
+        `, [
+          colegiadoId, body.colegiacion.fecha_colegiacion, body.colegiacion.codigo_colegiacion,
+          body.colegiacion.fecha_colegiatura_regional, body.colegiacion.codigo_colegiatura_regional
+        ])
+      }
+
+      await connection.commit()
+
+      // Log successful creation
+      await logResourceAccess(
+        AuditEventType.COLEGIADO_CREATE,
+        'create',
+        'colegiados',
+        colegiadoId,
+        undefined,
+        sanitizedData.email,
+        ipAddress,
+        userAgent,
+        { nombres: sanitizedData.nombres, apellidos: sanitizedData.apellidos },
+        true,
+        'Colegiado created successfully'
+      )
+
+      return {
+        success: true,
+        message: 'Colegiado creado exitosamente'
+      } as ColegiadoResponse
+
+    } catch (error) {
+      await connection.rollback()
+      
+      // Log failed creation
+      await logResourceAccess(
+        AuditEventType.COLEGIADO_CREATE,
+        'create',
+        'colegiados',
+        'unknown',
+        undefined,
+        sanitizedData?.email || 'unknown',
+        ipAddress,
+        userAgent,
+        { error: (error as Error).message || 'Unknown error' },
+        false,
+        'Failed to create colegiado'
+      )
+      
+      throw error
+    }
+
+  } catch (error) {
+    console.error('Error al crear colegiado:', error)
+    
+    return {
+      success: false,
+      message: 'Error interno del servidor:' + error
+    } as ColegiadoResponse
+  } finally {
+    if (connection) {
+      connection.release() // Liberar la conexión del pool
+    }
+  }
+})

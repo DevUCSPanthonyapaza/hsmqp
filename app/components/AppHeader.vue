@@ -1,0 +1,153 @@
+<template>
+  <header class="bg-white shadow-sm border-b border-gray-200 fixed top-0 left-0 right-0 z-40">
+    <div class="flex justify-between items-center h-16 px-4">
+      <!-- Logo -->
+      <div class="flex items-center">
+        <NuxtLink to="/dashboard" class="text-xl font-bold text-gray-900">
+          HSMA
+        </NuxtLink>
+      </div>
+
+      <!-- User Menu -->
+      <div class="flex items-center space-x-4">
+        <div class="relative" ref="userMenuRef">
+          <button 
+            @click="showUserMenu = !showUserMenu"
+            type="button" 
+            class="flex items-center space-x-2 bg-white rounded-full p-1 text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 hover:bg-gray-50" 
+            id="user-menu-button" 
+            aria-expanded="false" 
+            aria-haspopup="true"
+          >
+            <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center">
+              <span class="text-sm font-medium text-gray-700">
+                {{ getUserInitials() }}
+              </span>
+            </div>
+            <span class="hidden md:block text-sm font-medium text-gray-700">
+              {{ user?.name || user?.username }}
+            </span>
+            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          
+          <Transition
+            enter-active-class="transition ease-out duration-200"
+            enter-from-class="transform opacity-0 scale-95"
+            enter-to-class="transform opacity-100 scale-100"
+            leave-active-class="transition ease-in duration-75"
+            leave-from-class="transform opacity-100 scale-100"
+            leave-to-class="transform opacity-0 scale-95"
+          >
+            <div 
+              v-show="showUserMenu"
+              class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50" 
+              role="menu" 
+              aria-orientation="vertical" 
+              aria-labelledby="user-menu-button" 
+              tabindex="-1"
+            >
+              <!-- User Info -->
+              <div class="px-4 py-3 border-b border-gray-100">
+                <p class="text-sm font-medium text-gray-900">{{ user?.name || user?.username }}</p>
+                <p class="text-sm text-gray-500">{{ user?.email }}</p>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 mt-1">
+                  {{ user?.role?.name || 'Sin rol' }}
+                </span>
+              </div>
+              
+              <!-- Menu Items -->
+              <div class="py-1">
+                <NuxtLink 
+                  to="/profile" 
+                  class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" 
+                  role="menuitem" 
+                  tabindex="-1"
+                  @click="showUserMenu = false"
+                >
+                  <svg class="mr-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  Mi Perfil
+                </NuxtLink>
+                
+                <NuxtLink 
+                  to="/configuracion" 
+                  class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" 
+                  role="menuitem" 
+                  tabindex="-1"
+                  @click="showUserMenu = false"
+                >
+                  <!--<svg class="mr-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>-->
+                  <svg class="mr-3 h-4 w-4 text-gray-400"  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+                  fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4m0 6c-1.08 0-2-.92-2-2s.92-2 2-2 2 .92 2 2-.92 2-2 2"></path>
+                    <path d="m20.42 13.4-.51-.29c.05-.37.08-.74.08-1.11s-.03-.74-.08-1.11l.51-.29c.96-.55 1.28-1.78.73-2.73l-1-1.73a2.006 2.006 0 0 0-2.73-.73l-.53.31c-.58-.46-1.22-.83-1.9-1.11v-.6c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v.6c-.67.28-1.31.66-1.9 1.11l-.53-.31c-.96-.55-2.18-.22-2.73.73l-1 1.73c-.55.96-.22 2.18.73 2.73l.51.29c-.05.37-.08.74-.08 1.11s.03.74.08 1.11l-.51.29c-.96.55-1.28 1.78-.73 2.73l1 1.73c.55.95 1.77 1.28 2.73.73l.53-.31c.58.46 1.22.83 1.9 1.11v.6c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-.6a8.7 8.7 0 0 0 1.9-1.11l.53.31c.95.55 2.18.22 2.73-.73l1-1.73c.55-.96.22-2.18-.73-2.73m-2.59-2.78c.11.45.17.92.17 1.38s-.06.92-.17 1.38a1 1 0 0 0 .47 1.11l1.12.65-1 1.73-1.14-.66c-.38-.22-.87-.16-1.19.14-.68.65-1.51 1.13-2.38 1.4-.42.13-.71.52-.71.96v1.3h-2v-1.3c0-.44-.29-.83-.71-.96-.88-.27-1.7-.75-2.38-1.4a1.01 1.01 0 0 0-1.19-.15l-1.14.66-1-1.73 1.12-.65c.39-.22.58-.68.47-1.11-.11-.45-.17-.92-.17-1.38s.06-.93.17-1.38A1 1 0 0 0 5.7 9.5l-1.12-.65 1-1.73 1.14.66c.38.22.87.16 1.19-.14.68-.65 1.51-1.13 2.38-1.4.42-.13.71-.52.71-.96v-1.3h2v1.3c0 .44.29.83.71.96.88.27 1.7.75 2.38 1.4.32.31.81.36 1.19.14l1.14-.66 1 1.73-1.12.65c-.39.22-.58.68-.47 1.11Z"></path>
+                  </svg>
+                  Configuración
+                </NuxtLink>
+                
+                <button 
+                  @click="handleLogout" 
+                  class="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" 
+                  role="menuitem" 
+                  tabindex="-1"
+                >
+                  <svg class="mr-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                  Cerrar Sesión
+                </button>
+              </div>
+            </div>
+          </Transition>
+        </div>
+      </div>
+    </div>
+  </header>
+</template>
+
+<script setup lang="ts">
+const { user, logout } = useAuth()
+const router = useRouter()
+
+// Estado reactivo para menús
+const showUserMenu = ref(false)
+const userMenuRef = ref(null)
+
+// Cerrar menú de usuario al hacer clic fuera
+onMounted(() => {
+  const handleClickOutside = (event: Event) => {
+    if (userMenuRef.value && !(userMenuRef.value as HTMLElement).contains(event.target as Node)) {
+      showUserMenu.value = false
+    }
+  }
+  
+  document.addEventListener('click', handleClickOutside)
+  
+  onUnmounted(() => {
+    document.removeEventListener('click', handleClickOutside)
+  })
+})
+
+// Funciones
+const getUserInitials = (): string => {
+  if (!user.value) return ''
+  const name = user.value.name || user.value.username || ''
+  return name
+    .split(' ')
+    .map(word => word.charAt(0))
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+const handleLogout = async () => {
+  showUserMenu.value = false
+  await logout()
+  await router.push('/login')
+}
+</script>
