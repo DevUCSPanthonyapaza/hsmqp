@@ -129,12 +129,40 @@ export const ventaSchemas = {
     txtID_MONEDA: z.enum(['PEN', 'USD']),
     txtFECHA_DOCUMENTO: commonSchemas.fecha,
     tipo_pago: z.enum(['CONTADO', 'CREDITO']),
+    
+    // Campos adicionales para cálculos tributarios
+    txtSERIE: z.string().min(1, 'Serie es requerida').optional(),
+    txtNUMERO: z.string().min(1, 'Número es requerido').optional(),
+    estadopago: z.enum(['PENDIENTE', 'PAGADO', 'PARCIAL', 'ANULADO']).optional().default('PENDIENTE'),
+    exportacion: z.enum(['SI', 'NO']).optional().default('NO'),
+    referencia: z.string().optional(),
+    exonerado: commonSchemas.decimal.optional().default(0),
+    inafecta: commonSchemas.decimal.optional().default(0),
+    descuento: commonSchemas.decimal.optional().default(0),
+    retencion: commonSchemas.decimal.optional().default(0),
+    percepcion: commonSchemas.decimal.optional().default(0),
+    gratuita: z.enum(['SI', 'NO']).optional().default('NO'),
+    tipocambio: commonSchemas.decimal.optional(),
+    guia: z.string().optional(),
+    tipoguia: z.string().optional(),
+    presupuesto: z.string().optional(),
+    id_beneficiado: commonSchemas.uuid.optional(),
+    
+    // Campos para notas de crédito/débito
+    docmodifica_tipo: z.enum(['01', '03']).optional(), // tipo doc que se modifica
+    docmodifica: z.string().optional(), // serie+numero del documento original
+    modifica_motivo: z.string().optional(), // catálogo 09 SUNAT
+    modifica_motivod: z.string().optional(), // descripción del motivo
+    
     detalles: z.array(z.object({
       nombreproducto: commonSchemas.texto,
       codigoproducto: z.string().min(1, 'Código de producto es requerido'),
       txtCANTIDAD_ARTICULO: z.number().min(1, 'Cantidad debe ser mayor a 0'),
       precio: commonSchemas.decimal,
-      descuento: commonSchemas.decimal.optional().default(0)
+      descuento: commonSchemas.decimal.optional().default(0),
+      unidadmedida: z.string().optional().default('UND'),
+      tipo: z.string().optional().default('PRODUCTO'),
+      placa: z.string().optional()
     })).min(1, 'Debe incluir al menos un producto')
   }),
   

@@ -201,31 +201,38 @@ export default defineEventHandler(async (event) => {
         const subtotalDetalle = (cantidad * precio) - descuento
         
         // Determinar si aplica IGV basado en el tipo
-        let aplicaIgv = detalle.tipo !== 'EXONERADO' && detalle.tipo !== 'INAFECTO'
+        const tipoDetalle = detalle.tipo || 'GRAVADO'
+        let aplicaIgv = tipoDetalle !== 'EXONERADO' && tipoDetalle !== 'INAFECTO'
 
         let igvDetalle = 0
         let importeDetalle = subtotalDetalle
 
         if (aplicaIgv) {
-          igvDetalle = subtotalDetalle * 0.18 // 18% IGV
-          importeDetalle = subtotalDetalle + igvDetalle
-          subtotal += subtotalDetalle
+          // Calcular IGV sobre el subtotal (precio ya incluye IGV)
+          const baseImponible = subtotalDetalle / 1.18
+          igvDetalle = subtotalDetalle - baseImponible
+          subtotal += baseImponible
           totalIgv += igvDetalle
-        } else if (detalle.tipo === 'EXONERADO') {
+          importeDetalle = subtotalDetalle
+        } else if (tipoDetalle === 'EXONERADO') {
           exonerado += subtotalDetalle
-        } else if (detalle.tipo === 'INAFECTO') {
+          importeDetalle = subtotalDetalle
+        } else if (tipoDetalle === 'INAFECTO') {
           inafecta += subtotalDetalle
+          importeDetalle = subtotalDetalle
         }
 
         return {
           ...detalle,
-          subtotal: subtotalDetalle,
+          tipo: tipoDetalle,
+          unidadmedida: detalle.unidadmedida || 'UND',
+          subtotal: aplicaIgv ? subtotalDetalle / 1.18 : subtotalDetalle,
           igv: igvDetalle,
           importe: importeDetalle
         }
       })
 
-      const total = subtotal + totalIgv + exonerado + inafecta
+      const total = subtotal + totalIgv + exonerado + inafecta - (body.descuento || 0) + (body.percepcion || 0) - (body.retencion || 0)
 
       // Insertar la venta
       const insertVentaQuery = `
@@ -235,16 +242,16 @@ export default defineEventHandler(async (event) => {
           txtIGV, txtFECHA_DOCUMENTO, tipo_pago, txtTOTAL, inafecta, guia, tipoguia,
           iddetraccion, detraccion, tipocambio, retencion, percepcion, gratuita,
           descuento, presupuesto, docmodifica_tipo, docmodifica, modifica_motivo,
-          modifica_motivod, estado, id_beneficiado, created_at, updated_at
+          modifica_motivod, estado, id_beneficiado, metodo_pago, codigo_metodo_pago, created_at, updated_at
         ) VALUES (
-          ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, NOW(), NOW()
+          ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, ?, NOW(), NOW()
         )
       `
 
       await executeQuery(insertVentaQuery, [
         idventa,
         body.idcliente,
-        body.idlocal,
+        body.idlocal || '1', // Valor por defecto
         body.exportacion || 'NO',
         serie,
         numero,
@@ -255,7 +262,7 @@ export default defineEventHandler(async (event) => {
         exonerado,
         totalIgv,
         body.txtFECHA_DOCUMENTO,
-        body.tipo_pago || 'EFECTIVO',
+        body.tipo_pago || 'CONTADO',
         total,
         inafecta,
         body.guia || null,
@@ -265,14 +272,16 @@ export default defineEventHandler(async (event) => {
         body.tipocambio || null,
         body.retencion || null,
         body.percepcion || null,
-        body.gratuita || 'NO',
-        0, // descuento general - no está en la interfaz
+        body.gratuita === true ? 0.00 : null, // Corregir para usar valor numérico
+        body.descuento || 0, // descuento general desde el request
         body.presupuesto || null,
         body.docmodifica_tipo || null,
         body.docmodifica || null,
         body.modifica_motivo || null,
         body.modifica_motivod || null,
-        body.tieneBeneficiario && body.id_beneficiado ? body.id_beneficiado : null // Solo si se seleccionó beneficiario
+        body.tieneBeneficiario && body.id_beneficiado ? body.id_beneficiado : null, // Solo si se seleccionó beneficiario
+        body.metodo_pago || null, // Nombre del método de pago
+        body.codigo_metodo_pago || null // Código del método de pago
       ])
 
       // Insertar detalles de la venta
@@ -288,10 +297,10 @@ export default defineEventHandler(async (event) => {
         await executeQuery(insertDetalleQuery, [
           uuidv4(),
           idventa,
-          detalle.unidadmedida,
+          detalle.unidadmedida || 'UND',
           detalle.txtCANTIDAD_ARTICULO,
           detalle.precio,
-          detalle.tipo,
+          detalle.tipo || 'GRAVADO',
           detalle.igv,
           detalle.subtotal,
           detalle.descuento || 0,

@@ -144,7 +144,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import type { DatosVenta } from '~/shared/types/ventas'
+import { useMetodosPago } from '~/composables/useMetodosPago'
 import Paso1DocumentoReceptor from './pasos/Paso1DocumentoReceptor.vue'
 import Paso2FechaMetodoPago from './pasos/Paso2FechaMetodoPago.vue'
 import Paso3DetallesVenta from './pasos/Paso3DetallesVenta.vue'
@@ -202,6 +204,9 @@ const emit = defineEmits<{
 // Estado reactivo
 const pasoActual = ref(0)
 const procesando = ref(false)
+
+// Composables
+const { metodosPago, obtenerMetodosPago } = useMetodosPago()
 
 const pasos: Paso[] = [
   {
@@ -297,6 +302,9 @@ const finalizarVenta = async () => {
     // Generar ID único para el cliente si no existe
     const clienteId = datosVenta.value.receptor?.id || `cliente_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     
+    // Obtener el método de pago seleccionado para extraer nombre y código
+    const metodoPagoSeleccionado = metodosPago.value.find(m => m.codigo === datosVenta.value.metodoPago)
+    
     // Preparar datos para el API siguiendo el esquema esperado por el backend
     const ventaData = {
       // Campos requeridos según el esquema de validación
@@ -307,7 +315,7 @@ const finalizarVenta = async () => {
                            datosVenta.value.tipoDocumento === 'NOTA_DEBITO' ? '08' : '03',
       txtID_MONEDA: 'PEN',
       txtFECHA_DOCUMENTO: datosVenta.value.fechaEmision,
-      tipo_pago: datosVenta.value.metodoPago === 'EFECTIVO' ? 'CONTADO' : 'CREDITO',
+      tipo_pago: datosVenta.value.tipoPago || 'CONTADO', // Usar el nuevo campo tipoPago
       
       // Datos del receptor para crear cliente si no existe
       receptor: datosVenta.value.receptor ? {
@@ -327,8 +335,19 @@ const finalizarVenta = async () => {
         codigoproducto: detalle.concepto?.codigo || detalle.concepto?.id || `PROD_${Date.now()}`,
         txtCANTIDAD_ARTICULO: Number(detalle.cantidad),
         precio: Number(detalle.precioUnitario),
-        descuento: Number(detalle.descuento || 0)
-      })) || []
+        descuento: Number(detalle.descuento || 0),
+        unidadmedida: 'UND',
+        tipo: 'GRAVADO'
+      })) || [],
+      
+      // Campos opcionales con valores por defecto
+      idlocal: '1',
+      txtSERIE: datosVenta.value.serie || 'B001',
+      txtNUMERO: datosVenta.value.numero || '001',
+      
+      // Nuevos campos para método de pago
+      metodo_pago: metodoPagoSeleccionado?.nombre || null,
+      codigo_metodo_pago: metodoPagoSeleccionado?.codigo || null
     }
 
     console.log('Enviando datos de venta:', ventaData)
@@ -414,5 +433,10 @@ defineExpose({
   pasoActual,
   siguientePaso,
   pasoAnterior
+})
+
+// Cargar métodos de pago al inicializar el componente
+onMounted(async () => {
+  await obtenerMetodosPago()
 })
 </script>

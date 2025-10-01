@@ -186,14 +186,18 @@ export interface CrearVentaRequest {
   tipo_pago: TipoPago
   referencia?: string
   exportacion?: string
+  estadopago?: EstadoPago
+  exonerado?: number
+  inafecta?: number
+  descuento?: number
+  retencion?: number
+  percepcion?: number
+  gratuita?: string
+  tipocambio?: number
   guia?: string
   tipoguia?: string
   iddetraccion?: string
   detraccion?: string
-  tipocambio?: number
-  retencion?: number
-  percepcion?: number
-  gratuita?: string
   presupuesto?: string
   // Para notas de crédito/débito
   docmodifica_tipo?: string

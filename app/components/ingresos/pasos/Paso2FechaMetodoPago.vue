@@ -97,6 +97,35 @@
             </option>
           </select>
         </div>
+
+        <!-- Tipo de Pago -->
+         <div class="space-y-3">
+           <label class="block text-sm font-medium text-gray-700">
+             Tipo de Pago *
+           </label>
+           <div class="flex space-x-6">
+             <label class="flex items-center">
+               <input
+                 type="radio"
+                 v-model="datosLocales.tipoPago"
+                 value="CONTADO"
+                 @change="actualizarDatos"
+                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+               />
+               <span class="ml-2 text-sm text-gray-700">Contado</span>
+             </label>
+             <label class="flex items-center">
+               <input
+                 type="radio"
+                 v-model="datosLocales.tipoPago"
+                 value="CREDITO"
+                 @change="actualizarDatos"
+                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+               />
+               <span class="ml-2 text-sm text-gray-700">Crédito</span>
+             </label>
+           </div>
+         </div>
   
         <!-- Tipo de operación -->
         <div>
@@ -205,6 +234,7 @@ const { metodosPago, obtenerMetodosPago, loading: cargandoMetodos } = useMetodos
 const datosLocales = ref({
   fechaEmision: props.datosVenta.fechaEmision || new Date().toISOString().split('T')[0],
   metodoPago: props.datosVenta.metodoPago || '',
+  tipoPago: props.datosVenta.tipoPago || 'CONTADO',
   tipoOperacion: props.datosVenta.tipoOperacion || 'grabada'
 })
 
@@ -256,6 +286,7 @@ watch(() => props.datosVenta, (nuevosDatos) => {
   datosLocales.value = {
     fechaEmision: nuevosDatos.fechaEmision || new Date().toISOString().split('T')[0],
     metodoPago: nuevosDatos.metodoPago || '',
+    tipoPago: nuevosDatos.tipoPago || 'CONTADO',
     tipoOperacion: nuevosDatos.tipoOperacion || 'grabada'
   }
 }, { deep: true })
