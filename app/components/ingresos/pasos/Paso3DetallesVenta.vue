@@ -27,6 +27,51 @@
       </div>
     </div>
 
+    <!-- Configuración de Moneda y Tipo de Cambio -->
+    <div class="bg-blue-50 p-4 rounded-lg">
+      <h3 class="text-lg font-medium text-gray-900 mb-3">Configuración de Moneda</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Tipo de Moneda -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Tipo de Moneda *
+          </label>
+          <select
+            v-model="datosLocales.txtID_MONEDA"
+            @change="actualizarDatos"
+            required
+            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="">Seleccionar moneda</option>
+            <option value="PEN">Soles Peruanos (PEN)</option>
+            <option value="USD">Dólares Americanos (USD)</option>
+            <option value="EUR">Euros (EUR)</option>
+          </select>
+        </div>
+
+        <!-- Tipo de Cambio -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Tipo de Cambio
+            <span v-if="datosLocales.txtID_MONEDA === 'PEN'" class="text-gray-500 text-xs">(No aplica para soles)</span>
+          </label>
+          <input
+            v-model.number="datosLocales.tipocambio"
+            @input="actualizarDatos"
+            type="number"
+            min="0"
+            step="0.0001"
+            :disabled="datosLocales.txtID_MONEDA === 'PEN'"
+            :placeholder="datosLocales.txtID_MONEDA === 'PEN' ? '1.0000' : 'Ej: 3.7500'"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
+          />
+          <p v-if="datosLocales.txtID_MONEDA !== 'PEN'" class="mt-1 text-xs text-gray-600">
+            Ingrese el tipo de cambio de {{ obtenerNombreMoneda(datosLocales.txtID_MONEDA) }} a Soles
+          </p>
+        </div>
+      </div>
+    </div>
+
     <!-- Detalles de venta -->
     <div>
       <div class="flex justify-between items-center mb-4">
@@ -251,7 +296,9 @@ const datosLocales = ref({
   detalles: props.datosVenta.detalles || [],
   subtotal: props.datosVenta.subtotal || 0,
   igv: props.datosVenta.igv || 0,
-  total: props.datosVenta.total || 0
+  total: props.datosVenta.total || 0,
+  txtID_MONEDA: props.datosVenta.txtID_MONEDA || 'PEN',
+  tipocambio: props.datosVenta.tipocambio || 1
 })
 
 // Computed
@@ -324,6 +371,11 @@ const actualizarDatos = () => {
   datosLocales.value.igv = totales.igv
   datosLocales.value.total = totales.total
   
+  // Si la moneda es PEN, el tipo de cambio siempre es 1
+  if (datosLocales.value.txtID_MONEDA === 'PEN') {
+    datosLocales.value.tipocambio = 1
+  }
+  
   emit('actualizar', datosLocales.value)
 }
 
@@ -348,6 +400,15 @@ const obtenerNombreMetodoPago = (codigo: string | number) => {
   return metodo?.nombre || `Método ${codigo}`
 }
 
+const obtenerNombreMoneda = (codigo: string) => {
+  const monedas: Record<string, string> = {
+    'PEN': 'Soles Peruanos',
+    'USD': 'Dólares Americanos',
+    'EUR': 'Euros'
+  }
+  return monedas[codigo] || codigo
+}
+
 // Lifecycle
 onMounted(async () => {
   await obtenerConceptos()
@@ -364,12 +425,25 @@ watch(() => props.datosVenta, (nuevosDatos) => {
     detalles: nuevosDatos.detalles || [],
     subtotal: nuevosDatos.subtotal || 0,
     igv: nuevosDatos.igv || 0,
-    total: nuevosDatos.total || 0
+    total: nuevosDatos.total || 0,
+    txtID_MONEDA: nuevosDatos.txtID_MONEDA || 'PEN',
+    tipocambio: nuevosDatos.tipocambio || 1
   }
 }, { deep: true })
 
 // Recalcular totales cuando cambia el tipo de operación
 watch(() => props.datosVenta.tipoOperacion, () => {
+  actualizarDatos()
+})
+
+// Watcher para el tipo de moneda
+watch(() => datosLocales.value.txtID_MONEDA, (nuevaMoneda) => {
+  if (nuevaMoneda === 'PEN') {
+    datosLocales.value.tipocambio = 1
+  } else if (!datosLocales.value.tipocambio || datosLocales.value.tipocambio === 1) {
+    // Si cambia a moneda extranjera y no hay tipo de cambio, sugerir un valor por defecto
+    datosLocales.value.tipocambio = nuevaMoneda === 'USD' ? 3.75 : nuevaMoneda === 'EUR' ? 4.10 : 1
+  }
   actualizarDatos()
 })
 </script>

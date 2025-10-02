@@ -148,13 +148,13 @@
                   <div v-if="datosLocales.tipoOperacion === 'grabada'" class="w-2 h-2 bg-white rounded-full mx-auto mt-0.5"></div>
                 </div>
                 <div>
-                  <div class="font-medium text-gray-900">Operación Grabada</div>
-                  <div class="text-sm text-gray-500">Operación sujeta a IGV (18%)</div>
+                  <div class="text-sm font-medium text-gray-900">Operación Grabada</div>
+                  <div class="text-xs text-gray-500">Operación sujeta a IGV (18%)</div>
                 </div>
               </div>
             </label>
             
-            <label class="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50"
+            <label class="flex items-center border rounded-lg cursor-pointer hover:bg-gray-50"
                    :class="{ 'border-blue-500 bg-blue-50': datosLocales.tipoOperacion === 'gratuita' }">
               <input
                 v-model="datosLocales.tipoOperacion"
@@ -169,8 +169,8 @@
                   <div v-if="datosLocales.tipoOperacion === 'gratuita'" class="w-2 h-2 bg-white rounded-full mx-auto mt-0.5"></div>
                 </div>
                 <div>
-                  <div class="font-medium text-gray-900">Operación Gratuita</div>
-                  <div class="text-sm text-gray-500">Operación exenta de IGV</div>
+                  <div class="text-sm font-medium text-gray-900">Operación Gratuita</div>
+                  <div class="text-xs text-gray-500">Operación exenta de IGV</div>
                 </div>
               </div>
             </label>

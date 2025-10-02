@@ -181,6 +181,8 @@ interface DatosVenta {
   subtotal: number
   igv: number
   total: number
+  txtID_MONEDA: string
+  tipocambio: number
   
   // Paso 4: Previsualización (solo lectura)
   // Paso 5: Confirmación (solo lectura)
@@ -252,7 +254,9 @@ const datosVenta = ref<DatosVenta>({
   detalles: [],
   subtotal: 0,
   igv: 0,
-  total: 0
+  total: 0,
+  txtID_MONEDA: 'PEN',
+  tipocambio: 1
 })
 
 // Computed
@@ -313,9 +317,10 @@ const finalizarVenta = async () => {
                            datosVenta.value.tipoDocumento === 'FACTURA' ? '01' : 
                            datosVenta.value.tipoDocumento === 'NOTA_CREDITO' ? '07' : 
                            datosVenta.value.tipoDocumento === 'NOTA_DEBITO' ? '08' : '03',
-      txtID_MONEDA: 'PEN',
+      txtID_MONEDA: datosVenta.value.txtID_MONEDA,
+      tipocambio: datosVenta.value.tipocambio,
       txtFECHA_DOCUMENTO: datosVenta.value.fechaEmision,
-      tipo_pago: datosVenta.value.tipoPago || 'CONTADO', // Usar el nuevo campo tipoPago
+      tipo_pago: 'CONTADO',
       
       // Datos del receptor para crear cliente si no existe
       receptor: datosVenta.value.receptor ? {
@@ -344,6 +349,7 @@ const finalizarVenta = async () => {
       idlocal: '1',
       txtSERIE: datosVenta.value.serie || 'B001',
       txtNUMERO: datosVenta.value.numero || '001',
+      tipoOperacion: datosVenta.value.tipoOperacion, // Agregar tipo de operación
       
       // Nuevos campos para método de pago
       metodo_pago: metodoPagoSeleccionado?.nombre || null,
@@ -417,7 +423,9 @@ const reiniciarVenta = () => {
     detalles: [],
     subtotal: 0,
     igv: 0,
-    total: 0
+    total: 0,
+    txtID_MONEDA: 'PEN',
+    tipocambio: 1
   }
   ventaGeneradaId.value = undefined
 }

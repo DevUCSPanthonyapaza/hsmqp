@@ -269,10 +269,10 @@ export default defineEventHandler(async (event) => {
         body.tipoguia || null,
         body.iddetraccion || null,
         body.detraccion || null,
-        body.tipocambio || null,
+        body.tipocambio || (body.txtID_MONEDA === 'PEN' ? 1 : body.tipocambio),
         body.retencion || null,
         body.percepcion || null,
-        body.gratuita === true ? 0.00 : null, // Corregir para usar valor numérico
+        body.tipoOperacion === 'gratuita' ? 0.00 : total, // 0.00 si es gratuita, total si es grabada
         body.descuento || 0, // descuento general desde el request
         body.presupuesto || null,
         body.docmodifica_tipo || null,

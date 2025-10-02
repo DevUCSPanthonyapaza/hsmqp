@@ -126,7 +126,7 @@ export const ventaSchemas = {
   crear: z.object({
     idcliente: commonSchemas.uuid,
     txtID_TIPO_DOCUMENTO: z.enum(['01', '03', '07', '08']), // Factura, Boleta, NC, ND
-    txtID_MONEDA: z.enum(['PEN', 'USD']),
+    txtID_MONEDA: z.enum(['PEN', 'USD', 'EUR']),
     txtFECHA_DOCUMENTO: commonSchemas.fecha,
     tipo_pago: z.enum(['CONTADO', 'CREDITO']),
     

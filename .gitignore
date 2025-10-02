@@ -1,3 +1,9 @@
 .DS_Store
-.nuxt/
-node_modules/
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+node_modules
