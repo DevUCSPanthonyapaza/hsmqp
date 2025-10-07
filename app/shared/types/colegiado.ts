@@ -152,6 +152,12 @@ export interface CrearColegiadoRequest {
   telefono?: string
   celular?: string
   
+  // Categorías de hermano
+  categoria_hermano?: string
+  cuadrilla_hermano?: string
+  instrumento_hermano?: string
+  rol_hermano?: string
+  
   // Residencia
   residencia?: Omit<ColegiadoResidencia, 'colegiado_id'>
   
@@ -212,6 +218,11 @@ export interface ColegiadoFormRequest {
   vitalicio?: boolean
   fallecido?: boolean
   suspendido?: boolean
+  // Categorías de hermano
+  categoria_hermano?: string
+  cuadrilla_hermano?: string
+  instrumento_hermano?: string
+  rol_hermano?: string
   // Datos anidados
   residencia?: Omit<ColegiadoResidencia, 'colegiado_id'>
   familia?: Omit<ColegiadoFamilia, 'colegiado_id'>[]

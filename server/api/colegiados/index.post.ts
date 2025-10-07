@@ -162,8 +162,12 @@ export default defineEventHandler(async (event) => {
           INSERT INTO colegiado_residencia (colegiado_id, direccion, referencia, region, provincia, distrito)
           VALUES (?, ?, ?, ?, ?, ?)
         `, [
-          colegiadoId, body.residencia.direccion, body.residencia.referencia,
-          body.residencia.region, body.residencia.provincia, body.residencia.distrito
+          colegiadoId, 
+          body.residencia.direccion || null, 
+          body.residencia.referencia || null,
+          body.residencia.region || null, 
+          body.residencia.provincia || null, 
+          body.residencia.distrito || null
         ])
       }
 
@@ -230,6 +234,81 @@ export default defineEventHandler(async (event) => {
           colegiadoId, body.colegiacion.fecha_colegiacion, body.colegiacion.codigo_colegiacion,
           body.colegiacion.fecha_colegiatura_regional, body.colegiacion.codigo_colegiatura_regional
         ])
+      }
+
+      // =====================================================
+      // NUEVO: Asignar categoría de hermano si se especifica
+      // =====================================================
+      if (body.categoria_hermano && body.categoria_hermano !== 'aspirante') {
+        try {
+          // Obtener el ID de la categoría por nombre
+          const categoria = await executeQuerySingle(`
+            SELECT id, nombre FROM colegiado_categorias WHERE nombre = ? AND activa = 1
+          `, [body.categoria_hermano])
+          
+          if (categoria) {
+            // Crear asignación de categoría
+            const asignacionId = uuidv4()
+            
+            // Preparar valores, convirtiendo undefined a null
+            let cuadrillaId = null
+            let instrumentoId = null
+            
+            // Validar y obtener cuadrilla si se especifica
+            if (body.cuadrilla_hermano) {
+              const cuadrilla = await executeQuerySingle(`
+                SELECT id FROM colegiado_cuadrillas WHERE id = ? AND activa = 1
+              `, [body.cuadrilla_hermano])
+              
+              if (cuadrilla) {
+                cuadrillaId = body.cuadrilla_hermano
+              }
+            }
+            
+            // Validar y obtener instrumento si se especifica
+            if (body.instrumento_hermano) {
+              const instrumento = await executeQuerySingle(`
+                SELECT id FROM colegiado_instrumentos WHERE id = ? AND activo = 1
+              `, [body.instrumento_hermano])
+              
+              if (instrumento) {
+                instrumentoId = body.instrumento_hermano
+              }
+            }
+            
+            const rolEspecifico = body.rol_hermano || null
+            
+            await executeQuery(`
+              INSERT INTO colegiado_asignaciones (
+                id, colegiado_id, categoria_id, cuadrilla_id, instrumento_id, 
+                rol_especifico, fecha_asignacion, activa, observaciones, asignado_por
+              ) VALUES (?, ?, ?, ?, ?, ?, NOW(), 1, 'Asignación automática durante registro', ?)
+            `, [
+              asignacionId, 
+              colegiadoId, 
+              categoria.id,
+              cuadrillaId,
+              instrumentoId,
+              rolEspecifico,
+              colegiadoId // Auto-asignado
+            ])
+            
+            console.log(`Categoría '${categoria.nombre}' asignada exitosamente al hermano ${colegiadoId}`)
+          } else {
+            console.warn(`Categoría '${body.categoria_hermano}' no encontrada o inactiva`)
+          }
+        } catch (categoriaError) {
+          console.error('Error al asignar categoría de hermano:', categoriaError)
+          // No fallar el registro por esto, pero registrar el error
+        }
+      } else {
+        // Asignar categoría base automáticamente para aspirantes
+        try {
+          await executeQuery(`CALL AsignarCategoriaBase(?)`, [colegiadoId])
+          console.log(`Categoría base 'aspirante' asignada automáticamente al hermano ${colegiadoId}`)
+        } catch (categoriaError) {
+          console.warn('Error al asignar categoría base automáticamente:', categoriaError)
+        }
       }
 
       await connection.commit()

@@ -12,7 +12,8 @@ function getPool(): mysql.Pool {
       dbPort: config.dbPort,
       dbUser: config.dbUser,
       dbPassword: config.dbPassword ? '[EXISTE]' : '[VACÍO]',
-      dbName: config.dbName
+      dbName: config.dbName,
+      //socketPath: '/Applications/MAMP/tmp/mysql/mysql.sock'
     })
 
     pool = mysql.createPool({
@@ -25,6 +26,7 @@ function getPool(): mysql.Pool {
       waitForConnections: true,
       connectionLimit: 10, // Ajusta según tu carga
       queueLimit: 0,
+      //socketPath: '/Applications/MAMP/tmp/mysql/mysql.sock'
       //acquireTimeout: 60000, // 60 segundos
       //timeout: 60000, // 60 segundos
       //reconnect: true

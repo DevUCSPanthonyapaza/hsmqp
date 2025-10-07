@@ -1,27 +1,90 @@
 # 📋 MÓDULO DE HERMANOS - SISTEMA HSMA
 
-## 🎯 **FLUJO ACTUAL DE REGISTRO DE COLEGIADOS**
+## 🎯 **SISTEMA DE CATEGORÍAS IMPLEMENTADO**
 
-### **📊 Estructura de Base de Datos Actual**
+### **📊 Nuevas Tablas del Sistema**
 
-El sistema actual maneja el registro de colegiados a través de **3 tablas principales**:
+El sistema de hermanos ha sido implementado con **5 nuevas tablas** usando nomenclatura `colegiado_`:
 
-#### **1. 🔐 colegiado_auth** - Autenticación y Acceso
+#### **1. 🏷️ colegiado_categorias** - Categorías Principales
 ```sql
-CREATE TABLE colegiado_auth (
-  id CHAR(36) PRIMARY KEY,                    -- UUID único del colegiado
-  username VARCHAR(50),                       -- Nombre de usuario (generado automáticamente)
-  email VARCHAR(150) NOT NULL UNIQUE,         -- Email único (requerido)
-  password VARCHAR(255) NOT NULL,             -- Contraseña hasheada (generada del DNI)
-  active TINYINT DEFAULT 1,                   -- Estado activo/inactivo
-  role_id CHAR(36) NOT NULL,                  -- Rol del usuario (FK a roles)
-  email_verified TINYINT DEFAULT 0,           -- Verificación de email
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  update_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE colegiado_categorias (
+    id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    nombre VARCHAR(100) NOT NULL,              -- 'aspirantes', 'hermanos activos', 'cuadrillas cargadores'
+    descripcion VARCHAR(200),
+    requiere_pago TINYINT DEFAULT 1,           -- 0 para 'niños/jóvenes'
+    es_categoria_base TINYINT DEFAULT 0,       -- 1 para 'aspirantes' (obligatoria)
+    es_especializacion TINYINT DEFAULT 0,      -- 1 para cuadrillas
+    nivel_jerarquia INT DEFAULT 1,             -- Para ordenamiento
+    categoria_padre_id CHAR(36) NULL,          -- FK a categoría padre (si aplica)
+    orden_display INT DEFAULT 0,               -- Para ordenar en UI
+    activa TINYINT DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 ```
 
-#### **2. 👤 colegiado_data** - Información Personal
+#### **2. 🚛 colegiado_cuadrillas** - Cuadrillas Dinámicas
+```sql
+CREATE TABLE colegiado_cuadrillas (
+    id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    numero_cuadrilla INT NOT NULL,             -- 1, 2, 3... 37
+    nombre VARCHAR(100) NOT NULL,              -- 'Cuadrilla 1', 'Cuadrilla 2'
+    descripcion TEXT,
+    categoria_id CHAR(36) NOT NULL,            -- FK a colegiado_categorias (cuadrillas cargadores)
+    activa TINYINT DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### **3. 🎵 colegiado_instrumentos** - Instrumentos de Banda
+```sql
+CREATE TABLE colegiado_instrumentos (
+    id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    nombre VARCHAR(100) NOT NULL,              -- 'Trombón', 'Flauta', 'Platillos'
+    tipo_instrumento ENUM('Metales', 'Maderas', 'Percusión') NOT NULL,
+    categoria_id CHAR(36) NOT NULL,            -- FK a colegiado_categorias (cuadrillas banda)
+    descripcion VARCHAR(200),
+    activo TINYINT DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### **4. 📋 colegiado_asignaciones** - Asignaciones y Historial (PRINCIPAL)
+```sql
+CREATE TABLE colegiado_asignaciones (
+    id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    colegiado_id CHAR(36) NOT NULL,            -- FK a colegiado_auth.id
+    categoria_id CHAR(36) NOT NULL,            -- FK a colegiado_categorias.id
+    cuadrilla_id CHAR(36) NULL,                -- FK a colegiado_cuadrillas.id (opcional)
+    instrumento_id CHAR(36) NULL,              -- FK a colegiado_instrumentos.id (opcional)
+    rol_especifico VARCHAR(100),               -- 'Delegado', 'Capataz', 'Secretario', 'Tesorero'
+    fecha_asignacion DATE NOT NULL,
+    fecha_fin DATE NULL,                       -- Para historial (NULL = activa)
+    activa TINYINT DEFAULT 1,                  -- 1=activa, 0=histórica
+    observaciones TEXT,                        -- Motivo del cambio/asignación
+    asignado_por CHAR(36) NULL,                -- FK a colegiado_auth.id (quien asignó)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### **5. ⚙️ colegiado_reglas_categoria** - Reglas de Asignación
+```sql
+CREATE TABLE colegiado_reglas_categoria (
+    id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    categoria_id CHAR(36) NOT NULL,            -- FK a colegiado_categorias.id
+    edad_minima INT NULL,                      -- Edad mínima requerida
+    tiempo_minimo_meses INT NULL,              -- Tiempo mínimo en categoría anterior
+    requiere_aprobacion TINYINT DEFAULT 1,     -- Si requiere aprobación manual
+    maximo_asignaciones INT NULL,              -- Máximo de hermanos en esta categoría
+    activa TINYINT DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
 ```sql
 CREATE TABLE colegiado_data (
   colegiado_id CHAR(36) PRIMARY KEY,          -- FK a colegiado_auth.id
@@ -542,8 +605,6 @@ INSERT INTO InstrumentosBanda (id, nombre, tipo_instrumento) VALUES
 (UUID(), 'Platillos', 'Percusión'),
 (UUID(), 'Bombo', 'Percusión'),
 (UUID(), 'Tambor', 'Percusión');
-```
-
 ---
 
 ## 🔄 **FLUJO DE REGISTRO ACTUALIZADO**
@@ -569,18 +630,139 @@ VALUES (@hermano_id, CURRENT_DATE, CURRENT_DATE, 'NUEVO', 'Registro Inicial', 1)
 
 #### **2. Asignación de Categoría por Defecto (NUEVO)**
 ```sql
--- Asignar categoría 'aspirante' por defecto
-INSERT INTO HermanoCategorias (id, hermano_id, categoria_id, fecha_asignacion, activa)
-SELECT UUID(), @hermano_id, id, CURRENT_DATE, 1
-FROM CategoriasHermano 
-WHERE nombre = 'aspirantes' AND es_categoria_ingreso = 1;
+-- Llamar al procedimiento almacenado para asignar categoría base automáticamente
+CALL AsignarCategoriaBase(@hermano_id);
 
 COMMIT;
 ```
 
-### **🔧 Gestión de Múltiples Categorías**
+### **🔧 APIs Backend Implementadas**
 
-#### **Asignar Categoría Adicional**
+#### **📋 Gestión de Categorías**
+- `GET /api/hermanos/categorias` - Obtener todas las categorías
+- `GET /api/hermanos/categorias/cuadrillas` - Obtener cuadrillas disponibles
+- `GET /api/hermanos/categorias/instrumentos` - Obtener instrumentos de banda
+
+#### **👥 Gestión de Asignaciones**
+- `POST /api/hermanos/asignaciones` - Asignar nueva categoría a hermano
+- `GET /api/hermanos/asignaciones/[colegiado_id]` - Ver asignaciones de un hermano
+- `DELETE /api/hermanos/asignaciones/[id]` - Finalizar una asignación
+
+### **⚡ Procedimientos Almacenados**
+
+#### **AsignarCategoriaBase(colegiado_id)**
+```sql
+-- Asigna automáticamente la categoría base según la edad:
+-- - Menores de 18: 'niños/jóvenes'
+-- - 18 años o más: 'aspirantes'
+```
+
+#### **AscenderPorEdad()**
+```sql
+-- Ejecutar periódicamente para ascender automáticamente
+-- hermanos de 'niños/jóvenes' a 'aspirantes' al cumplir 18 años
+```
+
+---
+
+## 🎯 **SISTEMA DE CATEGORIZACIÓN**
+
+### **📊 Estructura de Categorías**
+
+#### **🔹 Categorías Base (Obligatorias)**
+1. **niños/jóvenes** - Menores de 18 años (sin pago)
+2. **aspirantes** - Categoría base obligatoria (18+ años)
+3. **hermanos activos** - Hermanos con plenos derechos
+
+#### **🔸 Especializaciones (Opcionales y Múltiples)**
+1. **cuadrillas cantoras** - Hermanos dedicados al canto
+2. **cuadrillas saumadoras** - Hermanos del sahumerio
+3. **cuadrillas cargadores** - 37 cuadrillas numeradas (1-37)
+   - Roles: Delegado, Capataz, Hermano
+4. **cuadrillas banda** - Músicos por instrumento
+   - **Metales**: Trombón, Trompeta, Tuba, Bombardino, Fliscorno
+   - **Maderas**: Flauta, Clarinete, Saxofón Alto/Tenor, Oboe
+   - **Percusión**: Platillos, Bombo, Tambor, Caja, Timbales
+5. **cuadrillas custodios** - Seguridad y custodia
+6. **cuadrillas descalzas** - Participación descalza
+
+#### **🔸 Cargos Administrativos**
+1. **tesorero** - Cargo administrativo
+2. **secretario** - Cargo administrativo  
+3. **vocal** - Cargo administrativo
+
+### **📋 Reglas de Negocio Implementadas**
+
+#### **✅ Asignación Automática**
+- **Todos los nuevos hermanos** ingresan como **"aspirantes"** (18+ años)
+- **Menores de 18** ingresan como **"niños/jóvenes"**
+- **Ascensión automática** a "aspirantes" al cumplir 18 años
+
+#### **✅ Múltiples Categorías Simultáneas**
+- Un hermano puede tener **2-3 categorías activas** simultáneamente
+- **Ejemplo**: "aspirantes" + "cuadrillas cargadores" + "tesorero"
+- **Categoría base siempre presente**: "aspirantes" nunca se elimina
+
+#### **✅ Especialización Directa**
+- Desde "aspirantes" se puede pasar **directamente** a cualquier especialización
+- **No hay escalamiento jerárquico** obligatorio
+- **Flexibilidad total** en asignaciones según necesidades
+
+#### **✅ Historial Completo**
+- **Todas las asignaciones** se mantienen en historial
+- **Fechas de inicio y fin** para cada categoría
+- **Observaciones** y **responsable** de cada cambio
+- **Auditoría completa** de movimientos
+
+---
+
+## 🚀 **IMPLEMENTACIÓN COMPLETADA**
+
+### **✅ Tareas Realizadas**
+
+1. **✅ Definición de Tablas** - Nomenclatura `colegiado_[nombre]`
+2. **✅ Scripts SQL** - Migración completa con datos iniciales
+3. **✅ Flujo de Registro** - Asignación automática de categoría base
+4. **✅ APIs Backend** - Gestión completa de categorías y asignaciones
+5. **✅ Documentación** - Actualizada con estructura final
+
+### **🎯 Beneficios del Sistema**
+
+#### **🔹 Flexibilidad**
+- **Sin jerarquías rígidas** - Especialización directa desde "aspirantes"
+- **Múltiples roles simultáneos** - Hasta 3 categorías activas
+- **Gestión dinámica** - Fácil asignación y remoción de roles
+
+#### **🔹 Escalabilidad**
+- **Cuadrillas dinámicas** - Fácil agregar nuevas cuadrillas
+- **Instrumentos configurables** - Nuevos instrumentos sin cambios de código
+- **Categorías extensibles** - Nuevas especializaciones cuando sea necesario
+
+#### **🔹 Auditabilidad**
+- **Historial completo** - Todas las asignaciones registradas
+- **Trazabilidad** - Quién, cuándo y por qué de cada cambio
+- **Reportes detallados** - Estadísticas y análisis de permanencia
+
+#### **🔹 Compatibilidad**
+- **Sin cambios en tablas existentes** - `colegiado_auth`, `colegiado_data`, `colegiado_estado`
+- **Integración transparente** - Funciona con el sistema actual
+- **Migración segura** - Nuevas tablas independientes
+
+---
+
+## 📝 **PRÓXIMOS PASOS SUGERIDOS**
+
+### **🔧 Implementación Técnica**
+1. **Ejecutar migración SQL** - Crear tablas en base de datos
+2. **Probar APIs** - Verificar funcionamiento de endpoints
+3. **Desarrollar frontend** - Interfaces para gestión de categorías
+4. **Configurar tareas automáticas** - Ejecutar `AscenderPorEdad()` periódicamente
+
+### **👥 Gestión Operativa**
+1. **Capacitar administradores** - Uso del nuevo sistema
+2. **Migrar hermanos existentes** - Asignar categorías actuales
+3. **Definir procesos** - Flujos de aprobación para nuevas asignaciones
+4. **Establecer reportes** - Dashboards y estadísticas regulares
 ```sql
 -- Ejemplo: Asignar hermano a Cuadrilla 5 como Delegado
 INSERT INTO HermanoCategorias (id, hermano_id, categoria_id, cuadrilla_id, rol_especifico, fecha_asignacion)

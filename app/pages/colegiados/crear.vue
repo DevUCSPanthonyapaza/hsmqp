@@ -267,7 +267,7 @@
                 </label>
                 <input
                   id="direccion"
-                  v-model="formData.residencia.direccion"
+                  v-model="formData.residencia!.direccion"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -279,7 +279,7 @@
                 </label>
                 <input
                   id="referencia"
-                  v-model="formData.residencia.referencia"
+                  v-model="formData.residencia!.referencia"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -291,7 +291,7 @@
                 </label>
                 <input
                   id="region"
-                  v-model="formData.residencia.region"
+                  v-model="formData.residencia!.region"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -303,7 +303,7 @@
                 </label>
                 <input
                   id="provincia"
-                  v-model="formData.residencia.provincia"
+                  v-model="formData.residencia!.provincia"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -315,7 +315,7 @@
                 </label>
                 <input
                   id="distrito"
-                  v-model="formData.residencia.distrito"
+                  v-model="formData.residencia!.distrito"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -337,7 +337,7 @@
                 </label>
                 <input
                   id="fecha_colegiacion"
-                  v-model="formData.colegiacion.fecha_colegiacion"
+                  v-model="formData.colegiacion!.fecha_colegiacion"
                   type="date"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -349,7 +349,7 @@
                 </label>
                 <input
                   id="codigo_colegiacion"
-                  v-model="formData.colegiacion.codigo_colegiacion"
+                  v-model="formData.colegiacion!.codigo_colegiacion"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -361,7 +361,7 @@
                 </label>
                 <input
                   id="fecha_colegiatura_regional"
-                  v-model="formData.colegiacion.fecha_colegiatura_regional"
+                  v-model="formData.colegiacion!.fecha_colegiatura_regional"
                   type="date"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -373,10 +373,45 @@
                 </label>
                 <input
                   id="codigo_colegiatura_regional"
-                  v-model="formData.colegiacion.codigo_colegiatura_regional"
+                  v-model="formData.colegiacion!.codigo_colegiatura_regional"
                   type="text"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5: Categorías de Hermano -->
+          <div v-if="currentStep === 5" class="p-6">
+            <div class="mb-6">
+              <h2 class="text-lg font-medium text-gray-900">Categorías de Hermano</h2>
+              <p class="text-sm text-gray-600 mt-1">Selecciona las categorías y asignaciones del hermano según su nivel de ingreso</p>
+            </div>
+            
+            <HermanoCategoriasMultiples 
+              v-model="categoriasData"
+            />
+            
+            <!-- Información sobre el sistema de categorías múltiples -->
+            <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
+              <div class="flex">
+                <div class="flex-shrink-0">
+                  <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+                <div class="ml-3">
+                  <h3 class="text-sm font-medium text-blue-800">Sistema de Categorías Múltiples</h3>
+                  <div class="mt-2 text-sm text-blue-700">
+                    <p>Este sistema permite registrar hermanos con múltiples categorías simultáneas según su nivel de ingreso:</p>
+                    <ul class="list-disc list-inside mt-2 space-y-1">
+                      <li><strong>Categoría Base:</strong> Obligatoria (Aspirante, Hermano Mayor, Hermano Menor, etc.)</li>
+                      <li><strong>Cuadrillas Cargadores:</strong> Opcional para hermanos con responsabilidades de carga</li>
+                      <li><strong>Cuadrillas Banda:</strong> Opcional para hermanos músicos con instrumento específico</li>
+                      <li><strong>Otras Categorías:</strong> Roles administrativos y especializaciones adicionales</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -477,7 +512,8 @@ const steps = [
   { id: 1, title: 'Acceso', description: 'Email y contraseña' },
   { id: 2, title: 'Personal', description: 'Información personal' },
   { id: 3, title: 'Residencia', description: 'Dirección y ubicación' },
-  { id: 4, title: 'Colegiación', description: 'Datos de colegiación' }
+  { id: 4, title: 'Colegiación', description: 'Datos de colegiación' },
+  { id: 5, title: 'Categorías', description: 'Categorías de hermano' }
 ]
 
 const formData = ref<CrearColegiadoRequest>({
@@ -486,10 +522,14 @@ const formData = ref<CrearColegiadoRequest>({
   apellidos: '',
   dni: '',
   codigo: '',
-  sexo: '',
+  sexo: undefined,
   fecha_nacimiento: '',
   telefono: '',
   celular: '',
+  categoria_hermano: 'aspirante',
+  cuadrilla_hermano: '',
+  instrumento_hermano: '',
+  rol_hermano: '',
   residencia: {
     direccion: '',
     referencia: '',
@@ -504,6 +544,9 @@ const formData = ref<CrearColegiadoRequest>({
     codigo_colegiatura_regional: ''
   }
 })
+
+// Estado para el selector de categorías múltiples
+const categoriasData = ref<any[]>([])
 
 // Estado de errores
 const errors = ref<Record<string, string>>({})
@@ -535,6 +578,27 @@ const validateStep = (step: number): boolean => {
     case 3:
     case 4:
       return true
+      
+    case 5:
+      // Validar categorías de hermano - ahora con sistema múltiple
+      // La categoría base es obligatoria
+      const categoriaBase = categoriasData.value.find(cat => cat.tipo === 'base')
+      if (!categoriaBase || !categoriaBase.categoria_id) {
+        errors.value.categoria_base = 'La categoría base es obligatoria'
+        return false
+      }
+      
+      // Validar que si hay cuadrillas banda, tengan instrumento asignado
+      const cuadrillasBanda = categoriasData.value.filter(cat => cat.tipo === 'cuadrilla_banda')
+      for (const cuadrilla of cuadrillasBanda) {
+        if (cuadrilla.cuadrilla_id && !cuadrilla.instrumento_id) {
+          errors.value.cuadrillas_banda = 'Las cuadrillas de banda requieren un instrumento asignado'
+          return false
+        }
+      }
+      
+      return true
+      
     default:
       return false
   }
@@ -576,14 +640,6 @@ const submitForm = async () => {
   // Limpiar campos vacíos opcionales
   const cleanedData = { ...formData.value }
   
-  // Generar credenciales automáticamente
-  if (cleanedData.nombres && cleanedData.apellidos && cleanedData.dni) {
-    const firstLetter = cleanedData.nombres.charAt(0).toLowerCase()
-    const firstLastName = cleanedData.apellidos.split(' ')[0].toLowerCase()
-    cleanedData.username = firstLetter + firstLastName
-    cleanedData.password = cleanedData.dni
-  }
-  
   // Limpiar residencia si está vacía
   if (!cleanedData.residencia?.direccion && !cleanedData.residencia?.region) {
     delete cleanedData.residencia
@@ -592,6 +648,50 @@ const submitForm = async () => {
   // Limpiar colegiación si está vacía
   if (!cleanedData.colegiacion?.fecha_colegiacion && !cleanedData.colegiacion?.codigo_colegiacion) {
     delete cleanedData.colegiacion
+  }
+  
+  // Actualizar datos de categorías desde el selector múltiple
+  if (categoriasData.value && categoriasData.value.length > 0) {
+    // Buscar categoría base (obligatoria)
+    const categoriaBase = categoriasData.value.find(cat => cat.tipo === 'base')
+    
+    if (categoriaBase) {
+      cleanedData.categoria_hermano = categoriaBase.categoria_id
+      
+      // Si la categoría base tiene cuadrilla e instrumento, asignarlos
+      if (categoriaBase.cuadrilla_id) {
+        cleanedData.cuadrilla_hermano = categoriaBase.cuadrilla_id
+      }
+      if (categoriaBase.instrumento_id) {
+        cleanedData.instrumento_hermano = categoriaBase.instrumento_id
+      }
+      if (categoriaBase.rol_id) {
+        cleanedData.rol_hermano = categoriaBase.rol_id
+      }
+    } else {
+      // Fallback: si no hay categoría base, usar "aspirante" por defecto
+      cleanedData.categoria_hermano = 'aspirante'
+    }
+    
+    // Agregar las categorías múltiples como datos adicionales
+    (cleanedData as any).categorias_multiples = categoriasData.value
+  } else {
+    // Fallback: si no hay categorías, usar "aspirante" por defecto
+    cleanedData.categoria_hermano = 'aspirante'
+    cleanedData.cuadrilla_hermano = ''
+    cleanedData.instrumento_hermano = ''
+    cleanedData.rol_hermano = ''
+  }
+  
+  // Limpiar campos de categorías vacíos
+  if (!cleanedData.cuadrilla_hermano) {
+    delete cleanedData.cuadrilla_hermano
+  }
+  if (!cleanedData.instrumento_hermano) {
+    delete cleanedData.instrumento_hermano
+  }
+  if (!cleanedData.rol_hermano) {
+    delete cleanedData.rol_hermano
   }
   
   const success = await createColegiado(cleanedData)

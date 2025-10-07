@@ -39,7 +39,7 @@
             </div>
 
             <div class="space-y-6">
-              <!-- User Info Section -->
+              <!-- User Info Section 
               <div>
                 <h3 class="text-md font-medium text-gray-900 mb-3">Tu información</h3>
                 <div class="bg-gray-50 rounded-lg p-4">
@@ -74,6 +74,7 @@
                   </dl>
                 </div>
               </div>
+               -->
 
               <!-- Admin Actions -->
               <div>
@@ -124,9 +125,9 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({
-  middleware: ['auth', 'admin']
-})
+//definePageMeta({
+//  middleware: ['auth', 'admin']
+//})
 
 const { user } = useAuth()
 </script>
