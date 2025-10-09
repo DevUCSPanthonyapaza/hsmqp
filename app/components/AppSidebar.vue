@@ -143,7 +143,7 @@
                 @click="toggleSubmenu('hermandad')"
                 :class="[
                   'flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                  $route.path.startsWith('/colegiados') 
+                  $route.path.startsWith('/hermanos') 
                     ? 'bg-purple-100 text-purple-700' 
                     : 'text-gray-700 hover:bg-gray-100'
                 ]"
@@ -175,10 +175,10 @@
                 <ul v-show="(isHovered || !autoCollapse) && openSubmenus.hermandad" class="mt-2 ml-6 space-y-1 overflow-hidden">
                   <li>
                     <NuxtLink 
-                      to="/colegiados/crear"
+                      to="/hermanos/crear"
                       :class="[
                         'flex items-center px-3 py-2 rounded-md text-sm transition-colors',
-                        $route.path === '/colegiados/crear' 
+                        $route.path === '/hermanos/crear' 
                           ? 'bg-purple-50 text-purple-600' 
                           : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                       ]"
@@ -188,10 +188,10 @@
                   </li>
                   <li>
                     <NuxtLink 
-                      to="/colegiados"
+                      to="/hermanos"
                       :class="[
                         'flex items-center px-3 py-2 rounded-md text-sm transition-colors',
-                        $route.path === '/colegiados' 
+                        $route.path === '/hermanos' 
                           ? 'bg-purple-50 text-purple-600' 
                           : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                       ]"

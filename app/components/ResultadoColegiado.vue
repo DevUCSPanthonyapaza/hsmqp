@@ -6,7 +6,7 @@
           <h2 class="text-lg font-medium text-gray-900">Información del Hermano</h2>
           <div class="flex space-x-3">
             <NuxtLink 
-              :to="`/editarcolegiado/${colegiado.id}?search=${encodeURIComponent(searchQuery)}`"
+              :to="`/editarhermano/${colegiado.id}?search=${encodeURIComponent(searchQuery)}`"
               class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
               <svg class="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -15,7 +15,7 @@
               Editar
             </NuxtLink>
             <NuxtLink 
-              :to="`/colegiados/${colegiado.id}?search=${encodeURIComponent(searchQuery)}`"
+              :to="`/hermanos/${colegiado.id}?search=${encodeURIComponent(searchQuery)}`"
               class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
               <svg class="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

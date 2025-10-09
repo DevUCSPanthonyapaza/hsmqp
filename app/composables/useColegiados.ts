@@ -75,7 +75,7 @@ export const useColegiados = () => {
   }
 
   // Crear nuevo colegiado
-  const createColegiado = async (colegiadoData: CrearColegiadoRequest): Promise<boolean> => {
+  const createColegiado = async (colegiadoData: CrearColegiadoRequest | FormData): Promise<boolean> => {
     try {
       loading.value = true
       error.value = null
