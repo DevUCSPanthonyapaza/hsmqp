@@ -104,6 +104,27 @@ export interface ColegiadoColegiacion {
   codigo_colegiatura_regional?: string
 }
 
+// Tipo para asignaciones de hermano
+export interface ColegiadoAsignacion {
+  id: string
+  categoria_id: string
+  categoria_nombre: string
+  categoria_descripcion?: string
+  es_categoria_base: boolean
+  es_especializacion: boolean
+  cuadrilla_id?: string
+  cuadrilla_nombre?: string
+  numero_cuadrilla?: number
+  instrumento_id?: string
+  instrumento_nombre?: string
+  tipo_instrumento?: string
+  rol_especifico?: string
+  fecha_asignacion: Date
+  fecha_fin?: Date
+  activa: boolean
+  observaciones?: string
+}
+
 // Tipo completo del colegiado con todas sus relaciones
 export interface ColegiadoCompleto {
   auth: ColegiadoAuth
@@ -115,6 +136,7 @@ export interface ColegiadoCompleto {
   deportes: readonly ColegiadoDeportes[]
   estado?: ColegiadoEstado
   colegiacion?: ColegiadoColegiacion
+  asignaciones?: readonly ColegiadoAsignacion[]
 }
 
 // Tipo para búsqueda y sugerencias

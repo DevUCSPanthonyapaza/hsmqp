@@ -83,7 +83,7 @@
         leave-from-class="opacity-100 scale-100 translate-y-0"
         leave-to-class="opacity-0 scale-95 -translate-y-2"
       >
-        <div v-if="searchQuery && searchResults.length > 0 && !selectedColegiado" class="absolute z-50 mt-1 w-full bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-auto">
+        <div v-if="searchQuery && searchResults.length > 0" class="absolute z-50 mt-1 w-full bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-auto">
           <div class="py-1">
             <div
               v-for="colegiado in searchResults"
@@ -138,7 +138,7 @@
     </div>
       
     <!-- No Results -->
-    <div v-else-if="searchQuery && searchResults.length === 0 && !searchLoading && !selectedColegiado" class="text-center py-16">
+    <div v-else-if="searchQuery && searchResults.length === 0 && !searchLoading" class="text-center py-16">
       <div class="max-w-md mx-auto">
         <svg class="mx-auto h-16 w-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

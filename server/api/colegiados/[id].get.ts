@@ -57,6 +57,34 @@ export default defineEventHandler(async (event) => {
       SELECT * FROM colegiado_deportes WHERE colegiado_id = ?
     `, [colegiadoId])
 
+    // Obtener asignaciones de hermano (categorías, cuadrillas, instrumentos)
+    const asignaciones = await executeQuery(`
+      SELECT 
+        a.id,
+        a.categoria_id,
+        c.nombre as categoria_nombre,
+        c.descripcion as categoria_descripcion,
+        c.es_categoria_base,
+        c.es_especializacion,
+        a.cuadrilla_id,
+        cu.nombre as cuadrilla_nombre,
+        cu.numero_cuadrilla,
+        a.instrumento_id,
+        i.nombre as instrumento_nombre,
+        i.tipo_instrumento,
+        a.rol_especifico,
+        a.fecha_asignacion,
+        a.fecha_fin,
+        a.activa,
+        a.observaciones
+      FROM colegiado_asignaciones a
+      JOIN colegiado_categorias c ON a.categoria_id = c.id
+      LEFT JOIN colegiado_cuadrillas cu ON a.cuadrilla_id = cu.id
+      LEFT JOIN colegiado_instrumentos i ON a.instrumento_id = i.id
+      WHERE a.colegiado_id = ? AND a.activa = 1
+      ORDER BY a.fecha_asignacion DESC
+    `, [colegiadoId])
+
     const colegiadoCompleto: ColegiadoCompleto = {
       auth,
       data,
@@ -66,7 +94,8 @@ export default defineEventHandler(async (event) => {
       colegiacion,
       familia,
       estudios,
-      deportes
+      deportes,
+      asignaciones
     }
 
     return {

@@ -371,14 +371,6 @@
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Documento</label>
-                <input 
-                  v-model="formData.estado.fecha_documento"
-                  type="date"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Última Fecha de Pago</label>
                 <input 
                   v-model="formData.estado.ultima_fecha_pago"
@@ -390,14 +382,6 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Código</label>
                 <input 
                   v-model="formData.estado.codigo"
-                  type="text"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Concepto</label>
-                <input 
-                  v-model="formData.estado.concepto"
                   type="text"
                   class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
@@ -464,42 +448,73 @@
           </div>
         </div>
 
-        <!-- Colegiación -->
+        <!-- Categorías y Asignaciones de Hermano -->
         <div class="bg-white shadow rounded-lg p-6">
-          <h2 class="text-lg font-medium text-gray-900 mb-4">Información de Colegiación</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Fecha de Colegiación</label>
-              <input 
-                v-model="formData.colegiacion.fecha_colegiacion"
-                type="date"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
+          <h2 class="text-lg font-medium text-gray-900 mb-4">Categorías y Funciones del Hermano</h2>
+          <div v-if="formData.asignaciones && formData.asignaciones.length > 0" class="space-y-4">
+            <div v-for="(asignacion, index) in formData.asignaciones" :key="asignacion.id" class="border border-gray-200 rounded p-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    {{ asignacion.categoria_nombre }}
+                    <span v-if="asignacion.es_categoria_base" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                      Base
+                    </span>
+                    <span v-if="asignacion.es_especializacion" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                      Especialización
+                    </span>
+                  </div>
+                </div>
+                <div v-if="asignacion.cuadrilla_nombre">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Cuadrilla</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    {{ asignacion.cuadrilla_nombre }}
+                    <span v-if="asignacion.numero_cuadrilla" class="ml-2 text-gray-500">
+                      (#{{ asignacion.numero_cuadrilla }})
+                    </span>
+                  </div>
+                </div>
+                <div v-if="asignacion.instrumento_nombre">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Instrumento</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    {{ asignacion.instrumento_nombre }}
+                    <span v-if="asignacion.tipo_instrumento" class="ml-2 text-gray-500">
+                      ({{ asignacion.tipo_instrumento }})
+                    </span>
+                  </div>
+                </div>
+                <div v-if="asignacion.rol_especifico">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Rol Específico</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    {{ asignacion.rol_especifico }}
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de Asignación</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    {{ new Date(asignacion.fecha_asignacion).toLocaleDateString() }}
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                  <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                    <span :class="asignacion.activa ? 'text-green-600' : 'text-red-600'">
+                      {{ asignacion.activa ? 'Activa' : 'Inactiva' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="asignacion.observaciones" class="mt-3">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
+                <div class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm">
+                  {{ asignacion.observaciones }}
+                </div>
+              </div>
             </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Código de Colegiación</label>
-              <input 
-                v-model="formData.colegiacion.codigo_colegiacion"
-                type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Colegiatura Regional</label>
-              <input 
-                v-model="formData.colegiacion.fecha_colegiatura_regional"
-                type="date"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Código Colegiatura Regional</label>
-              <input 
-                v-model="formData.colegiacion.codigo_colegiatura_regional"
-                type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
+          </div>
+          <div v-else class="text-center py-8 text-gray-500">
+            <p>No hay categorías o funciones asignadas a este hermano.</p>
           </div>
         </div>
 

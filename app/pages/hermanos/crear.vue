@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-gray-50">
     <!-- Header -->
     <div class="bg-white shadow-sm border-b">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between py-6">
           <div class="flex items-center space-x-4">
             <NuxtLink 
@@ -24,7 +24,7 @@
     </div>
 
     <!-- Form Container -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <form @submit.prevent="submitForm" class="space-y-8">
         <!-- Progress Steps -->
         <div class="bg-white rounded-lg shadow-sm border p-6">
@@ -587,7 +587,7 @@
               v-model="categoriasData"
             />
             
-            <!-- Información sobre el sistema de categorías múltiples -->
+            <!-- Información sobre el sistema de categorías múltiples 
             <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
               <div class="flex">
                 <div class="flex-shrink-0">
@@ -609,6 +609,7 @@
                 </div>
               </div>
             </div>
+             -->
           </div>
 
           <!-- Navigation Buttons -->
