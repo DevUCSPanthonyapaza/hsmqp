@@ -15,8 +15,8 @@
               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">Seleccionar tipo</option>
-              <option v-for="tipo in tiposDocumento" :key="tipo.id" :value="tipo.id">
-                {{ tipo.descripcion }}
+              <option v-for="tipo in tiposDocumento" :key="tipo.id" :value="tipo.codigo_egreso">
+                {{ tipo.nombre_tipo }}
               </option>
             </select>
           </div>
@@ -244,9 +244,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import type { CrearEgresoRequest, CrearDetalleEgresoRequest, TipoDocumentoEgreso, TipoMoneda } from '~/shared/types/egresos'
-import { TIPOS_DOCUMENTO_EGRESO } from '~/shared/types/egresos'
+import { ref, computed, watch, onMounted } from 'vue'
+import type { CrearEgresoRequest, CrearDetalleEgresoRequest, TipoMoneda, EgresoResponse } from '~/shared/types/egresos'
+import { useTiposDocumentoEgreso } from '~/composables/useTiposDocumentoEgreso'
 import ProveedorSelector from './ProveedorSelector.vue'
 import ConceptoEgresoSelector from './ConceptoEgresoSelector.vue'
 
@@ -274,17 +274,20 @@ const conceptoEgresoSeleccionado = ref<any>(null)
 
 const egreso = ref<CrearEgresoRequest>({
   idproveedor: '',
-  tipo_documento: '' as TipoDocumentoEgreso,
+  tipo_documento: '',
   serie: '',
   numero: '',
-  fecha: new Date().toISOString().split('T')[0],
+  fecha: new Date().toISOString().slice(0, 10),
   orden_compra: '',
   moneda: 'PEN' as TipoMoneda,
   detalles: []
 })
 
-// Datos de referencia
-const tiposDocumento = TIPOS_DOCUMENTO_EGRESO
+// Datos de referencia dinámicos
+const { tiposDocumento, obtenerTiposDocumento } = useTiposDocumentoEgreso()
+onMounted(() => {
+  obtenerTiposDocumento({ estado: 1 })
+})
 
 // Computed
 const esEdicion = computed(() => !!props.egresoId)
@@ -337,6 +340,20 @@ watch(proveedorSeleccionado, (newValue) => {
 //   egreso.value.concepto_egreso_id = newValue?.id || ''
 // })
 
+// Autocompletar la descripción del primer detalle con el concepto seleccionado
+watch(conceptoEgresoSeleccionado, (nuevoConcepto) => {
+  if (!nuevoConcepto) return
+  // Si no hay detalles, agregar uno
+  if (egreso.value.detalles.length === 0) {
+    agregarDetalle()
+  }
+  // Si la primera descripción está vacía, completar con la del concepto
+  const primerDetalle = egreso.value.detalles[0]
+  if (primerDetalle && !primerDetalle.descripcion) {
+    primerDetalle.descripcion = nuevoConcepto.descripcion || ''
+  }
+})
+
 watch(() => props.egresoInicial, (newValue) => {
   if (newValue && !esEdicion.value) {
     cargarDatosIniciales(newValue)
@@ -366,7 +383,9 @@ const cargarDatosIniciales = (datosIniciales: any) => {
   egreso.value.tipo_documento = datosIniciales.tipo_documento || ''
   egreso.value.serie = datosIniciales.serie || ''
   egreso.value.numero = datosIniciales.numero || ''
-  egreso.value.fecha = datosIniciales.fecha ? new Date(datosIniciales.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+  egreso.value.fecha = datosIniciales.fecha
+    ? new Date(datosIniciales.fecha).toISOString().slice(0, 10)
+    : new Date().toISOString().slice(0, 10)
   egreso.value.orden_compra = datosIniciales.orden_compra || ''
   // Comentado: observaciones no existe en la BD
   // egreso.value.observaciones = datosIniciales.observaciones || ''
@@ -399,11 +418,11 @@ const guardarEgreso = async () => {
 
   guardando.value = true
   try {
-    let response
+    let response: EgresoResponse
     
     if (esEdicion.value) {
       // Actualizar egreso existente
-      response = await $fetch(`/api/egresos/${props.egresoId}`, {
+      response = await $fetch<EgresoResponse>(`/api/egresos/${props.egresoId}`, {
         method: 'PUT' as any,
         body: {
           ...egreso.value,
@@ -412,13 +431,13 @@ const guardarEgreso = async () => {
       })
     } else {
       // Crear nuevo egreso
-      response = await $fetch('/api/egresos', {
+      response = await $fetch<EgresoResponse>('/api/egresos', {
         method: 'POST',
         body: egreso.value
       })
     }
 
-    if (response.success) {
+    if (response.success && response.data) {
       emit('egreso-guardado', response.data)
     } else {
       console.error('Error al guardar egreso:', response.message)

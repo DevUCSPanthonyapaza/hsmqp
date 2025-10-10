@@ -37,8 +37,8 @@
             class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="">Todos</option>
-            <option v-for="tipo in TIPOS_DOCUMENTO_EGRESO" :key="tipo.id" :value="tipo.id">
-              {{ tipo.descripcion }}
+            <option v-for="tipo in tiposDocumento" :key="tipo.id" :value="tipo.codigo_egreso">
+              {{ tipo.nombre_tipo }}
             </option>
           </select>
         </div>
@@ -338,7 +338,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import type { EgresoCompleto, FiltrosEgreso } from '~/shared/types/egresos'
-import { TIPOS_DOCUMENTO_EGRESO } from '~/shared/types/egresos'
+import { useTiposDocumentoEgreso } from '~/composables/useTiposDocumentoEgreso'
 
 // Emits
 const emit = defineEmits<{
@@ -471,9 +471,10 @@ const formatearFecha = (fecha: Date | string) => {
   })
 }
 
+const { tiposDocumento, obtenerTiposDocumento } = useTiposDocumentoEgreso()
 const obtenerTipoDocumento = (tipo: string) => {
-  const tipoDoc = TIPOS_DOCUMENTO_EGRESO.find(t => t.id === tipo)
-  return tipoDoc ? tipoDoc.descripcion : tipo
+  const tipoDoc = tiposDocumento.value.find(t => t.codigo_egreso === tipo)
+  return tipoDoc ? tipoDoc.nombre_tipo : tipo
 }
 
 // Watchers
@@ -483,6 +484,7 @@ watch(paginaActual, () => {
 
 // Lifecycle
 onMounted(() => {
+  obtenerTiposDocumento({ estado: 1 })
   cargarEgresos()
 })
 </script>

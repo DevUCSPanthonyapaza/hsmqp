@@ -4,15 +4,8 @@
 // ENUMS Y CONSTANTES
 // ============================================
 
-export enum TipoDocumentoEgreso {
-  PLANILLA_MOVILIDAD = '00',
-  FACTURA = '01',
-  RECIBO_HONORARIOS = '02',
-  BOLETA = '03',
-  TICKET_MAQUINA = '12',
-  RECIBO_SERVICIOS = '14',
-  BOLETO_VIAJE = '16'
-}
+// Tipo de documento de egreso ahora se gestiona dinámicamente desde la BD
+export type TipoDocumentoEgreso = string
 
 export enum TipoConceptoEgreso {
   MOVILIDAD = 'MOVILIDAD',
@@ -73,7 +66,7 @@ export interface ConceptoEgreso {
 export interface Egreso {
   idegreso: string
   idproveedor: string
-  tipo_documento: TipoDocumentoEgreso
+  tipo_documento: string
   serie: string
   numero: string
   fecha: Date
@@ -142,7 +135,7 @@ export interface ActualizarConceptoEgresoRequest extends Partial<CrearConceptoEg
 
 export interface CrearEgresoRequest {
   idproveedor: string
-  tipo_documento: TipoDocumentoEgreso
+  tipo_documento: string
   serie: string
   numero: string
   fecha: string
@@ -263,7 +256,7 @@ export interface FiltrosEgreso {
   fechaInicio?: string
   fechaFin?: string
   idproveedor?: string
-  tipo_documento?: TipoDocumentoEgreso
+  tipo_documento?: string
   serie?: string
   numero?: string
   moneda?: TipoMoneda
@@ -350,17 +343,4 @@ export interface PaginacionConceptoEgreso {
 // TIPOS DE DOCUMENTOS PREDEFINIDOS
 // ============================================
 
-export interface TipoDocumentoEgresoInfo {
-  id: string
-  descripcion: string
-}
-
-export const TIPOS_DOCUMENTO_EGRESO: TipoDocumentoEgresoInfo[] = [
-  { id: '00', descripcion: 'Planilla de movilidad' },
-  { id: '01', descripcion: 'Factura' },
-  { id: '02', descripcion: 'Recibo por Honorarios' },
-  { id: '03', descripcion: 'Boleta' },
-  { id: '12', descripcion: 'Ticket de máquina' },
-  { id: '14', descripcion: 'Recibos de servicios públicos' },
-  { id: '16', descripcion: 'Boletos de viaje' }
-]
+// Los tipos de documentos de egreso se obtienen desde el endpoint

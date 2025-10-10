@@ -26,17 +26,17 @@ export default defineEventHandler(async (event) => {
     }
 
     // Verificar si el concepto está siendo usado en alguna venta
-    const conceptoEnUso = await executeQuery(
-      'SELECT id, codigoproducto FROM detalle_venta WHERE codigoproducto = ? LIMIT 1',
-      [id]
-    )
+    //const conceptoEnUso = await executeQuery(
+    //  'SELECT id, codigoproducto FROM detalle_venta WHERE codigoproducto = ? LIMIT 1',
+    //  [id]
+    //)
 
-    if (conceptoEnUso.length > 0) {
-      return {
-        success: false,
-        message: 'No se puede eliminar el concepto porque está siendo usado en ventas existentes'
-      } as ConceptoResponse
-    }
+    //if (conceptoEnUso.length > 0) {
+    //  return {
+    //    success: false,
+    //    message: 'No se puede eliminar el concepto porque está siendo usado en ventas existentes'
+    //  } as ConceptoResponse
+    //}
 
     // Eliminar el concepto
     await executeQuery(

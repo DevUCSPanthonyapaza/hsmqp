@@ -1,7 +1,7 @@
 <template>
   <div class="relative">
     <!-- Campo de búsqueda -->
-    <div class="relative">
+  <div class="relative">
       <input
         v-model="searchTerm"
         type="text"
@@ -17,10 +17,72 @@
       </div>
     </div>
 
-    <!-- Dropdown de resultados -->
+    <!-- Formulario de creación fuera de los resultados, justo debajo del input -->
+    <div class="mt-2">
+      <!-- 
+        <div v-if="!mostrarInlineCrear">
+          <button
+            type="button"
+            class="px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
+            @click="toggleInlineCrear"
+          >
+            Agregar concepto
+          </button>
+        </div>
+      -->
+      <div v-if="mostrarInlineCrear" class="p-4 border border-gray-300 rounded-lg bg-white shadow-sm">
+        <div class="text-sm font-medium text-gray-700 mb-2">Crear nuevo concepto</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Código *</label>
+            <input
+              v-model="nuevoConcepto.codigo"
+              type="text"
+              required
+              placeholder="Código contable"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Descripción *</label>
+            <input
+              v-model="nuevoConcepto.descripcion"
+              type="text"
+              required
+              placeholder="Descripción del concepto"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          <p class="text-xs text-gray-500">
+            Tipo se establecerá como "Otros" y el estado como activo. Podrá editarlo luego en Configuración.
+          </p>
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              class="px-3 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none"
+              @click="resetInlineForm"
+              :disabled="creando"
+            >
+              Limpiar
+            </button>
+            <button
+              type="button"
+              class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none disabled:opacity-50"
+              @click="crearConcepto"
+              :disabled="creando || !nuevoConcepto.codigo.trim() || !nuevoConcepto.descripcion.trim()"
+            >
+              {{ creando ? 'Creando...' : 'Crear' }}
+            </button>
+          </div>
+          <div v-if="crearError" class="text-xs text-red-600">{{ crearError }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dropdown solo de resultados -->
     <div
-      v-if="showDropdown && (conceptos.length > 0 || loading)"
-      class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+      v-if="showDropdown"
+      class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-96 overflow-y-auto"
     >
       <!-- Loading -->
       <div v-if="loading" class="px-4 py-2 text-gray-500 text-center">
@@ -42,7 +104,8 @@
 
         <!-- Sin resultados -->
         <div v-if="conceptos.length === 0 && searchTerm" class="px-4 py-2 text-gray-500 text-center">
-          No se encontraron conceptos
+          <div>No se encontraron conceptos</div>
+          <div class="text-sm text-blue-600 cursor-pointer" @click="toggleInlineCrear">Crear nuevo concepto</div>
         </div>
       </div>
     </div>
@@ -65,12 +128,14 @@
         </button>
       </div>
     </div>
+
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { ConceptoEgreso } from '~/shared/types/egresos'
+import { TipoConceptoEgreso } from '~/shared/types/egresos'
+import type { ConceptoEgreso, ConceptoEgresoResponse } from '~/shared/types/egresos'
 
 // Props
 interface Props {
@@ -91,6 +156,10 @@ const searchTerm = ref('')
 const showDropdown = ref(false)
 const conceptos = ref<ConceptoEgreso[]>([])
 const loading = ref(false)
+const mostrarInlineCrear = ref(false)
+const creando = ref(false)
+const crearError = ref<string | null>(null)
+const nuevoConcepto = ref<{ codigo: string; descripcion: string }>({ codigo: '', descripcion: '' })
 
 // Función para buscar conceptos
 const buscarConceptos = async () => {
@@ -132,6 +201,74 @@ const limpiarSeleccion = () => {
   emit('update:modelValue', null)
   searchTerm.value = ''
   conceptos.value = []
+}
+
+// Inicializar formulario inline con sugerencias desde el término de búsqueda
+const initInlineForm = () => {
+  crearError.value = null
+  nuevoConcepto.value.descripcion = (searchTerm.value || '').trim()
+  nuevoConcepto.value.codigo = (searchTerm.value || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Z0-9_\-]/g, '')
+}
+
+const toggleInlineCrear = () => {
+  if (!mostrarInlineCrear.value) {
+    initInlineForm()
+    // Ocultar dropdown de resultados al abrir el formulario de creación
+    showDropdown.value = false
+  }
+  mostrarInlineCrear.value = !mostrarInlineCrear.value
+}
+
+const resetInlineForm = () => {
+  nuevoConcepto.value = { codigo: '', descripcion: '' }
+  crearError.value = null
+  mostrarInlineCrear.value = false
+}
+
+// Crear concepto vía API y seleccionar automáticamente
+const crearConcepto = async () => {
+  if (creando.value) return
+  const codigo = nuevoConcepto.value.codigo.trim()
+  const descripcion = nuevoConcepto.value.descripcion.trim()
+  if (!codigo || !descripcion) {
+    crearError.value = 'Código y descripción son requeridos'
+    return
+  }
+
+  creando.value = true
+  crearError.value = null
+  try {
+    const response = await $fetch<ConceptoEgresoResponse>('/api/conceptos-egresos', {
+      method: 'POST',
+      body: {
+        codigo,
+        descripcion,
+        tipo: TipoConceptoEgreso.OTROS,
+        estado: true
+      }
+    })
+
+    if (response.success && response.data) {
+      const creado = response.data as ConceptoEgreso
+      // Autoseleccionar y cerrar UI
+      seleccionarConcepto(creado)
+      // Guardar el único resultado mostrado
+      conceptos.value = [creado]
+      // Limpiar formulario
+      resetInlineForm()
+      mostrarInlineCrear.value = false
+    } else {
+      crearError.value = response.message || 'No se pudo crear el concepto'
+    }
+  } catch (error: any) {
+    crearError.value = error?.message || 'Error al crear el concepto'
+  } finally {
+    creando.value = false
+  }
 }
 
 // Watcher para cerrar dropdown al hacer clic fuera

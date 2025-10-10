@@ -188,7 +188,7 @@ const verComprobante = async () => {
   
   try {
     // Abrir el comprobante en una nueva ventana/pestaña
-    const url = `/ingresos/comprobante/${props.ventaId}`
+    const url = `/ingresos/${props.ventaId}`
     window.open(url, '_blank')
   } catch (error) {
     console.error('Error al abrir el comprobante:', error)

@@ -2,12 +2,14 @@
   <div class="p-6">
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-lg font-semibold text-gray-900">Conceptos de Egresos</h2>
-      <button
-        @click="limpiarFormularioEgreso"
-        class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
-      >
-        Nuevo Concepto
-      </button>
+      <!--
+        <button
+          @click="limpiarFormularioEgreso"
+          class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+        >
+          Nuevo Concepto
+        </button>
+      -->
     </div>
 
     <!-- Formulario de gestión de conceptos de egresos -->
@@ -92,7 +94,7 @@
     </div>
 
     <!-- Filtros para conceptos de egresos -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+    <div class="bg-gray-50 rounded-lg border border-gray-200 p-6 mb-6">
       <h3 class="text-md font-medium text-gray-900 mb-4">Filtros</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -144,91 +146,90 @@
     </div>
 
     <!-- Lista de conceptos de egresos -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-      <div class="p-6">
-        <div v-if="loadingConceptosEgresos" class="text-center py-8">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <p class="mt-2 text-gray-600">Cargando conceptos...</p>
+    <div class="rounded-lg">
+      <div v-if="loadingConceptosEgresos" class="text-center py-8">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <p class="mt-2 text-gray-600">Cargando conceptos...</p>
+      </div>
+      
+      <div v-else-if="errorConceptosEgresos" class="text-center py-8">
+        <p class="text-red-600">{{ errorConceptosEgresos }}</p>
+      </div>
+      
+      <div v-else-if="!hayConceptosEgresos" class="text-center py-8">
+        <p class="text-gray-600">No hay conceptos de egresos registrados</p>
+      </div>
+      
+      <div v-else>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr v-for="concepto in conceptosEgresos" :key="concepto.id" class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {{ concepto.codigo }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {{ concepto.descripcion }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {{ formatearTipoEgreso(concepto.tipo) }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span :class="concepto.estado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="inline-flex px-2 py-1 text-xs font-semibold rounded-full">
+                    {{ concepto.estado ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                  <button
+                    @click="editarConceptoEgreso(concepto)"
+                    class="text-blue-600 hover:text-blue-900"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    @click="confirmarEliminarConceptoEgreso(concepto)"
+                    class="text-red-600 hover:text-red-900"
+                  >
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
         
-        <div v-else-if="errorConceptosEgresos" class="text-center py-8">
-          <p class="text-red-600">{{ errorConceptosEgresos }}</p>
-        </div>
-        
-        <div v-else-if="!hayConceptosEgresos" class="text-center py-8">
-          <p class="text-gray-600">No hay conceptos de egresos registrados</p>
-        </div>
-        
-        <div v-else>
-          <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-              <thead class="bg-gray-50">
-                <tr>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
-                </tr>
-              </thead>
-              <tbody class="bg-white divide-y divide-gray-200">
-                <tr v-for="concepto in conceptosEgresos" :key="concepto.id" class="hover:bg-gray-50">
-                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {{ concepto.codigo }}
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {{ concepto.descripcion }}
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {{ formatearTipoEgreso(concepto.tipo) }}
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span :class="concepto.estado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="inline-flex px-2 py-1 text-xs font-semibold rounded-full">
-                      {{ concepto.estado ? 'Activo' : 'Inactivo' }}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <button
-                      @click="editarConceptoEgreso(concepto)"
-                      class="text-blue-600 hover:text-blue-900"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      @click="confirmarEliminarConceptoEgreso(concepto)"
-                      class="text-red-600 hover:text-red-900"
-                    >
-                      Eliminar
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        <!-- Paginación para conceptos de egresos 
+        <div class="flex items-center justify-between mt-6">
+          <div class="text-sm text-gray-700">
+            Página {{ paginacionConceptosEgresos.page }} de {{ totalPaginasConceptosEgresos }}
           </div>
-          
-          <!-- Paginación para conceptos de egresos -->
-          <div class="flex items-center justify-between mt-6">
-            <div class="text-sm text-gray-700">
-              Página {{ paginacionConceptosEgresos.page }} de {{ totalPaginasConceptosEgresos }}
-            </div>
-            <div class="flex gap-2">
-              <button
-                @click="paginaAnteriorEgresos"
-                :disabled="paginacionConceptosEgresos.page <= 1"
-                class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Anterior
-              </button>
-              <button
-                @click="paginaSiguienteEgresos"
-                :disabled="paginacionConceptosEgresos.page >= totalPaginasConceptosEgresos"
-                class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Siguiente
-              </button>
-            </div>
+          <div class="flex gap-2">
+            <button
+              @click="paginaAnteriorEgresos"
+              :disabled="paginacionConceptosEgresos.page <= 1"
+              class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Anterior
+            </button>
+            <button
+              @click="paginaSiguienteEgresos"
+              :disabled="paginacionConceptosEgresos.page >= totalPaginasConceptosEgresos"
+              class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Siguiente
+            </button>
           </div>
         </div>
+         -->
       </div>
     </div>
 
@@ -279,7 +280,8 @@ const {
   totalPaginasConceptosEgresos,
   hayConceptosEgresos,
   obtenerConceptosEgresos,
-  crearConceptoEgreso
+  crearConceptoEgreso,
+  eliminarConceptoEgreso: eliminarConceptoEgresoAPI
 } = useEgresos()
 
 // Estado del formulario - Conceptos de Egresos
@@ -371,8 +373,7 @@ const eliminarConceptoEgreso = async () => {
   if (!conceptoEgresoAEliminar.value) return
   
   try {
-    // await eliminarConceptoEgresoAPI(conceptoEgresoAEliminar.value.id)
-    console.log('Eliminar concepto de egreso - pendiente de implementar API')
+    await eliminarConceptoEgresoAPI(completoId(conceptoEgresoAEliminar.value))
     cerrarModalEliminarEgreso()
     console.log('Concepto de egreso eliminado exitosamente')
   } catch (err: any) {
@@ -414,6 +415,9 @@ const paginaSiguienteEgresos = () => {
 
 // Cargar datos al montar el componente
 onMounted(() => {
-  // obtenerConceptosEgresos() // Descomentar cuando esté implementado
+  // Cargar conceptos al montar
+  obtenerConceptosEgresos()
 })
+// Helper para obtener id del concepto (asegura compatibilidad de estructura)
+const completoId = (concepto: any) => concepto.id || concepto?.idconcepto || concepto?.uuid || concepto
 </script>

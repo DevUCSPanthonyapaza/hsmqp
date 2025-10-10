@@ -1,6 +1,5 @@
 import { ref, computed, readonly } from 'vue'
 import {
-  TipoDocumentoEgreso,
   MetodoPago,
   TipoMoneda,
   TipoConceptoEgreso
@@ -467,6 +466,29 @@ export const useEgresos = () => {
     }
   }
 
+  const eliminarConceptoEgreso = async (id: string) => {
+    loadingConceptosEgresos.value = true
+    errorConceptosEgresos.value = null
+
+    try {
+      const response = await $fetch(`/api/conceptos-egresos/${id}`, {
+        method: 'DELETE'
+      }) as ConceptoEgresoResponse
+
+      if (response.success) {
+        await obtenerConceptosEgresos()
+        return true
+      } else {
+        throw new Error(response.message || 'Error al eliminar concepto de egreso')
+      }
+    } catch (err: any) {
+      errorConceptosEgresos.value = err.message || 'Error al eliminar concepto de egreso'
+      throw err
+    } finally {
+      loadingConceptosEgresos.value = false
+    }
+  }
+
   // ============================================
   // MÉTODOS CRUD - PAGOS
   // ============================================
@@ -663,14 +685,14 @@ export const useEgresos = () => {
     return textos[estado] || 'Desconocido'
   }
 
-  const obtenerColorTipoDocumento = (tipoDocumento: TipoDocumentoEgreso) => {
-    const colores = {
-      [TipoDocumentoEgreso.FACTURA]: 'bg-blue-100 text-blue-800',
-      [TipoDocumentoEgreso.BOLETA]: 'bg-green-100 text-green-800',
-      [TipoDocumentoEgreso.RECIBO_HONORARIOS]: 'bg-purple-100 text-purple-800',
-      [TipoDocumentoEgreso.PLANILLA_MOVILIDAD]: 'bg-orange-100 text-orange-800'
+  const obtenerColorTipoDocumento = (tipoDocumento: string) => {
+    const map: Record<string, string> = {
+      '01': 'bg-blue-100 text-blue-800', // FACTURA
+      '03': 'bg-green-100 text-green-800', // BOLETA
+      '02': 'bg-purple-100 text-purple-800', // RECIBO HONORARIOS
+      '00': 'bg-orange-100 text-orange-800' // PLANILLA MOVILIDAD
     }
-    return colores[tipoDocumento] || 'bg-gray-100 text-gray-800'
+    return map[tipoDocumento] || 'bg-gray-100 text-gray-800'
   }
 
   // ============================================
@@ -777,6 +799,7 @@ export const useEgresos = () => {
     // Métodos CRUD - Conceptos de Egresos
     obtenerConceptosEgresos,
     crearConceptoEgreso,
+    eliminarConceptoEgreso,
 
     // Métodos CRUD - Pagos
     obtenerPagosEgreso,

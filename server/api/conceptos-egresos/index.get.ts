@@ -1,6 +1,6 @@
 import { executeQuery } from '../../utils/database'
 import type { ConceptosEgresoResponse, FiltrosConceptoEgreso } from '~/shared/types/egresos'
-
+//tipo_documento_egreso
 export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event) as FiltrosConceptoEgreso
@@ -19,9 +19,15 @@ export default defineEventHandler(async (event) => {
       params.push(query.tipo)
     }
 
-    if (query.estado !== undefined) {
+    if (query.estado !== undefined && query.estado !== '') {
       baseQuery += ' AND estado = ?'
-      params.push(query.estado)
+      const estadoNum = (
+        query.estado === true ||
+        query.estado === 'true' ||
+        query.estado === 1 ||
+        query.estado === '1'
+      ) ? 1 : 0
+      params.push(estadoNum)
     }
 
     if (query.descripcion) {
@@ -50,9 +56,9 @@ export default defineEventHandler(async (event) => {
     const totalResult = await executeQuery(countQuery, params)
     const total = totalResult[0]?.total || 0
 
-    // Consulta con paginación
-    const paginatedQuery = baseQuery + ' LIMIT ? OFFSET ?'
-    const conceptos = await executeQuery(paginatedQuery, [...params, limit, offset])
+    // Consulta con paginación (usar valores directos para evitar errores de parámetros)
+    const paginatedQuery = baseQuery + ` LIMIT ${limit} OFFSET ${offset}`
+    const conceptos = await executeQuery(paginatedQuery, params)
 
     // Formatear los resultados
     const conceptosFormateados = conceptos.map((concepto: any) => ({
