@@ -6,12 +6,48 @@ import { colegiadoSchemas, validateData } from '../../utils/validation'
 import { applySanitization } from '../../utils/dataSanitization'
 import { logResourceAccess, AuditEventType } from '../../utils/auditLogger'
 import { getClientIPAddress } from '../../utils/auth'
+import { promises as fs } from 'fs'
+import { join } from 'path'
 
 export default defineEventHandler(async (event) => {
   let connection: any = null
   
   try {
-    const body = await readBody<CrearColegiadoRequest>(event)
+    // Manejar tanto FormData como JSON
+    const contentType = getHeader(event, 'content-type') || ''
+    let body: CrearColegiadoRequest
+    
+    if (contentType.includes('multipart/form-data')) {
+      // Procesar FormData
+      const formData = await readMultipartFormData(event)
+      body = {} as CrearColegiadoRequest
+      
+      if (formData) {
+        for (const field of formData) {
+          const fieldName = field.name
+          if (fieldName) {
+            if (field.filename) {
+              // Es un archivo
+              (body as any)[fieldName] = field
+            } else {
+              // Es un campo de texto
+              const value = field.data.toString('utf-8')
+              try {
+                // Intentar parsear como JSON si es un objeto
+                (body as any)[fieldName] = JSON.parse(value)
+              } catch {
+                // Si no es JSON, usar como string
+                (body as any)[fieldName] = value
+              }
+            }
+          }
+        }
+      }
+    } else {
+      // Procesar JSON normal
+      body = await readBody<CrearColegiadoRequest>(event)
+    }
+    
     const ipAddress = getClientIPAddress(event)
     const userAgent = getHeader(event, 'user-agent') || 'unknown'
 
@@ -223,7 +259,7 @@ export default defineEventHandler(async (event) => {
         INSERT INTO colegiado_estado (
           colegiado_id, fecha_documento, ultima_fecha_pago, codigo, concepto, habilitado, incorrecto, compromiso, vitalicio, fallecido
         ) VALUES (?, CURDATE(), CURDATE(), ?, '1', 0, 0, 0, 0, 0)
-      `, [colegiadoId, body.codigo || 'TEMP'])
+      `, [colegiadoId, validatedData.codigo])
 
       // Crear colegiación si se proporciona
       if (body.colegiacion) {
@@ -234,6 +270,73 @@ export default defineEventHandler(async (event) => {
           colegiadoId, body.colegiacion.fecha_colegiacion, body.colegiacion.codigo_colegiacion,
           body.colegiacion.fecha_colegiatura_regional, body.colegiacion.codigo_colegiatura_regional
         ])
+      }
+
+      // =====================================================
+      // MANEJO DE ARCHIVOS: Foto de perfil y documentos
+      // =====================================================
+      
+      // Procesar foto de perfil si existe
+      if ((body as any).foto_perfil && typeof (body as any).foto_perfil === 'object' && 'data' in (body as any).foto_perfil) {
+        try {
+          const fotoFile = (body as any).foto_perfil as any
+          const uploadsDir = join(process.cwd(), 'public', 'uploads', 'fotos_perfil')
+          
+          // Crear directorio si no existe
+          await fs.mkdir(uploadsDir, { recursive: true })
+          
+          // Generar nombre único para el archivo
+          const timestamp = Date.now()
+          const extension = fotoFile.filename ? fotoFile.filename.split('.').pop() : 'jpg'
+          const filename = `${colegiadoId}_${timestamp}.${extension}`
+          const filePath = join(uploadsDir, filename)
+          
+          // Guardar archivo
+          await fs.writeFile(filePath, fotoFile.data)
+          
+          // Actualizar registro con la ruta de la foto
+          await executeQuery(`
+            UPDATE colegiado_data SET pic_user = ? WHERE colegiado_id = ?
+          `, [`/uploads/fotos_perfil/${filename}`, colegiadoId])
+          
+        } catch (error) {
+          console.error('Error al procesar foto de perfil:', error)
+          // No fallar el registro por error en foto
+        }
+      }
+      
+      // Procesar documentos si existen
+      const documentTypes = ['bautizo', 'primera_comunion', 'confirmacion']
+      for (const docType of documentTypes) {
+        const documento = (body as any)[docType]
+        if (documento && typeof documento === 'object' && 'data' in documento) {
+          try {
+            const docFile = documento as any
+            const uploadsDir = join(process.cwd(), 'public', 'uploads', 'documentos')
+            
+            // Crear directorio si no existe
+            await fs.mkdir(uploadsDir, { recursive: true })
+            
+            // Generar nombre único para el archivo
+            const timestamp = Date.now()
+            const extension = docFile.filename ? docFile.filename.split('.').pop() : 'pdf'
+            const filename = `${colegiadoId}_${docType}_${timestamp}.${extension}`
+            const filePath = join(uploadsDir, filename)
+            
+            // Guardar archivo
+            await fs.writeFile(filePath, docFile.data)
+            
+            // Insertar registro del documento
+            await executeQuery(`
+              INSERT INTO colegiado_documentos (colegiado_id, tipo_documento, nombre_archivo, ruta_archivo, fecha_subida)
+              VALUES (?, ?, ?, ?, NOW())
+            `, [colegiadoId, docType, docFile.filename || filename, `/uploads/documentos/${filename}`])
+            
+          } catch (error) {
+            console.error(`Error al procesar documento ${docType}:`, error)
+            // No fallar el registro por error en documentos
+          }
+        }
       }
 
       // =====================================================

@@ -104,19 +104,20 @@
 
               <div>
                 <label for="codigo" class="block text-sm font-medium text-gray-700 mb-2">
-                  Código de Hermano
+                  Código de Hermano <span class="text-red-500">*</span>
                 </label>
                 <input
                   id="codigo"
                   v-model="formData.codigo"
                   type="text"
+                  required
                   :class="[
                     'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
                     validationStatus.codigo?.available === false ? 'border-red-500 focus:ring-red-500 focus:border-red-500' :
                     validationStatus.codigo?.available === true ? 'border-green-500 focus:ring-green-500 focus:border-green-500' :
                     'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
                   ]"
-                  placeholder="Código opcional"
+                  placeholder="Código de hermano"
                 >
                 <div class="mt-1 flex items-center">
                   <div v-if="validationStatus.codigo?.checking" class="flex items-center text-sm text-gray-500">
@@ -272,8 +273,10 @@
                   v-model="formData.telefono"
                   type="tel"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Teléfono fijo"
+                  :placeholder="getPhonePlaceholder('telefono')"
+                  @input="handlePhoneInput('telefono', $event)"
                 >
+                <p v-if="phoneErrors.telefono" class="mt-1 text-sm text-red-600">{{ phoneErrors.telefono }}</p>
               </div>
 
               <div>
@@ -285,8 +288,10 @@
                   v-model="formData.celular"
                   type="tel"
                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Número de celular"
+                  :placeholder="getPhonePlaceholder('celular')"
+                  @input="handlePhoneInput('celular', $event)"
                 >
+                <p v-if="phoneErrors.celular" class="mt-1 text-sm text-red-600">{{ phoneErrors.celular }}</p>
               </div>
             </div>
           </div>
@@ -711,6 +716,13 @@ definePageMeta({
 
 // Composables
 const { createColegiado, loading, error } = useColegiados()
+const { 
+  formatPhoneInput, 
+  validatePhone, 
+  getPhonePlaceholder, 
+  getPhoneErrorMessage,
+  cleanPhoneForSubmit 
+} = usePhoneFormatter()
 const router = useRouter()
 
 // Estado del formulario - Nueva estructura con 5 pasos
@@ -855,6 +867,27 @@ const categoriasData = ref<any[]>([])
 // Estado de errores
 const errors = ref<Record<string, string>>({})
 
+// Estado de errores específicos para teléfonos
+const phoneErrors = ref<Record<string, string>>({})
+
+// Función para manejar entrada de teléfonos
+const handlePhoneInput = (type: 'telefono' | 'celular', event: Event) => {
+  const target = event.target as HTMLInputElement
+  const value = target.value
+  
+  // Formatear el valor mientras se escribe
+  const formatted = formatPhoneInput(value, type)
+  formData.value[type] = formatted
+  
+  // Validar el teléfono
+  const cleaned = cleanPhoneForSubmit(formatted)
+  if (cleaned && !validatePhone(cleaned, type)) {
+    phoneErrors.value[type] = getPhoneErrorMessage(type)
+  } else {
+    delete phoneErrors.value[type]
+  }
+}
+
 // Estado de validaciones en tiempo real
 const validationStatus = ref<Record<string, { checking: boolean, available: boolean | null }>>({
   email: { checking: false, available: null },
@@ -960,7 +993,9 @@ const validateStep = (step: number): boolean => {
         errors.value.dni = 'El DNI debe tener 8 dígitos'
       }
       
-      return !!(formData.value.email && formData.value.nombres && formData.value.apellidos && formData.value.dni && Object.keys(errors.value).length === 0)
+      if (!formData.value.codigo) errors.value.codigo = 'El código de hermano es requerido'
+      
+      return !!(formData.value.email && formData.value.nombres && formData.value.apellidos && formData.value.dni && formData.value.codigo && Object.keys(errors.value).length === 0)
       
     case 2:
       // Paso 2: Información Personal (sexo, fecha_nacimiento, telefono, celular) - opcional
@@ -992,18 +1027,26 @@ const validateStep = (step: number): boolean => {
       return hasRequiredDocs
       
     case 5:
-      // Paso 5: Validar categorías de hermano - ahora con sistema múltiple
-      const categoriaBase = categoriasData.value.find(cat => cat.tipo === 'base')
-      if (!categoriaBase || !categoriaBase.categoria_id) {
-        errors.value.categoria_base = 'La categoría base es obligatoria'
+      // Paso 5: Validar categorías de hermano - sistema múltiple
+      if (!categoriasData.value || categoriasData.value.length === 0) {
+        errors.value.categoria_base = 'Debe asignar al menos una categoría al hermano'
         return false
       }
       
       // Validar que si hay cuadrillas banda, tengan instrumento asignado
-      const cuadrillasBanda = categoriasData.value.filter(cat => cat.tipo === 'cuadrilla_banda')
+      const cuadrillasBanda = categoriasData.value.filter(cat => cat.categoria_principal === 'cuadrilla_banda')
       for (const cuadrilla of cuadrillasBanda) {
-        if (cuadrilla.cuadrilla_id && !cuadrilla.instrumento_id) {
+        if (!cuadrilla.instrumento_id) {
           errors.value.cuadrillas_banda = 'Las cuadrillas de banda requieren un instrumento asignado'
+          return false
+        }
+      }
+      
+      // Validar que si hay cuadrillas cargadores, tengan número y rol asignado
+      const cuadrillasCargadores = categoriasData.value.filter(cat => cat.categoria_principal === 'cuadrilla_cargadores')
+      for (const cuadrilla of cuadrillasCargadores) {
+        if (!cuadrilla.numero_cuadrilla || !cuadrilla.rol_cuadrilla) {
+          errors.value.cuadrillas_cargadores = 'Las cuadrillas de cargadores requieren número de cuadrilla y rol'
           return false
         }
       }
@@ -1052,6 +1095,14 @@ const submitForm = async () => {
   
   // Limpiar campos vacíos opcionales
   const cleanedData = { ...formData.value }
+  
+  // Limpiar y formatear números de teléfono antes del envío
+  if (cleanedData.telefono) {
+    cleanedData.telefono = cleanPhoneForSubmit(cleanedData.telefono)
+  }
+  if (cleanedData.celular) {
+    cleanedData.celular = cleanPhoneForSubmit(cleanedData.celular)
+  }
   
   // Limpiar residencia si está vacía
   if (!cleanedData.residencia?.direccion && !cleanedData.residencia?.region) {

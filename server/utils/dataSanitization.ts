@@ -20,13 +20,16 @@ const RICH_HTML_CONFIG = {
 }
 
 // Sanitizar texto plano (remover HTML completamente)
-export function sanitizePlainText(input: string): string {
-  if (typeof input !== 'string') {
+export function sanitizePlainText(input: string | number): string {
+  if (typeof input !== 'string' && typeof input !== 'number') {
     return ''
   }
   
+  // Convertir a string si es número
+  const inputStr = String(input)
+  
   // Usar DOMPurify con configuración estricta
-  const sanitized = DOMPurify.sanitize(input, STRICT_CONFIG)
+  const sanitized = DOMPurify.sanitize(inputStr, STRICT_CONFIG)
   
   // Decodificar entidades HTML básicas
   return sanitized
@@ -104,12 +107,15 @@ export function sanitizePhoneNumber(phone: string): string {
 }
 
 // Sanitizar DNI/documento de identidad
-export function sanitizeDNI(dni: string): string {
-  if (typeof dni !== 'string') {
+export function sanitizeDNI(dni: string | number): string {
+  if (typeof dni !== 'string' && typeof dni !== 'number') {
     return ''
   }
   
-  return dni
+  // Convertir a string si es número
+  const dniStr = String(dni)
+  
+  return dniStr
     .replace(/[^\w-]/g, '') // Solo letras, números y guiones
     .toUpperCase()
     .trim()

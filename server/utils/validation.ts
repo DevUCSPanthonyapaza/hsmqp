@@ -4,9 +4,14 @@ import { z } from 'zod'
 export const commonSchemas = {
   uuid: z.string().uuid('ID debe ser un UUID válido'),
   email: z.string().email('Email debe tener un formato válido'),
-  dni: z.string().regex(/^\d{8}$/, 'DNI debe tener exactamente 8 dígitos'),
+  dni: z.string()
+    .transform(val => val.replace(/\D/g, '')) // Remover caracteres no numéricos
+    .refine(val => val.length === 8, 'DNI debe tener exactamente 8 dígitos'),
   ruc: z.string().regex(/^\d{11}$/, 'RUC debe tener exactamente 11 dígitos'),
-  telefono: z.string().regex(/^[\d\s\-\+\(\)]{7,15}$/, 'Teléfono debe tener un formato válido'),
+  telefono: z.string()
+    .transform(val => val.replace(/\D/g, '')) // Remover caracteres no numéricos
+    .refine(val => val.length >= 7 && val.length <= 15, 'Teléfono debe tener entre 7 y 15 dígitos')
+    .optional(),
   password: z.string().min(6, 'Contraseña debe tener al menos 6 caracteres'),
   username: z.string().min(3, 'Usuario debe tener al menos 3 caracteres').max(50, 'Usuario no puede exceder 50 caracteres'),
   nombre: z.string().min(2, 'Nombre debe tener al menos 2 caracteres').max(100, 'Nombre no puede exceder 100 caracteres'),
@@ -54,9 +59,17 @@ export const colegiadoSchemas = {
     nombres: commonSchemas.nombre,
     apellidos: commonSchemas.nombre,
     dni: commonSchemas.dni,
-    codigo: z.string().optional(),
-    telefono: commonSchemas.telefono.optional(),
-    celular: commonSchemas.telefono.optional(),
+    codigo: z.string()
+      .min(1, 'Código de hermano es requerido')
+      .transform(val => val.trim()), // Limpiar espacios
+    telefono: z.string()
+      .transform(val => val ? val.replace(/\D/g, '') : '') // Limpiar caracteres no numéricos
+      .refine(val => !val || (val.length >= 7 && val.length <= 15), 'Teléfono debe tener entre 7 y 15 dígitos')
+      .optional(),
+    celular: z.string()
+      .transform(val => val ? val.replace(/\D/g, '') : '') // Limpiar caracteres no numéricos
+      .refine(val => !val || (val.length >= 9 && val.length <= 15), 'Celular debe tener entre 9 y 15 dígitos')
+      .optional(),
     sexo: z.enum(['M', 'F', 'Otro']).optional(),
     fecha_nacimiento: commonSchemas.fecha.optional(),
     direccion: commonSchemas.texto.optional(),
