@@ -173,7 +173,14 @@
               class="p-3 border-b last:border-b-0 cursor-pointer hover:bg-gray-50"
               :class="{ 'bg-blue-50 border-blue-200': datosLocales.receptor?.id === resultado.id }"
             >
-              <div class="font-medium text-gray-900">{{ resultado.nombre }}</div>
+              <div class="font-medium text-gray-900">
+                <template v-if="datosLocales.tipoReceptor === '1'">
+                  {{ resultado.nombre_razon_social || resultado.nombre }}
+                </template>
+                <template v-else>
+                  {{ resultado.nombre || resultado.nombre_razon_social }}
+                </template>
+              </div>
               <div class="text-sm text-gray-500">
                 {{ formatearDocumento(resultado) }}
               </div>
@@ -317,6 +324,80 @@
               <p class="text-sm text-yellow-700">No se encontró ningún registro con el documento ingresado.</p>
             </div>
           </div>
+          <div v-if="datosLocales.tipoReceptor === '1'" class="mt-3">
+            <button
+              type="button"
+              class="text-blue-700 hover:text-blue-900 underline"
+              @click="mostrarFormularioNuevo = !mostrarFormularioNuevo"
+            >
+              {{ mostrarFormularioNuevo ? 'Ocultar formulario' : 'Crear nuevo cliente con DNI' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario para crear cliente por DNI -->
+        <div v-if="datosLocales.tipoReceptor === '1' && mostrarFormularioNuevo" class="mt-4 border border-gray-200 rounded-lg p-4 bg-gray-50">
+          <h4 class="text-md font-medium text-gray-900 mb-3">Nuevo Cliente (DNI)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Número de Documento (DNI) *</label>
+              <input
+                v-model="nuevoCliente.numero_documento"
+                type="text"
+                placeholder="12345678"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nombre y Apellidos *</label>
+              <input
+                v-model="nuevoCliente.nombre_razon_social"
+                type="text"
+                placeholder="Nombres y Apellidos"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+              <input
+                v-model="nuevoCliente.direccion"
+                type="text"
+                placeholder="Dirección"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+              <input
+                v-model="nuevoCliente.telefono"
+                type="tel"
+                placeholder="987654321"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Correo</label>
+              <input
+                v-model="nuevoCliente.correo"
+                type="email"
+                placeholder="correo@ejemplo.com"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end space-x-3 mt-4">
+            <button
+              type="button"
+              class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
+              @click="cancelarNuevoCliente"
+            >Cancelar</button>
+            <button
+              type="button"
+              class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+              :disabled="creandoCliente || !esFormularioValido"
+              @click="crearClienteDni"
+            >{{ creandoCliente ? 'Creando...' : 'Crear Cliente' }}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -325,6 +406,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import type { CrearClienteRequest } from '~/shared/types/ingresos'
+import { TipoCliente } from '~/shared/types/ingresos'
 
 // Props
 interface Props {
@@ -442,7 +525,19 @@ const buscarReceptor = async () => {
 }
 
 const seleccionarReceptor = (receptor: any) => {
-  datosLocales.value.receptor = receptor
+  // Normalizar datos del receptor para DNI
+  let receptorNormalizado: any = receptor
+  if (datosLocales.value.tipoReceptor === '1') {
+    receptorNormalizado = {
+      id: receptor.id,
+      nombre: receptor.nombre_razon_social || receptor.nombre,
+      numero_documento: receptor.numero_documento || receptor.dni,
+      direccion: receptor.direccion || '',
+      telefono: receptor.telefono || '',
+      correo: receptor.correo || receptor.email || ''
+    }
+  }
+  datosLocales.value.receptor = receptorNormalizado
   // Actualizar el documentoReceptor con el documento completo del receptor seleccionado
   switch (datosLocales.value.tipoReceptor) {
     case '00': // Hermanos
@@ -452,7 +547,7 @@ const seleccionarReceptor = (receptor: any) => {
       datosLocales.value.documentoReceptor = receptor.ruc || ''
       break
     case '1': // Clientes
-      datosLocales.value.documentoReceptor = receptor.dni || ''
+      datosLocales.value.documentoReceptor = receptor.numero_documento || receptor.dni || ''
       break
   }
   // Limpiar resultados de búsqueda al seleccionar
@@ -520,7 +615,7 @@ const formatearDocumento = (receptor: any) => {
   switch (datosLocales.value.tipoReceptor) {
     case '00': return `Código: ${receptor.codigo || receptor.id}`
     case '6': return `RUC: ${receptor.ruc}`
-    case '1': return `DNI: ${receptor.numero_documento}`
+    case '1': return `DNI: ${receptor.numero_documento || receptor.dni}`
     default: return receptor.documento || ''
   }
 }
@@ -550,4 +645,82 @@ watch(() => props.datosVenta, (nuevosDatos) => {
     datosLocales.value.beneficiario = nuevosDatos.beneficiario
   }
 }, { deep: true, immediate: true })
+
+// --- Creación de cliente por DNI cuando no hay resultados ---
+const mostrarFormularioNuevo = ref(false)
+const creandoCliente = ref(false)
+const nuevoCliente = ref<CrearClienteRequest>({
+  tipo_cliente: TipoCliente.NATURAL,
+  tipo_documento: 'DNI',
+  numero_documento: '',
+  nombre_razon_social: '',
+  nombre_comercial: '',
+  direccion: '',
+  telefono: '',
+  correo: ''
+})
+
+// Prefijar el DNI del input en el formulario
+watch(() => datosLocales.value.documentoReceptor, (dni) => {
+  if (datosLocales.value.tipoReceptor === '1' && !nuevoCliente.value.numero_documento) {
+    nuevoCliente.value.numero_documento = dni || ''
+  }
+})
+
+const esFormularioValido = computed(() => {
+  return Boolean(nuevoCliente.value.numero_documento && nuevoCliente.value.nombre_razon_social)
+})
+
+const crearClienteDni = async () => {
+  if (!esFormularioValido.value) return
+
+  creandoCliente.value = true
+  try {
+    const response = await $fetch('/api/clientes', {
+      method: 'POST',
+      body: nuevoCliente.value
+    })
+
+    if (response.success && response.data) {
+      const creado = response.data
+      // Normalizar y asignar como receptor
+      datosLocales.value.receptor = {
+        id: creado.id,
+        nombre: creado.nombre_razon_social,
+        numero_documento: creado.numero_documento,
+        direccion: creado.direccion,
+        telefono: creado.telefono,
+        correo: creado.correo
+      }
+      datosLocales.value.documentoReceptor = creado.numero_documento
+      resultadosBusqueda.value = []
+      busquedaRealizada.value = false
+      mostrarFormularioNuevo.value = false
+      actualizarDatos()
+      console.log('Cliente creado exitosamente')
+    } else {
+      throw new Error(response.message || 'Error al crear cliente')
+    }
+  } catch (error) {
+    console.error('Error al crear cliente por DNI:', error)
+    alert('No se pudo crear el cliente. Verifique los datos e intente nuevamente.')
+  } finally {
+    creandoCliente.value = false
+  }
+}
+
+const cancelarNuevoCliente = () => {
+  mostrarFormularioNuevo.value = false
+  creandoCliente.value = false
+  nuevoCliente.value = {
+    tipo_cliente: TipoCliente.NATURAL,
+    tipo_documento: 'DNI',
+    numero_documento: datosLocales.value.documentoReceptor || '',
+    nombre_razon_social: '',
+    nombre_comercial: '',
+    direccion: '',
+    telefono: '',
+    correo: ''
+  }
+}
 </script>
