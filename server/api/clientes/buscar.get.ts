@@ -16,20 +16,22 @@ export default defineEventHandler(async (event) => {
     const sql = `
       SELECT 
         id,
-        dni,
-        CONCAT(nombres, ' ', apellidos) as nombre,
-        email,
+        tipo_documento as dni,
+        nombre_razon_social as nombre,
+        correo as email,
         telefono,
         direccion,
         tipo_documento,
+        numero_documento,
         created_at
       FROM cliente 
-      WHERE dni LIKE ? AND tipo_documento = 'DNI'
-      ORDER BY nombres, apellidos
-      LIMIT 10
+      WHERE numero_documento LIKE ? AND tipo_documento = 'DNI'
+      ORDER BY nombre_razon_social
+      LIMIT 5
     `
 
     const clientes = await executeQuery(sql, [`%${dni}%`])
+    //const clientes = await executeQuery(sql, [`=${dni}`])
 
     return {
       success: true,

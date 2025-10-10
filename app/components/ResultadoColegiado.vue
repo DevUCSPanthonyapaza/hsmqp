@@ -1,5 +1,5 @@
 <template>
-  <div v-if="colegiado" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+  <div v-if="colegiado" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ">
     <div class="bg-white rounded-lg shadow-sm border">
       <div class="px-6 py-4 border-b border-gray-200">
         <div class="flex items-center justify-between">
@@ -29,7 +29,7 @@
       </div>
       
       <div class="px-6 py-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-6">
           <!-- Información Personal -->
           <div class="space-y-4">
             <h3 class="text-sm font-medium text-gray-900 uppercase tracking-wide">Información Personal</h3>
@@ -71,7 +71,7 @@
             </div>
           </div>
           
-          <!-- Acciones Rápidas -->
+          <!-- Acciones Rápidas 
           <div class="space-y-4">
             <h3 class="text-sm font-medium text-gray-900 uppercase tracking-wide">Acciones</h3>
             <div class="space-y-2">
@@ -95,6 +95,7 @@
               </button>
             </div>
           </div>
+           -->
         </div>
       </div>
     </div>

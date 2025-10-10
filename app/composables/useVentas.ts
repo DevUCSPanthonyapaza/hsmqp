@@ -9,6 +9,8 @@ interface FiltrosVenta {
   cliente?: string
   serie?: string
   numero?: string
+  idcliente?: string
+  id_beneficiado?: string
 }
 
 interface PaginacionVenta {

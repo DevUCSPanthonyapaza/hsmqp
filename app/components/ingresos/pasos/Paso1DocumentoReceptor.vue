@@ -520,7 +520,7 @@ const formatearDocumento = (receptor: any) => {
   switch (datosLocales.value.tipoReceptor) {
     case '00': return `Código: ${receptor.codigo || receptor.id}`
     case '6': return `RUC: ${receptor.ruc}`
-    case '1': return `DNI: ${receptor.dni}`
+    case '1': return `DNI: ${receptor.numero_documento}`
     default: return receptor.documento || ''
   }
 }
