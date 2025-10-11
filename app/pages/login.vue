@@ -1,91 +1,87 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
-      <div>
-        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          Iniciar Sesión
-        </h2>
-        <p class="mt-2 text-center text-sm text-gray-600">
-          Ingresa tus credenciales para acceder
-        </p>
+  <div class="login-container">
+    <!-- Fondo con imagen -->
+    <div class="background-image"></div>
+    
+    <!-- Capa morada con transparencia -->
+    <div class="purple-overlay"></div>
+    
+    <!-- Contenido del formulario -->
+    <div class="login-content ">
+      <div class="logo-section">
+        <div class="golden-frame">
+          <img 
+            src="/assets/img/escudo_hsma.png" 
+            alt="Hermandad Señor de los Milagros"
+            class="logo-image"
+          />
+        </div>
+        <h1 class="login-title">Iniciar Sesión</h1>
+        <p class="login-subtitle">Ingresa tus credenciales para acceder</p>
       </div>
-      
-      <form class="mt-8 space-y-6" @submit.prevent="handleLogin">
-        <div class="rounded-md shadow-sm -space-y-px">
-          <div>
-            <label for="username" class="sr-only">Usuario o Email</label>
-            <input
-              id="username"
-              v-model="form.username"
-              name="username"
-              type="text"
-              required
-              class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-purple-500 focus:border-purple-500 focus:z-10 sm:text-sm"
-              placeholder="Usuario o Email"
-              autocomplete="none"
-              aria-autocomplete="none"
-            />
-          </div>
-          <div>
-            <label for="password" class="sr-only">Contraseña</label>
-            <input
-              id="password"
-              v-model="form.password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-              class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-purple-500 focus:border-purple-500 focus:z-10 sm:text-sm"
-              placeholder="Contraseña"
-              aria-autocomplete="none"
-            />
-          </div>
+
+      <form class="login-form" @submit.prevent="handleLogin">
+        <div class="form-group">
+          <label for="username" class="form-label">Usuario o Email</label>
+          <input
+            id="username"
+            v-model="form.username"
+            type="text"
+            required
+            class="form-input"
+            placeholder="Ingresa tu usuario o email"
+          />
         </div>
 
-        <div class="flex items-center justify-between">
-          <div class="flex items-center">
-            <input
-              id="remember-me"
-              v-model="form.rememberMe"
-              name="remember-me"
-              type="checkbox"
-              class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-            />
-            <label for="remember-me" class="ml-2 block text-sm text-gray-900">
-              Recordarme (30 días)
-            </label>
-          </div>
+        <div class="form-group">
+          <label for="password" class="form-label">Contraseña</label>
+          <input
+            id="password"
+            v-model="form.password"
+            type="password"
+            required
+            class="form-input"
+            placeholder="Ingresa tu contraseña"
+          />
         </div>
 
-        <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div class="remember-section">
+          <input
+            id="remember-me"
+            v-model="form.rememberMe"
+            type="checkbox"
+            class="remember-checkbox"
+          />
+          <label for="remember-me" class="remember-label">
+            Recordarme (30 días)
+          </label>
+        </div>
+
+        <div v-if="error" class="error-message">
           {{ error }}
         </div>
 
-        <div>
-          <button
-            type="submit"
-            :disabled="loading"
-            class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
-              <svg class="h-5 w-5 text-purple-500 group-hover:text-purple-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-              </svg>
-            </span>
-            <span v-if="loading">Iniciando sesión...</span>
-            <span v-else>Iniciar Sesión</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          :disabled="loading"
+          class="login-button"
+        >
+          <span v-if="loading">Iniciando sesión...</span>
+          <span v-else>Iniciar Sesión</span>
+        </button>
 
-        <div class="text-center">
-          <NuxtLink
-            to="/register"
-            class="font-medium text-purple-600 hover:text-purple-500"
-          >
+        <div class="register-link">
+          <NuxtLink to="/register" class="link-text">
             ¿No tienes cuenta? Regístrate aquí
           </NuxtLink>
         </div>
       </form>
+
+      <div class="footer">
+        <p>Hecho por ©D&T Agencia.</p>
+        <p>©2025 Hermandad Señor de los Milagros - Todos los derechos reservados</p>
+        <p>Soporte Técnico - 947 375 986</p>
+      </div>
     </div>
   </div>
 </template>
@@ -117,7 +113,6 @@ const handleLogin = async () => {
     const response = await login(form)
     
     if (response.success) {
-      // Pequeña pausa para asegurar que el estado se actualice
       await nextTick()
       await router.push('/dashboard')
     } else {
@@ -130,3 +125,206 @@ const handleLogin = async () => {
   }
 }
 </script>
+
+<style scoped>
+.login-container {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.background-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('/assets/img/iglesia.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+.purple-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(93, 29, 102, 0.8); /* #5D1D66 con transparencia */
+  z-index: 2;
+}
+
+.login-content {
+  position: relative;
+  z-index: 3;
+  max-width: 400px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(5px);
+  border-radius: 20px;
+  padding: 40px 30px;
+  border: 1px solid rgba(255, 190, 9, 0.3);
+  box-shadow: 0 0 30px rgba(255, 190, 9, 0.2);
+}
+
+.logo-section {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.golden-frame {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 20px;
+  border: 3px solid #FFBE09;
+  border-radius: 50%;
+  padding: 8px;
+  background: rgba(255, 190, 9, 0.1);
+  box-shadow: 
+    0 0 20px #FFBE09,
+    0 0 40px rgba(255, 190, 9, 0.3);
+}
+
+.logo-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.login-title {
+  color: #FFBE09;
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  text-shadow: 0 0 10px rgba(255, 190, 9, 0.5);
+}
+
+.login-subtitle {
+  color: #E9D5FF;
+  font-size: 14px;
+}
+
+.login-form {
+  space-y: 24px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 190, 9, 0.3);
+  border-radius: 8px;
+  color: #333;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.form-input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #FFBE09;
+  box-shadow: 0 0 0 3px rgba(255, 190, 9, 0.2);
+}
+
+.remember-section {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.remember-checkbox {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  accent-color: #FFBE09;
+}
+
+.remember-label {
+  color: #E9D5FF;
+  font-size: 14px;
+}
+
+.error-message {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #FECACA;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.login-button {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #FFBE09, #FFD700);
+  color: #37123D;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 20px;
+}
+
+.login-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(255, 190, 9, 0.3);
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.register-link {
+  text-align: center;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.link-text {
+  color: #FFBE09;
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.3s ease;
+}
+
+.link-text:hover {
+  color: #FFD700;
+}
+
+.footer {
+  margin-top: 30px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.footer p {
+  margin: 2px 0;
+}
+</style>

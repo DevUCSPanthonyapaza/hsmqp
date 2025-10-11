@@ -17,23 +17,27 @@
               <option v-for="y in aniosDisponibles" :key="y" :value="y">{{ y }}</option>
             </select>
           </div>
-          <button @click="descargarDatos" class="px-4 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 flex items-center gap-2 hover:bg-gray-100">
-            <i class="i-heroicons-arrow-down-tray"></i>
-            <span>Download Data</span>
-          </button>
+        <!---
+        <button @click="descargarDatos" class="px-4 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 flex items-center gap-2 hover:bg-gray-100">
+          <i class="i-heroicons-arrow-down-tray"></i>
+          <span>Download Data</span>
+        </button>
+        -->
         </div>
 
-        <div class="flex items-center gap-3">
-          <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Buscar">
-            <i class="i-heroicons-magnifying-glass"></i>
-          </button>
-          <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Soporte">
-            <i class="i-heroicons-lifebuoy"></i>
-          </button>
-          <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Layout">
-            <i class="i-heroicons-rectangle-group"></i>
-          </button>
-        </div>
+        <!--
+          <div class="flex items-center gap-3">
+            <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Buscar">
+              <i class="i-heroicons-magnifying-glass"></i>
+            </button>
+            <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Soporte">
+              <i class="i-heroicons-lifebuoy"></i>
+            </button>
+            <button class="px-3 py-2 bg-white rounded-full shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-100" title="Layout">
+              <i class="i-heroicons-rectangle-group"></i>
+            </button>
+          </div>
+        -->
       </div>
     </header>
 
@@ -153,7 +157,7 @@
 
           <!-- Bloque pequeño (sidebar): progreso y nuevos hermanos -->
           <aside class="xl:col-span-1 grid grid-cols-1 gap-6">
-            <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="bg-white rounded-xl shadow-sm p-4">
               <h3 class="text-gray-900 font-semibold">Progreso</h3>
               <div class="mt-4 space-y-4">
                 <div class="flex items-center gap-3">
@@ -180,7 +184,7 @@
             </div>
 
             <!-- Nuevos hermanos -->
-            <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="bg-white rounded-xl shadow-sm p-4">
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-gray-900 font-semibold">Nuevos hermanos</h3>
                 <button class="text-xs text-blue-600">Ver detalles</button>
