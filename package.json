@@ -20,6 +20,7 @@
   "dependencies": {
     "@nuxt/icon": "^2.0.0",
     "@tailwindcss/vite": "^4.1.12",
+    "@types/pdfkit": "^0.17.3",
     "@types/qrcode": "^1.5.5",
     "bcryptjs": "^2.4.3",
     "chart.js": "^4.5.0",
@@ -27,6 +28,7 @@
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.11.4",
     "nuxt": "^4.0.3",
+    "pdfkit": "^0.17.2",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4.1.12",
     "uuid": "^10.0.0",

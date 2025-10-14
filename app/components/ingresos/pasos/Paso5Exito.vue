@@ -76,16 +76,13 @@
         </button>
         
         <!-- Botón para descargar PDF -->
-        <button
-          @click="descargarPDF"
-          type="button"
-          class="w-full sm:w-auto px-6 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-        >
-          <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-          Descargar PDF
-        </button>
+        <PDFGenerator 
+          :venta-id="ventaId"
+          button-text="Descargar PDF"
+          button-class="w-full sm:w-auto px-6 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          @success="onPDFSuccess"
+          @error="onPDFError"
+        />
         
         <!-- Botón para enviar por email -->
         <button
@@ -102,7 +99,7 @@
       
       <!-- Información adicional -->
       <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-2xl mx-auto">
-        <div class="flex items-start">
+        <div class="flex align-columns">
           <svg class="w-5 h-5 text-blue-500 mt-0.5 mr-3" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
           </svg>
@@ -148,6 +145,7 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
+import PDFGenerator from '@/components/shared/PDFGenerator.vue'
 
 // Props
 interface Props {
@@ -226,6 +224,16 @@ const descargarPDF = async () => {
   } finally {
     procesando.value = false
   }
+}
+
+// Manejadores para el componente PDFGenerator
+const onPDFSuccess = () => {
+  console.log('PDF descargado exitosamente')
+}
+
+const onPDFError = (error: string) => {
+  console.error('Error al descargar PDF:', error)
+  alert(`Error al descargar el PDF: ${error}`)
 }
 
 const enviarEmail = async () => {

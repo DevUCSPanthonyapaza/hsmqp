@@ -23,6 +23,7 @@ export default defineEventHandler(async (event) => {
 
     // Mapear tipos de documento del frontend a códigos SUNAT
     const mapeoTipoDocumento: Record<string, string> = {
+      'RECIBO': '00',
       'BOLETA': '03',
       'FACTURA': '01', 
       'NOTA_CREDITO': '07',
@@ -244,7 +245,7 @@ export default defineEventHandler(async (event) => {
           descuento, presupuesto, docmodifica_tipo, docmodifica, modifica_motivo,
           modifica_motivod, estado, id_beneficiado, metodo_pago, codigo_metodo_pago, created_at, updated_at
         ) VALUES (
-          ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, ?, NOW(), NOW()
+          ?, ?, ?, 'PAGADA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, ?, NOW(), NOW()
         )
       `
 

@@ -45,7 +45,7 @@
             Editar
           </button>
           <button
-            v-if="egreso.saldo_pendiente > 0"
+            v-if="(egreso.saldo_pendiente || 0) > 0"
             @click="registrarPago"
             class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
           >
@@ -63,27 +63,23 @@
           <div>
             <h3 class="text-lg font-medium text-gray-900">Estado del Egreso</h3>
             <div class="mt-2 flex items-center space-x-4">
-              <!-- Comentado: estado no existe en la BD -->
-              <!-- <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
                 'bg-yellow-100 text-yellow-800': egreso.estado === 'PENDIENTE',
                 'bg-green-100 text-green-800': egreso.estado === 'PAGADO',
-                'bg-blue-100 text-blue-800': egreso.estado === 'PARCIAL'
+                'bg-blue-100 text-blue-800': egreso.estado === 'PARCIAL',
+                'bg-red-100 text-red-800': egreso.estado === 'ANULADO'
               }">
-                {{ egreso.estado }}
-              </span> -->
-              <!-- Comentado: fecha_vencimiento no existe en la BD -->
-              <!-- <span class="text-sm text-gray-500">
-                Vence el {{ formatearFecha(egreso.fecha_vencimiento) }}
-              </span> -->
+                {{ obtenerTextoEstadoEgreso(egreso.estado) }}
+              </span>
             </div>
           </div>
           <div class="text-right">
             <p class="text-sm text-gray-500">Saldo Pendiente</p>
             <p class="text-2xl font-bold" :class="{
-              'text-red-600': egreso.saldo_pendiente > 0,
-              'text-green-600': egreso.saldo_pendiente === 0
+              'text-red-600': (egreso.saldo_pendiente || 0) > 0,
+              'text-green-600': (egreso.saldo_pendiente || 0) === 0
             }">
-              {{ simboloMoneda }} {{ egreso.saldo_pendiente.toFixed(2) }}
+              {{ simboloMoneda }} {{ (egreso.saldo_pendiente || 0).toFixed(2) }}
             </p>
           </div>
         </div>
@@ -98,20 +94,16 @@
             <dd class="mt-1 text-sm text-gray-900">{{ egreso.tipo_documento }}</dd>
           </div>
           <div>
-            <dt class="text-sm font-medium text-gray-500">Fecha de Emisión</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ formatearFecha(egreso.fecha_emision) }}</dd>
+            <dt class="text-sm font-medium text-gray-500">Fecha</dt>
+            <dd class="mt-1 text-sm text-gray-900">{{ egreso.fecha ? formatearFecha(egreso.fecha) : 'N/A' }}</dd>
           </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Fecha de Vencimiento</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ formatearFecha(egreso.fecha_vencimiento) }}</dd>
+          <div v-if="egreso.orden_compra">
+            <dt class="text-sm font-medium text-gray-500">Orden de Compra</dt>
+            <dd class="mt-1 text-sm text-gray-900">{{ egreso.orden_compra }}</dd>
           </div>
           <div>
             <dt class="text-sm font-medium text-gray-500">Moneda</dt>
             <dd class="mt-1 text-sm text-gray-900">{{ egreso.moneda }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Tipo de Cambio</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ egreso.tipo_cambio || 'N/A' }}</dd>
           </div>
         </div>
       </div>
@@ -141,40 +133,25 @@
         </div>
       </div>
 
-      <!-- Concepto del egreso -->
-      <div v-if="egreso.concepto" class="bg-white shadow rounded-lg p-6">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Concepto del Egreso</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Concepto</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ egreso.concepto.nombre }}</dd>
-          </div>
-          <div v-if="egreso.concepto.descripcion">
-            <dt class="text-sm font-medium text-gray-500">Descripción</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ egreso.concepto.descripcion }}</dd>
-          </div>
-        </div>
-      </div>
-
       <!-- Totales -->
       <div class="bg-white shadow rounded-lg p-6">
         <h3 class="text-lg font-medium text-gray-900 mb-4">Totales</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
             <dt class="text-sm font-medium text-gray-500">Subtotal</dt>
-            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ simboloMoneda }} {{ egreso.subtotal.toFixed(2) }}</dd>
+            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ simboloMoneda }} {{ (egreso.subtotal || 0).toFixed(2) }}</dd>
           </div>
           <div>
             <dt class="text-sm font-medium text-gray-500">IGV</dt>
-            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ simboloMoneda }} {{ egreso.igv.toFixed(2) }}</dd>
+            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ simboloMoneda }} {{ (egreso.igv || 0).toFixed(2) }}</dd>
           </div>
           <div>
             <dt class="text-sm font-medium text-gray-500">Total</dt>
-            <dd class="mt-1 text-xl font-bold text-gray-900">{{ simboloMoneda }} {{ egreso.total.toFixed(2) }}</dd>
+            <dd class="mt-1 text-xl font-bold text-gray-900">{{ simboloMoneda }} {{ (egreso.total || 0).toFixed(2) }}</dd>
           </div>
           <div>
             <dt class="text-sm font-medium text-gray-500">Total Pagado</dt>
-            <dd class="mt-1 text-lg font-semibold text-green-600">{{ simboloMoneda }} {{ egreso.total_pagado.toFixed(2) }}</dd>
+            <dd class="mt-1 text-lg font-semibold text-green-600">{{ simboloMoneda }} {{ (egreso.total_pagado || 0).toFixed(2) }}</dd>
           </div>
         </div>
       </div>
@@ -196,7 +173,6 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Método</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Referencia</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -205,22 +181,13 @@
                   {{ formatearFecha(pago.fecha) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  {{ simboloMoneda }} {{ pago.monto.toFixed(2) }}
+                  {{ simboloMoneda }} {{ (pago.monto || 0).toFixed(2) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {{ pago.metodo_pago }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {{ pago.referencia || '-' }}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
-                    'bg-green-100 text-green-800': pago.estado === 'CONFIRMADO',
-                    'bg-yellow-100 text-yellow-800': pago.estado === 'PENDIENTE',
-                    'bg-red-100 text-red-800': pago.estado === 'ANULADO'
-                  }">
-                    {{ pago.estado }}
-                  </span>
                 </td>
               </tr>
             </tbody>
@@ -242,18 +209,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import type { EgresoCompleto } from '~/shared/types/egresos'
+import { EstadoEgreso } from '~/shared/types/egresos'
 import PagoEgresoForm from './PagoEgresoForm.vue'
 
 // Props
 interface Props {
-  idegreso: number
+  idegreso: string
 }
 
 const props = defineProps<Props>()
 
 // Emits
 const emit = defineEmits<{
-  'editar': [idegreso: number]
+  'editar': [idegreso: string]
 }>()
 
 // Estado reactivo
@@ -282,14 +250,29 @@ const formatearFecha = (fecha: string | Date) => {
   })
 }
 
+const obtenerTextoEstadoEgreso = (estado: EstadoEgreso) => {
+  const textos = {
+    [EstadoEgreso.PENDIENTE]: 'Pendiente',
+    [EstadoEgreso.PAGADO]: 'Pagado',
+    [EstadoEgreso.PARCIAL]: 'Pago Parcial',
+    [EstadoEgreso.ANULADO]: 'Anulado'
+  }
+  return textos[estado] || 'Desconocido'
+}
+
 const cargarEgreso = async () => {
+  if (!props.idegreso) {
+    error.value = 'ID de egreso no válido'
+    return
+  }
+
   cargando.value = true
   error.value = null
   
   try {
-    const response = await $fetch(`/api/egresos/${props.idegreso}`)
+    const response = await $fetch(`/api/egresos/${props.idegreso}`) as any
     
-    if (response.success) {
+    if (response.success && response.data) {
       egreso.value = response.data
     } else {
       error.value = response.message || 'Error al cargar el egreso'

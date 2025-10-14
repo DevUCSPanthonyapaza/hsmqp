@@ -95,7 +95,7 @@
     </div>
 
     <!-- Botones de navegación -->
-    <div class="flex justify-between pt-6 border-t mt-6">
+    <div v-if="pasoActual < 4" class="flex justify-between pt-6 border-t mt-6">
       <button
         v-if="pasoActual > 0"
         @click="pasoAnterior"
@@ -109,8 +109,9 @@
       <div class="flex space-x-3">
         <button
           @click="cancelar"
+          :disabled="pasoActual === 3 && procesando"
           type="button"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Cancelar
         </button>
@@ -145,7 +146,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import type { DatosVenta } from '~/shared/types/ventas'
 import { useMetodosPago } from '~/composables/useMetodosPago'
 import Paso1DocumentoReceptor from './pasos/Paso1DocumentoReceptor.vue'
 import Paso2FechaMetodoPago from './pasos/Paso2FechaMetodoPago.vue'
@@ -248,7 +248,7 @@ const datosVenta = ref<DatosVenta>({
   // Paso 2
   fechaEmision: new Date().toISOString().split('T')[0] || '',
   metodoPago: '',
-  tipoOperacion: 'grabada',
+  tipoOperacion: 'gratuita',
   
   // Paso 3
   detalles: [],
@@ -288,12 +288,15 @@ const puedeAvanzar = computed(() => {
 
 // Métodos
 const siguientePaso = () => {
+  if (pasoActual.value >= 4) return
   if (puedeAvanzar.value && pasoActual.value < pasos.length - 1) {
     pasoActual.value++
   }
 }
 
 const pasoAnterior = () => {
+  // No permitir retroceder en el paso de éxito
+  if (pasoActual.value >= 4) return
   if (pasoActual.value > 0) {
     pasoActual.value--
   }
@@ -393,6 +396,7 @@ const finalizarVenta = async () => {
 }
 
 const cancelar = () => {
+  if (pasoActual.value >= 4) return
   emit('cancelar')
 }
 
@@ -419,7 +423,7 @@ const reiniciarVenta = () => {
     beneficiario: null,
     fechaEmision: new Date().toISOString().split('T')[0] || '',
     metodoPago: '',
-    tipoOperacion: 'grabada',
+    tipoOperacion: 'gratuita',
     detalles: [],
     subtotal: 0,
     igv: 0,

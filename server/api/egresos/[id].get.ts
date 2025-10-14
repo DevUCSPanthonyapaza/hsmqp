@@ -70,6 +70,7 @@ export default defineEventHandler(async (event) => {
       igv: parseFloat(egresoData.igv || 0),
       total: parseFloat(egresoData.total || 0),
       moneda: egresoData.moneda,
+      estado: egresoData.estado,
       
       // Información del proveedor
       proveedor: {
