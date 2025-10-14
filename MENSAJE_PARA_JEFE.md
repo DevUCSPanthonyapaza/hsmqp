@@ -201,3 +201,106 @@ http://localhost:3000/fotocheck/776
 ---
 
 **Nota**: El archivo `.env` NO está incluido en el commit (es específico de local). En producción hay que configurarlo manualmente con la URL correcta.
+
+---
+
+## 🗄️ ACTUALIZACIÓN: Backup de Base de Datos Incluido
+
+**Fecha actualización**: 14 de octubre de 2025  
+**Nuevo commit**: `5bf489d`
+
+### 📦 Backup de Base de Datos
+
+He agregado un backup completo de la base de datos al repositorio:
+
+**Ubicación**: `scripts/db_anthony/hsmaqp_anthony.sql`
+
+### 📊 Contenido del Backup:
+
+- ✅ **51 tablas** exportadas (estructura completa)
+- ✅ **44 INSERT statements** con todos los datos
+- ✅ **214 KB** de tamaño
+- ✅ Incluye:
+  - Todas las tablas del sistema
+  - Datos de hermanos/colegiados
+  - Categorías, cuadrillas, instrumentos
+  - Estados y configuraciones
+  - Triggers, stored procedures y events
+
+### 🔧 Características Técnicas:
+
+```bash
+# Comando usado para exportar:
+mysqldump --single-transaction --routines --triggers --events \
+          --add-drop-table --complete-insert hsmaqp
+
+# Características:
+- Single transaction (backup consistente sin bloqueos)
+- Complete inserts (nombres de columnas explícitos)
+- Drop tables incluido (limpieza antes de crear)
+- UTF-8 (utf8mb4) encoding
+- Compatible con MySQL 5.7+, 8.0+, 9.0+
+```
+
+### 📚 Documentación Incluida:
+
+Archivo: `scripts/db_anthony/README.md`
+
+Contiene:
+- ✅ Instrucciones de restauración
+- ✅ Guía paso a paso para diferentes entornos
+- ✅ Comandos para MySQL, Workbench y phpMyAdmin
+- ✅ Consideraciones de seguridad
+- ✅ Troubleshooting
+
+### 🚀 Cómo Restaurar el Backup:
+
+#### Opción 1: Línea de comandos (rápido)
+```bash
+# En el servidor de destino:
+mysql -h localhost -u hsmaqp -p hsmaqp < scripts/db_anthony/hsmaqp_anthony.sql
+```
+
+#### Opción 2: MySQL Workbench (visual)
+1. Abrir MySQL Workbench
+2. File > Run SQL Script
+3. Seleccionar `hsmaqp_anthony.sql`
+4. Ejecutar
+
+### ⚠️ Importante para Producción:
+
+Si van a restaurar este backup en producción:
+
+1. **Hacer backup de producción primero**:
+   ```bash
+   mysqldump -h [servidor] -u [usuario] -p hsmaqp > backup_produccion_$(date +%Y%m%d_%H%M%S).sql
+   ```
+
+2. **Verificar compatibilidad**:
+   - MySQL versión 5.7 o superior
+   - Espacio suficiente en disco
+   - Usuario con permisos adecuados
+
+3. **Después de restaurar**:
+   - Verificar integridad de datos
+   - Ejecutar `npm install` (dependencias)
+   - Actualizar `.env` con URL de producción
+   - Rebuild de la aplicación
+
+### 📝 Notas Adicionales:
+
+- El backup incluye **todos los datos de desarrollo** actuales
+- Incluye el módulo de hermanos completo
+- Incluye datos de prueba (si los hay, sanitizar antes de producción)
+- La estructura está lista para el módulo de fotochecks y QR
+
+### 🔗 Enlaces:
+
+- **Archivo SQL**: `scripts/db_anthony/hsmaqp_anthony.sql`
+- **Documentación**: `scripts/db_anthony/README.md`
+- **Commit**: `5bf489d`
+
+---
+
+**Resumen**: El backup de la base de datos está incluido en el repositorio y listo para ser usado en cualquier entorno (desarrollo, staging o producción).
+
