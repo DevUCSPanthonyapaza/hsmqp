@@ -58,7 +58,7 @@ export async function executeQuery<T = any>(
   params: any[] = []
 ): Promise<T[]> {
   const poolInstance = getPool()
-  const [rows] = await poolInstance.execute(query, params)
+  const [rows] = await poolInstance.query(query, params)
   return rows as T[]
 }
 

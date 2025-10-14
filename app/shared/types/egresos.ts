@@ -76,6 +76,7 @@ export interface Egreso {
   igv: number
   total: number
   moneda: TipoMoneda
+  estado: EstadoEgreso
 }
 
 export interface DetalleEgreso {
@@ -180,8 +181,10 @@ export interface ProveedorResponse {
 export interface ProveedoresResponse {
   success: boolean
   message: string
-  data?: Proveedor[]
-  total?: number
+  data?: {
+    proveedores: Proveedor[]
+    total: number
+  }
 }
 
 export interface ConceptoEgresoResponse {
@@ -260,6 +263,7 @@ export interface FiltrosEgreso {
   serie?: string
   numero?: string
   moneda?: TipoMoneda
+  estado?: EstadoEgreso
   page?: number
   limit?: number
 }

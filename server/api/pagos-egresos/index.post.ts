@@ -100,7 +100,7 @@ export default defineEventHandler(async (event) => {
       }
 
       await executeQuery(
-        'UPDATE egreso SET estado = ?, updated_at = NOW() WHERE id = ?',
+        'UPDATE egreso SET estado = ? WHERE idegreso = ?',
         [nuevoEstado, body.idegreso]
       )
 
@@ -109,22 +109,20 @@ export default defineEventHandler(async (event) => {
 
       // Obtener el pago creado
       const pagoCreado = await executeQuery(
-        'SELECT * FROM pago_egreso WHERE id = ? LIMIT 1',
+        'SELECT * FROM pago_egreso WHERE idpago = ? LIMIT 1',
         [id]
       )
 
       const pago = pagoCreado[0]
       const pagoFormateado = {
-        idpago: pago.id,
+        idpago: pago.idpago,
         idegreso: pago.idegreso,
         fecha: pago.fecha,
         monto: parseFloat(pago.monto),
         moneda: pago.moneda,
         metodo_pago: pago.metodo_pago,
         referencia: pago.referencia,
-        observaciones: pago.observaciones,
-        created_at: pago.created_at,
-        updated_at: pago.updated_at
+        observaciones: pago.observaciones
       }
 
       return {

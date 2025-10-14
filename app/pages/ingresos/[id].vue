@@ -27,12 +27,13 @@
           >
             Editar
           </NuxtLink>
-          <button
-            @click="imprimirVenta"
-            class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
-          >
-            Imprimir
-          </button>
+          <PDFGenerator
+            :venta-id="venta?.idventa"
+            button-text="Imprimir"
+            button-class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
+            @success="onPDFSuccess"
+            @error="onPDFError"
+          />
         </div>
       </div>
     </div>
@@ -280,6 +281,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import PDFGenerator from '~/components/shared/PDFGenerator.vue'
 
 // Middleware de autenticación
 definePageMeta({
@@ -323,9 +325,12 @@ const formatearFecha = (fecha: string) => {
   })
 }
 
-const imprimirVenta = () => {
-  // Implementar lógica de impresión
-  window.print()
+const onPDFSuccess = () => {
+  console.log('PDF generado exitosamente')
+}
+
+const onPDFError = (error: string) => {
+  alert(`Error al generar PDF: ${error}`)
 }
 
 // Lifecycle

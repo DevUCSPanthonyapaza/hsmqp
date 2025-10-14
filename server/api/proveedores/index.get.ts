@@ -3,11 +3,11 @@ import type { ProveedoresResponse, FiltrosProveedor } from '~/shared/types/egres
 
 export default defineEventHandler(async (event) => {
   try {
-    const query = getQuery(event) as FiltrosProveedor
+    const query = getQuery(event)
 
     // Construir la consulta base
     let baseQuery = `
-      SELECT *
+      SELECT id, tipo_documento, numero_documento, razon_social, nombre_comercial, direccion, telefono, correo
       FROM proveedor
       WHERE 1=1
     `
@@ -29,23 +29,23 @@ export default defineEventHandler(async (event) => {
       params.push(`%${query.razon_social}%`)
     }
 
-    // Búsqueda general (se puede implementar como filtro adicional si se necesita)
-    // if (query.search) {
-    //   baseQuery += ` AND (
-    //     razon_social LIKE ? OR 
-    //     numero_documento LIKE ? OR
-    //     nombre_comercial LIKE ?
-    //   )`
-    //   const searchTerm = `%${query.search}%`
-    //   params.push(searchTerm, searchTerm, searchTerm)
-    // }
+    // Búsqueda general
+    if (query.busqueda) {
+      baseQuery += ` AND (
+        razon_social LIKE ? OR 
+        numero_documento LIKE ? OR
+        nombre_comercial LIKE ?
+      )`
+      const searchTerm = `%${query.busqueda}%`
+      params.push(searchTerm, searchTerm, searchTerm)
+    }
 
     // Ordenar por razón social
     baseQuery += ' ORDER BY razon_social ASC'
 
-    // Aplicar paginación
-    const page = parseInt(query.page?.toString() || '1')
-    const limit = parseInt(query.limit?.toString() || '10')
+    // Aplicar paginación - soportar tanto 'page'/'limit' como 'pagina'/'limite'
+    const page = parseInt(query.pagina?.toString() || query.page?.toString() || '1')
+    const limit = parseInt(query.limite?.toString() || query.limit?.toString() || '10')
     const offset = (page - 1) * limit
 
     // Consulta para contar el total
@@ -57,8 +57,10 @@ export default defineEventHandler(async (event) => {
     const total = totalResult[0]?.total || 0
 
     // Consulta con paginación
-    const paginatedQuery = baseQuery + ' LIMIT ? OFFSET ?'
-    const proveedores = await executeQuery(paginatedQuery, [...params, limit, offset])
+    const paginatedQuery = baseQuery + ' LIMIT ' + limit + ' OFFSET ' + offset
+    const paginatedParams = [...params]
+    
+    const proveedores = await executeQuery(paginatedQuery, paginatedParams)
 
     // Formatear los resultados
     const proveedoresFormateados = proveedores.map((proveedor: any) => ({
@@ -66,19 +68,21 @@ export default defineEventHandler(async (event) => {
       tipo_documento: proveedor.tipo_documento,
       numero_documento: proveedor.numero_documento,
       razon_social: proveedor.razon_social,
-      nombre_comercial: proveedor.nombre_comercial,
-      direccion: proveedor.direccion,
-      telefono: proveedor.telefono,
-      correo: proveedor.correo,
-      created_at: proveedor.created_at,
-      updated_at: proveedor.updated_at
+      nombre_comercial: proveedor.nombre_comercial || null,
+      direccion: proveedor.direccion || null,
+      telefono: proveedor.telefono || null,
+      correo: proveedor.correo || null,
+      created_at: null, // La tabla no tiene este campo
+      updated_at: null  // La tabla no tiene este campo
     }))
 
     return {
       success: true,
       message: 'Proveedores obtenidos exitosamente',
-      data: proveedoresFormateados,
-      total
+      data: {
+        proveedores: proveedoresFormateados,
+        total
+      }
     } as ProveedoresResponse
 
   } catch (error) {
