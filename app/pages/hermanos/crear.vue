@@ -1,17 +1,11 @@
 <template>
   <div class="min-h-screen bg-gray-50">
-    <!-- Header -->
     <div class="bg-white shadow-sm border-b">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between py-6">
           <div class="flex items-center space-x-4">
-            <NuxtLink 
-              to="/hermanos" 
-              class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700"
-            >
-              <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-              </svg>
+            <NuxtLink to="/hermanos" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
+              <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
               Volver a Hermanos
             </NuxtLink>
             <div>
@@ -23,1168 +17,1735 @@
       </div>
     </div>
 
-    <!-- Form Container -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <form @submit.prevent="submitForm" class="space-y-8">
-        <!-- Progress Steps -->
-        <div class="bg-white rounded-lg shadow-sm border p-6">
-          <nav aria-label="Progress">
-            <ol class="flex items-center">
-              <li v-for="(step, index) in steps" :key="step.id" class="relative flex-1">
-                <div v-if="index !== steps.length - 1" class="absolute top-4 left-4 -ml-px mt-0.5 h-full w-0.5 bg-gray-300" aria-hidden="true"></div>
-                <div class="group relative flex items-start">
-                  <span class="h-9 flex items-center">
-                    <span :class="[
-                      'relative z-10 w-8 h-8 flex items-center justify-center rounded-full text-sm font-semibold',
-                      currentStep >= index + 1 ? 'bg-blue-600 text-white' : 'bg-white border-2 border-gray-300 text-gray-500'
-                    ]">
-                      {{ index + 1 }}
-                    </span>
-                  </span>
-                  <span class="ml-4 min-w-0 flex flex-col">
-                    <span :class="[
-                      'text-sm font-medium',
-                      currentStep >= index + 1 ? 'text-blue-600' : 'text-gray-500'
-                    ]">
-                      {{ step.title }}
-                    </span>
-                    <span class="text-sm text-gray-500">{{ step.description }}</span>
-                  </span>
-                </div>
-              </li>
-            </ol>
-          </nav>
+      <div class="bg-white shadow-lg rounded-lg p-6 space-y-8">
+        <div class="flex items-center space-x-4">
+          <div v-for="(stepName, index) in steps" :key="index" class="flex-1">
+            <div 
+              :class="[
+                'text-center text-sm font-medium transition-colors duration-200',
+                currentStep > index + 1 ? 'text-purple-600' : currentStep === index + 1 ? 'text-purple-800 font-semibold' : 'text-gray-400'
+              ]"
+            >
+              Paso {{ index + 1 }}
+            </div>
+            <div 
+              :class="[
+                'h-1 mt-1 rounded-full transition-all duration-300',
+                currentStep > index + 1 ? 'bg-purple-600' : currentStep === index + 1 ? 'bg-purple-400' : 'bg-gray-200',
+                { 'w-full': currentStep > index + 1, 'w-1/2': currentStep === index + 1, 'w-0': currentStep < index + 1 }
+              ]"
+              :style="{ width: currentStep > index + 1 ? '100%' : currentStep === index + 1 ? '100%' : '0%' }"
+            ></div>
+          </div>
         </div>
 
-        <!-- Step Content -->
-        <div class="bg-white rounded-lg shadow-sm border">
-          <!-- Step 1: Datos Básicos y Acceso -->
-          <div v-if="currentStep === 1" class="p-6">
-            <div class="mb-6">
-              <h2 class="text-lg font-medium text-gray-900">Datos Básicos y Acceso</h2>
-              <p class="text-sm text-gray-600 mt-1">Información básica y credenciales de acceso</p>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
-                  Email <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="email"
-                  v-model="formData.email"
-                  type="email"
-                  required
-                  :class="[
-                    'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
-                    errors.email ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 
-                    validationStatus.email?.available === false ? 'border-red-500 focus:ring-red-500 focus:border-red-500' :
-                    validationStatus.email?.available === true ? 'border-green-500 focus:ring-green-500 focus:border-green-500' :
-                    'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-                  ]"
-                  placeholder="correo@ejemplo.com"
-                >
-                <div class="mt-1 flex items-center">
-                  <div v-if="validationStatus.email?.checking" class="flex items-center text-sm text-gray-500">
-                    <svg class="animate-spin -ml-1 mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24">
-                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Verificando disponibilidad...
-                  </div>
-                  <div v-else-if="validationStatus.email?.available === true" class="flex items-center text-sm text-green-600">
-                    <svg class="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    Email disponible
-                  </div>
-                </div>
-                <p v-if="errors.email" class="mt-1 text-sm text-red-600">{{ errors.email }}</p>
-              </div>
-
-              <div>
-                <label for="codigo" class="block text-sm font-medium text-gray-700 mb-2">
-                  Código de Hermano <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="codigo"
-                  v-model="formData.codigo"
-                  type="text"
-                  required
-                  :class="[
-                    'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
-                    validationStatus.codigo?.available === false ? 'border-red-500 focus:ring-red-500 focus:border-red-500' :
-                    validationStatus.codigo?.available === true ? 'border-green-500 focus:ring-green-500 focus:border-green-500' :
-                    'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-                  ]"
-                  placeholder="Código de hermano"
-                >
-                <div class="mt-1 flex items-center">
-                  <div v-if="validationStatus.codigo?.checking" class="flex items-center text-sm text-gray-500">
-                    <svg class="animate-spin -ml-1 mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24">
-                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Verificando disponibilidad...
-                  </div>
-                  <div v-else-if="validationStatus.codigo?.available === true" class="flex items-center text-sm text-green-600">
-                    <svg class="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    Código disponible
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label for="nombres" class="block text-sm font-medium text-gray-700 mb-2">
-                  Nombres <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="nombres"
-                  v-model="formData.nombres"
-                  type="text"
-                  required
-                  :class="[
-                    'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
-                    errors.nombres ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-                  ]"
-                  placeholder="Nombres completos"
-                >
-                <p v-if="errors.nombres" class="mt-1 text-sm text-red-600">{{ errors.nombres }}</p>
-              </div>
-
-              <div>
-                <label for="apellidos" class="block text-sm font-medium text-gray-700 mb-2">
-                  Apellidos <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="apellidos"
-                  v-model="formData.apellidos"
-                  type="text"
-                  required
-                  :class="[
-                    'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
-                    errors.apellidos ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-                  ]"
-                  placeholder="Apellidos completos"
-                >
-                <p v-if="errors.apellidos" class="mt-1 text-sm text-red-600">{{ errors.apellidos }}</p>
-              </div>
-
-              <div>
-                <label for="dni" class="block text-sm font-medium text-gray-700 mb-2">
-                  DNI <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="dni"
-                  v-model="formData.dni"
-                  type="text"
-                  required
-                  maxlength="8"
-                  :class="[
-                    'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none',
-                    errors.dni ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 
-                    validationStatus.dni?.available === false ? 'border-red-500 focus:ring-red-500 focus:border-red-500' :
-                    validationStatus.dni?.available === true ? 'border-green-500 focus:ring-green-500 focus:border-green-500' :
-                    'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-                  ]"
-                  placeholder="12345678"
-                >
-                <div class="mt-1 flex items-center">
-                  <div v-if="validationStatus.dni?.checking" class="flex items-center text-sm text-gray-500">
-                    <svg class="animate-spin -ml-1 mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24">
-                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Verificando disponibilidad...
-                  </div>
-                  <div v-else-if="validationStatus.dni?.available === true" class="flex items-center text-sm text-green-600">
-                    <svg class="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    DNI disponible
-                  </div>
-                </div>
-                <p v-if="errors.dni" class="mt-1 text-sm text-red-600">{{ errors.dni }}</p>
-              </div>
-            </div>
-            
-            <!-- Vista previa de credenciales -->
-            <div v-if="generatedUsername" class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <div class="flex">
-                <div class="flex-shrink-0">
-                  <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                  </svg>
-                </div>
-                <div class="ml-3">
-                  <h3 class="text-sm font-medium text-blue-800">Credenciales Generadas</h3>
-                  <div class="mt-2 text-sm text-blue-700">
-                    <p><strong>Usuario:</strong> {{ generatedUsername }}</p>
-                    <p><strong>Contraseña:</strong> {{ formData.dni }} (se puede cambiar después)</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <form @submit.prevent="submitForm" class="space-y-6">
+          <div v-if="errors.general" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4" role="alert">
+            <p class="font-bold">Error:</p>
+            <p>{{ errors.general }}</p>
           </div>
 
-          <!-- Step 2: Información Personal -->
-          <div v-if="currentStep === 2" class="p-6">
-            <div class="mb-6">
-              <h2 class="text-lg font-medium text-gray-900">Información Personal</h2>
-              <p class="text-sm text-gray-600 mt-1">Datos personales adicionales</p>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label for="sexo" class="block text-sm font-medium text-gray-700 mb-2">
-                  Sexo
-                </label>
-                <select
-                  id="sexo"
-                  v-model="formData.sexo"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">Seleccionar...</option>
-                  <option value="M">Masculino</option>
-                  <option value="F">Femenino</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="fecha_nacimiento" class="block text-sm font-medium text-gray-700 mb-2">
-                  Fecha de Nacimiento
-                </label>
-                <input
-                  id="fecha_nacimiento"
-                  v-model="formData.fecha_nacimiento"
-                  type="date"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-
-              <div>
-                <label for="telefono" class="block text-sm font-medium text-gray-700 mb-2">
-                  Teléfono
-                </label>
-                <input
-                  id="telefono"
-                  v-model="formData.telefono"
-                  type="tel"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  :placeholder="getPhonePlaceholder('telefono')"
-                  @input="handlePhoneInput('telefono', $event)"
-                >
-                <p v-if="phoneErrors.telefono" class="mt-1 text-sm text-red-600">{{ phoneErrors.telefono }}</p>
-              </div>
-
-              <div>
-                <label for="celular" class="block text-sm font-medium text-gray-700 mb-2">
-                  Celular
-                </label>
-                <input
-                  id="celular"
-                  v-model="formData.celular"
-                  type="tel"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  :placeholder="getPhonePlaceholder('celular')"
-                  @input="handlePhoneInput('celular', $event)"
-                >
-                <p v-if="phoneErrors.celular" class="mt-1 text-sm text-red-600">{{ phoneErrors.celular }}</p>
-              </div>
-            </div>
+          <div v-if="successMessage" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4" role="alert">
+            <p class="font-bold">¡Éxito!</p>
+            <p>{{ successMessage }}</p>
           </div>
 
-          <!-- Step 3: Información de Residencia -->
-          <div v-if="currentStep === 3" class="p-6">
-            <div class="mb-6">
-              <h2 class="text-lg font-medium text-gray-900">Información de Residencia</h2>
-              <p class="text-sm text-gray-600 mt-1">Dirección y ubicación del hermano</p>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div class="md:col-span-2">
-                <label for="direccion" class="block text-sm font-medium text-gray-700 mb-2">
-                  Dirección
-                </label>
-                <input
-                  id="direccion"
-                  v-model="formData.residencia!.direccion"
-                  type="text"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              
-              <div class="md:col-span-2">
-                <label for="referencia" class="block text-sm font-medium text-gray-700 mb-2">
-                  Referencia
-                </label>
-                <input
-                  id="referencia"
-                  v-model="formData.residencia!.referencia"
-                  type="text"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              
-              <div>
-                <label for="region" class="block text-sm font-medium text-gray-700 mb-2">
-                  Región
-                </label>
-                <input
-                  id="region"
-                  v-model="formData.residencia!.region"
-                  type="text"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              
-              <div>
-                <label for="provincia" class="block text-sm font-medium text-gray-700 mb-2">
-                  Provincia
-                </label>
-                <input
-                  id="provincia"
-                  v-model="formData.residencia!.provincia"
-                  type="text"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-              
-              <div>
-                <label for="distrito" class="block text-sm font-medium text-gray-700 mb-2">
-                  Distrito
-                </label>
-                <input
-                  id="distrito"
-                  v-model="formData.residencia!.distrito"
-                  type="text"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-              </div>
-            </div>
-          </div>
+          <h2 class="text-xl font-semibold text-gray-900 border-b pb-2">
+            Paso {{ currentStep }}: {{ steps[currentStep - 1] }}
+          </h2>
 
-          <!-- Step 4: Documentos y Foto de Perfil -->
-          <div v-if="currentStep === 4" class="p-6">
-            <div class="mb-6">
-              <h2 class="text-lg font-medium text-gray-900">Documentos y Foto de Perfil</h2>
-              <p class="text-sm text-gray-600 mt-1">Documentos requeridos y foto de perfil</p>
-            </div>
+          <div v-show="currentStep === 1" class="grid grid-cols-1 md:grid-cols-2 gap-6">
             
-            <div class="space-y-6">
-              <!-- Foto de Perfil -->
-              <div>
-                <h3 class="text-md font-medium text-gray-800 mb-4">Foto de Perfil</h3>
-                <div class="border border-gray-300 rounded-lg p-4">
-                  <div class="flex items-center justify-between mb-3">
+            <div class="md:col-span-2 space-y-4 p-4 border rounded-md bg-purple-50">
+              <label class="block text-sm font-medium text-gray-700">
+                Código de Hermano (Auto-generado)
+              </label>
+              <div class="flex items-center space-x-2">
+                <div class="flex-1">
+                  <div class="flex items-center space-x-2">
+                    <select v-model="formData.codigo_prefijo" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                      <option v-for="p in prefijos" :key="p.id" :value="p.valor">{{ p.valor }}</option>
+                    </select>
+                    <button type="button" class="ml-2 text-sm text-purple-600 hover:underline" @click="showNewPrefijo = !showNewPrefijo">{{ showNewPrefijo ? 'Cancelar' : 'Agregar' }}</button>
+                  </div>
+
+                  <div v-if="showNewPrefijo" class="mt-2 flex space-x-2">
+                    <input type="text" v-model="newPrefijoValue" placeholder="Nuevo prefijo" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+                    <button type="button" class="px-3 py-2 bg-purple-600 text-white rounded-md" :disabled="creatingPrefijo" @click="createCorrelativo('prefijo')">{{ creatingPrefijo ? 'Creando...' : 'Crear' }}</button>
+                  </div>
+                </div>
+                <span class="text-2xl font-bold text-gray-500">-</span>
+                <div class="flex-none">
+                  <input type="text" :value="formData.dni.length === 8 ? formData.dni : 'XXXXXXXX'" disabled class="mt-1 block w-28 text-center px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 sm:text-sm"/>
+                </div>
+                <span class="text-2xl font-bold text-gray-500">-</span>
+                <div class="flex-1">
+                  <div class="flex items-center space-x-2">
+                    <select v-model="formData.codigo_sufijo" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                      <option v-for="s in sufijos" :key="s.id" :value="s.valor">{{ s.valor }}</option>
+                    </select>
+                    <button type="button" class="ml-2 text-sm text-purple-600 hover:underline" @click="showNewSufijo = !showNewSufijo">{{ showNewSufijo ? 'Cancelar' : 'Agregar' }}</button>
+                  </div>
+
+                  <div v-if="showNewSufijo" class="mt-2 flex space-x-2">
+                    <input type="text" v-model="newSufijoValue" placeholder="Nuevo sufijo" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+                    <button type="button" class="px-3 py-2 bg-purple-600 text-white rounded-md" :disabled="creatingSufijo" @click="createCorrelativo('sufijo')">{{ creatingSufijo ? 'Creando...' : 'Crear' }}</button>
+                  </div>
+                </div>
+              </div>
+              <p class="text-sm font-semibold text-purple-700 mt-1">
+                Código Final: <span class="font-bold">{{ codigoHermano }}</span>
+              </p>
+            </div>
+
+            <div>
+              <label for="nombres" class="block text-sm font-medium text-gray-700">Nombres</label>
+              <input type="text" id="nombres" v-model="formData.nombres" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.nombres }" />
+              <p v-if="errors.nombres" class="mt-2 text-sm text-red-600">{{ errors.nombres }}</p>
+            </div>
+
+            <div>
+              <label for="apellidos" class="block text-sm font-medium text-gray-700">Apellidos</label>
+              <input type="text" id="apellidos" v-model="formData.apellidos" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.apellidos }" />
+              <p v-if="errors.apellidos" class="mt-2 text-sm text-red-600">{{ errors.apellidos }}</p>
+            </div>
+
+            <div>
+              <label for="dni" class="block text-sm font-medium text-gray-700">DNI/Número de documento *</label>
+              <input 
+                type="text" 
+                id="dni" 
+                v-model="formData.dni" 
+                maxlength="8" 
+                class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                :class="{ 'border-red-500': !dniStatus.isValid, 'border-green-500': dniStatus.isValid && formData.dni.length === 8 }"
+              />
+              <p :class="['mt-2 text-sm', !dniStatus.isValid ? 'text-red-600' : dniStatus.message ? 'text-green-600' : 'text-gray-500']">
+                {{ dniStatus.message || (formData.dni.length !== 8 && 'Debe contener 8 dígitos.') }}
+              </p>
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+              <input 
+                type="email" 
+                id="email" 
+                v-model="formData.email" 
+                class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                :class="{ 'border-red-500': !emailStatus.isValid, 'border-green-500': emailStatus.isValid && formData.email.length > 0 && /\S+@\S+\.\S+/.test(formData.email) }"
+              />
+              <p :class="['mt-2 text-sm', !emailStatus.isValid ? 'text-red-600' : emailStatus.message ? 'text-green-600' : 'text-gray-500']">
+                {{ emailStatus.message }}
+              </p>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">Foto de Perfil</label>
+              
+              <PhotoCropper v-model="fotoPerfil" />
+              <p class="mt-2 text-sm text-gray-500">Opcional. Se recomienda foto tipo carné.</p>
+            </div>
+
+            <div class="md:col-span-2 space-y-4">
+    
+              <p v-if="errors.categoria_base" class="mt-2 text-sm text-red-600">{{ errors.categoria_base }}</p>
+
+             
+
+              <!-- Bloque de prueba rápida: 5 selects para verificar consultas a la BD -->
+              <div class="mt-6 p-4 border rounded-md bg-purple-50">
+                <div class="flex items-center justify-between mb-3">
+                  <h4 class="text-md font-semibold">Elegir Categoría del hermano</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+                  <div class="grid grid-cols-3 gap-3 items-center">
+                    <label class="col-span-1 text-sm font-medium text-gray-700">Categorías Principales</label>
+                    <div class="col-span-2">
+                      <select v-model="testSelected.categoria_principal" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                        <option value="">- seleccionar -</option>
+                        <option v-if="isLoadingCategoriasPrincipales" disabled>Cargando categorías...</option>
+                        <option v-else v-for="c in categoriasPrincipales" :key="c.id" :value="c.id">{{ c.nombre }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Estado al lado de Categoría Base -->
+                  <div class="grid grid-cols-3 gap-3 items-center">
+                    <label class="col-span-1 text-sm font-medium text-gray-700">Estado</label>
+                    <div class="col-span-2">
+                      <select v-model="testSelected.estado" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                        <option value="">- seleccionar -</option>
+                        <option v-for="s in estados" :key="s" :value="s">{{ s }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div v-if="testShowCuadrillas" class="grid grid-cols-3 gap-3 items-start">
+                    <label class="col-span-1 text-sm font-medium text-gray-700">Cuadrillas</label>
+                    <div class="col-span-2">
+                      <select v-model="testSelected.cuadrilla" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                        <option value="">- seleccionar -</option>
+                        <option v-if="isLoadingCuadrillas" disabled>Cargando cuadrillas...</option>
+                        <option v-else v-for="n in cuadrillas" :key="n" :value="n">Cuadrilla {{ n }}</option>
+                      </select>
+                      <div v-if="testSelected.cuadrilla" class="mt-2">
+                        <label class="block text-sm font-medium text-gray-700">Rol en la Cuadrilla</label>
+                        <select v-model="testSelected.rol" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                          <option value="">- seleccionar rol -</option>
+                          <option v-for="r in testRoles" :key="r" :value="r">{{ r.replace('_',' ') }}</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div v-if="testShowTipos" class="grid grid-cols-3 gap-3 items-center">
+                    <label class="col-span-1 text-sm font-medium text-gray-700">Tipos de Instrumento</label>
+                    <div class="col-span-2">
+                      <select v-model="testSelected.tipo_instrumento" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                        <option value="">- seleccionar -</option>
+                        <option v-if="isLoadingTiposInstrumentoTest" disabled>Cargando tipos...</option>
+                        <option v-else v-for="t in tiposInstrumentoTest" :key="t" :value="t">{{ t }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div v-if="testShowInstrumentos">
+                    <label class="block text-sm font-medium text-gray-700">Instrumentos</label>
+                    <div v-if="testShowInstrumentos" class="flex items-start space-x-2">
+                      <select v-model="testSelected.instrumento" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm">
+                        <option value="">- seleccionar -</option>
+                        <option v-if="isLoadingInstrumentosTest" disabled> Cargando instrumentos... </option>
+                        <option v-else v-for="inst in instrumentosTest" :key="inst.id" :value="inst.id">{{ inst.nombre }} ({{ inst.tipo_instrumento }})</option>
+                      </select>
+                      <button type="button" class="mt-1 px-3 py-2 bg-blue-600 text-white rounded-md shadow" @click="openAddInstrumentModal">Agregar</button>
+                    </div>
+                  </div>
+                  <!-- Botón para agregar la categoría principal seleccionada a la caja de arriba (solo si es Hermano Activo) -->
+                  <div class="md:col-span-2 mt-3">
+                    <button v-if="esHermanoActivo" type="button" class="px-3 py-2 bg-green-600 text-white rounded-md" :disabled="!testSelected.categoria_principal" @click="addSelectedCategory">Agregar categoría</button>
+                    <p v-else class="text-sm text-gray-500 mt-2">La adición de categorías solo está disponible cuando la Categoría Base es Hermano Activo.</p>
+                  </div>
+                </div>
+                <!-- Tooltip/nota contextual debajo del último select de la sección -->
+                <p class="mt-2 text-xs text-gray-500" :title="categoriaTooltip">{{ categoriaTooltip }}</p>
+                <!-- Modal/inline: Crear nuevo instrumento -->
+                <div v-if="showAddInstrumentModal" class="mt-4 p-4 border rounded-md bg-white shadow">
+                  <h5 class="text-sm font-semibold mb-2">Crear nuevo instrumento</h5>
+                  <div class="grid grid-cols-1 gap-2">
                     <div>
-                      <h4 class="text-sm font-medium text-gray-900">Foto de Perfil</h4>
-                      <p class="text-xs text-gray-500">Formatos: JPG, PNG (máx. 2MB)</p>
+                      <label class="block text-xs font-medium text-gray-700">Tipo de instrumento</label>
+                      <input type="text" v-model="newInstrumentTipo" placeholder="Ej: Metales" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md sm:text-sm" />
                     </div>
-                    <span class="text-red-500 text-sm">*</span>
-                  </div>
-                  
-                  <div class="flex items-center space-x-4">
-                    <input
-                      id="file-foto-perfil"
-                      type="file"
-                      accept=".jpg,.jpeg,.png"
-                      @change="handlePhotoChange"
-                      class="hidden"
-                    >
-                    
-                    <label
-                      for="file-foto-perfil"
-                      class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
-                    >
-                      <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      Seleccionar foto
-                    </label>
-                    
-                    <div v-if="fotoPerfil" class="flex items-center space-x-2">
-                      <svg class="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                      </svg>
-                      <span class="text-sm text-gray-600">{{ fotoPerfil.name }}</span>
-                      <button
-                        @click="removePhoto"
-                        type="button"
-                        class="text-red-500 hover:text-red-700"
-                      >
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700">Nombre</label>
+                      <input type="text" v-model="newInstrumentName" placeholder="Nombre del instrumento" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md sm:text-sm" />
                     </div>
+                    
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700">Descripción (opcional)</label>
+                      <input type="text" v-model="newInstrumentDescr" placeholder="Breve descripción" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md sm:text-sm" />
+                    </div>
+                    <div class="flex space-x-2 pt-2">
+                      <button type="button" class="px-3 py-2 bg-blue-600 text-white rounded-md" :disabled="creatingInstrument || !newInstrumentName || !newInstrumentTipo" @click="createInstrumentForTipo">{{ creatingInstrument ? 'Creando...' : 'Crear' }}</button>
+                      <button type="button" class="px-3 py-2 bg-gray-200 text-gray-700 rounded-md" @click="showAddInstrumentModal = false">Cancelar</button>
+                    </div>
+                    <p v-if="newInstrumentError" class="mt-2 text-sm text-red-600">{{ newInstrumentError }}</p>
                   </div>
-                  
-                  <p v-if="errors.fotoPerfil" class="mt-2 text-sm text-red-600">{{ errors.fotoPerfil }}</p>
                 </div>
               </div>
-              
-              <!-- Documentos Requeridos -->
-              <div>
-                <h3 class="text-md font-medium text-gray-800 mb-4">Documentos Requeridos</h3>
-                <div class="space-y-4">
-                  <!-- Certificado de Bautizo -->
-                  <div class="border border-gray-300 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 class="text-sm font-medium text-gray-900">Certificado de Bautizo</h4>
-                        <p class="text-xs text-gray-500">Formatos: PDF, JPG, PNG (máx. 5MB)</p>
-                      </div>
-                      <span class="text-red-500 text-sm">*</span>
-                    </div>
-                    
-                    <div class="flex items-center space-x-4">
-                      <input
-                        id="file-bautizo"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        @change="(e) => handleDocumentChange(e, 'bautizo')"
-                        class="hidden"
-                      >
-                      
-                      <label
-                        for="file-bautizo"
-                        class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                        Seleccionar archivo
-                      </label>
-                      
-                      <div v-if="documentos.bautizo" class="flex items-center space-x-2">
-                        <svg class="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="text-sm text-gray-600">{{ documentos.bautizo.name }}</span>
-                        <button
-                          @click="removeDocument('bautizo')"
-                          type="button"
-                          class="text-red-500 hover:text-red-700"
-                        >
-                          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <p v-if="errors.bautizo" class="mt-2 text-sm text-red-600">{{ errors.bautizo }}</p>
-                  </div>
+              <p v-if="formData.categoria_base === 'aspirante'" class="mt-2 text-sm text-gray-500 italic">
+                La categoría **Aspirante** no permite categorías adicionales.
+              </p>
+            </div>
+          </div>
 
-                  <!-- Certificado de Primera Comunión -->
-                  <div class="border border-gray-300 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 class="text-sm font-medium text-gray-900">Certificado de Primera Comunión</h4>
-                        <p class="text-xs text-gray-500">Formatos: PDF, JPG, PNG (máx. 5MB)</p>
-                      </div>
-                      <span class="text-red-500 text-sm">*</span>
-                    </div>
-                    
-                    <div class="flex items-center space-x-4">
-                      <input
-                        id="file-primera-comunion"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        @change="(e) => handleDocumentChange(e, 'primera_comunion')"
-                        class="hidden"
-                      >
-                      
-                      <label
-                        for="file-primera-comunion"
-                        class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                        Seleccionar archivo
-                      </label>
-                      
-                      <div v-if="documentos.primera_comunion" class="flex items-center space-x-2">
-                        <svg class="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="text-sm text-gray-600">{{ documentos.primera_comunion.name }}</span>
-                        <button
-                          @click="removeDocument('primera_comunion')"
-                          type="button"
-                          class="text-red-500 hover:text-red-700"
-                        >
-                          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <p v-if="errors.primera_comunion" class="mt-2 text-sm text-red-600">{{ errors.primera_comunion }}</p>
-                  </div>
+          <div v-show="currentStep === 2" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label for="fecha_nacimiento" class="block text-sm font-medium text-gray-700">Fecha de nacimiento</label>
+              <input type="date" id="fecha_nacimiento" v-model="formData.fecha_nacimiento" :max="new Date().toISOString().split('T')[0]" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.fecha_nacimiento }" />
+              <p v-if="errors.fecha_nacimiento" class="mt-2 text-sm text-red-600">{{ errors.fecha_nacimiento }}</p>
+            </div>
+            <div>
+              <label for="lugar_nacimiento" class="block text-sm font-medium text-gray-700">Lugar de nacimiento</label>
+              <input type="text" id="lugar_nacimiento" v-model="formData.lugar_nacimiento" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.lugar_nacimiento }" />
+              <p v-if="errors.lugar_nacimiento" class="mt-2 text-sm text-red-600">{{ errors.lugar_nacimiento }}</p>
+            </div>
+            <div>
+              <label for="estado_civil" class="block text-sm font-medium text-gray-700">Estado civil</label>
+              <select id="estado_civil" v-model="formData.estado_civil" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.estado_civil }">
+                <option value="">Seleccionar...</option>
+                <option value="soltero">Soltero</option>
+                <option value="casado_religioso">Matrimonio Religioso</option>
+                <option value="matrimonio_civil">Matrimonio Civil</option>
+                <option value="conviviente">Conviviente</option>
+              </select>
+              <p v-if="errors.estado_civil" class="mt-2 text-sm text-red-600">{{ errors.estado_civil }}</p>
+            </div>
+            <div>
+              <label for="numero_hijos" class="block text-sm font-medium text-gray-700">Número de hijos</label>
+              <input type="number" id="numero_hijos" v-model.number="formData.numero_hijos" min="0" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="direccion" class="block text-sm font-medium text-gray-700">Dirección completa</label>
+              <textarea id="direccion" v-model="formData.direccion" rows="2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.direccion }"></textarea>
+              <p v-if="errors.direccion" class="mt-2 text-sm text-red-600">{{ errors.direccion }}</p>
+            </div>
+            <div>
+              <label for="distrito" class="block text-sm font-medium text-gray-700">Distrito</label>
+              <input type="text" id="distrito" v-model="formData.distrito" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.distrito }" />
+              <p v-if="errors.distrito" class="mt-2 text-sm text-red-600">{{ errors.distrito }}</p>
+            </div>
+            <div>
+              <label for="provincia" class="block text-sm font-medium text-gray-700">Provincia</label>
+              <input type="text" id="provincia" v-model="formData.provincia" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.provincia }" />
+              <p v-if="errors.provincia" class="mt-2 text-sm text-red-600">{{ errors.provincia }}</p>
+            </div>
+            <div>
+              <label for="departamento" class="block text-sm font-medium text-gray-700">Departamento</label>
+              <input type="text" id="departamento" v-model="formData.departamento" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.departamento }" />
+              <p v-if="errors.departamento" class="mt-2 text-sm text-red-600">{{ errors.departamento }}</p>
+            </div>
+            <div>
+              <label for="telefono_fijo" class="block text-sm font-medium text-gray-700">Teléfono fijo</label>
+              <input type="tel" id="telefono_fijo" v-model="formData.telefono_fijo" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+            </div>
+            <div>
+              <label for="telefono_movil" class="block text-sm font-medium text-gray-700">Teléfono móvil</label>
+              <input type="tel" id="telefono_movil" v-model="formData.telefono_movil" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.telefono_movil }" />
+              <p v-if="errors.telefono_movil" class="mt-2 text-sm text-red-600">{{ errors.telefono_movil }}</p>
+            </div>
+            <div>
+              <label for="profesion" class="block text-sm font-medium text-gray-700">Profesión</label>
+              <input type="text" id="profesion" v-model="formData.profesion" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+            </div>
+            <div>
+              <label for="ocupacion" class="block text-sm font-medium text-gray-700">Ocupación</label>
+              <input type="text" id="ocupacion" v-model="formData.ocupacion" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+            </div>
+          </div>
 
-                  <!-- Certificado de Confirmación -->
-                  <div class="border border-gray-300 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 class="text-sm font-medium text-gray-900">Certificado de Confirmación</h4>
-                        <p class="text-xs text-gray-500">Formatos: PDF, JPG, PNG (máx. 5MB)</p>
-                      </div>
-                      <span class="text-red-500 text-sm">*</span>
-                    </div>
-                    
-                    <div class="flex items-center space-x-4">
-                      <input
-                        id="file-confirmacion"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        @change="(e) => handleDocumentChange(e, 'confirmacion')"
-                        class="hidden"
-                      >
-                      
-                      <label
-                        for="file-confirmacion"
-                        class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                        Seleccionar archivo
-                      </label>
-                      
-                      <div v-if="documentos.confirmacion" class="flex items-center space-x-2">
-                        <svg class="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="text-sm text-gray-600">{{ documentos.confirmacion.name }}</span>
-                        <button
-                          @click="removeDocument('confirmacion')"
-                          type="button"
-                          class="text-red-500 hover:text-red-700"
-                        >
-                          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <p v-if="errors.confirmacion" class="mt-2 text-sm text-red-600">{{ errors.confirmacion }}</p>
+          <div v-show="currentStep === 3" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">¿Participa en alguna parroquia?</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.participa_parroquia" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.participa_parroquia" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+              </div>
+            </div>
+            <div v-if="formData.participa_parroquia === 'si'">
+              <label for="nombre_parroquia" class="block text-sm font-medium text-gray-700">Nombre de parroquia</label>
+              <input type="text" id="nombre_parroquia" v-model="formData.nombre_parroquia" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.nombre_parroquia }" />
+              <p v-if="errors.nombre_parroquia" class="mt-2 text-sm text-red-600">{{ errors.nombre_parroquia }}</p>
+            </div>
+            <div v-else></div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">¿Miembro de comunidad católica?</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.miembro_comunidad" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.miembro_comunidad" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+              </div>
+            </div>
+            <div v-if="formData.miembro_comunidad === 'si'">
+              <label for="nombre_comunidad" class="block text-sm font-medium text-gray-700">Nombre de comunidad</label>
+              <input type="text" id="nombre_comunidad" v-model="formData.nombre_comunidad" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.nombre_comunidad }" />
+              <p v-if="errors.nombre_comunidad" class="mt-2 text-sm text-red-600">{{ errors.nombre_comunidad }}</p>
+            </div>
+            <div v-else></div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">¿Pertenece a otra hermandad?</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.pertenece_otra_hermandad" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.pertenece_otra_hermandad" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+              </div>
+            </div>
+            <div v-if="formData.pertenece_otra_hermandad === 'si'">
+              <label for="nombre_rol_otra_hermandad" class="block text-sm font-medium text-gray-700">Nombre y rol en otra hermandad</label>
+              <input type="text" id="nombre_rol_otra_hermandad" v-model="formData.nombre_rol_otra_hermandad" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.nombre_rol_otra_hermandad }" />
+              <p v-if="errors.nombre_rol_otra_hermandad" class="mt-2 text-sm text-red-600">{{ errors.nombre_rol_otra_hermandad }}</p>
+            </div>
+            <div v-else></div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">Sacramentos recibidos</label>
+              <div class="mt-2 space-y-3">
+                
+                <div class="flex items-center justify-between p-2 border rounded-md">
+                  <label class="inline-flex items-center">
+                    <input type="checkbox" value="bautizo" v-model="formData.sacramentos_recibidos" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                    <span class="ml-2 text-gray-700">Bautizo</span>
+                  </label>
+                  <div v-if="formData.sacramentos_recibidos.includes('bautizo')">
+                      <DocumentUploader
+                        v-model="documentos"
+                        tipo="bautizo"
+                        label="Certificado de Bautizo (Opcional)"
+                        :maxSize="10485760"
+                      />
                   </div>
                 </div>
+
+                <div class="flex items-center justify-between p-2 border rounded-md">
+                  <label class="inline-flex items-center">
+                    <input type="checkbox" value="primera_comunion" v-model="formData.sacramentos_recibidos" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                    <span class="ml-2 text-gray-700">Primera Comunión</span>
+                  </label>
+                  <div v-if="formData.sacramentos_recibidos.includes('primera_comunion')">
+                    <DocumentUploader
+                      v-model="documentos"
+                      tipo="primera_comunion"
+                      label="Certificado de Comunión (Opcional)"
+                      :maxSize="10485760"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2 border rounded-md">
+                  <label class="inline-flex items-center">
+                    <input type="checkbox" value="confirmacion" v-model="formData.sacramentos_recibidos" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                    <span class="ml-2 text-gray-700">Confirmación</span>
+                  </label>
+                  <div class="flex flex-col space-y-2" v-if="formData.sacramentos_recibidos.includes('confirmacion')">
+                      <DocumentUploader
+                        v-model="documentos"
+                        tipo="confirmacion"
+                        label="Certificado de Confirmación (Opcional)"
+                        :maxSize="10485760"
+                      />
+                  </div>
+                </div>
+
+                <div v-if="['casado_religioso', 'matrimonio_civil'].includes(formData.estado_civil)" class="flex items-center justify-between p-2 border rounded-md">
+                  <label class="inline-flex items-center">
+                    <input type="checkbox" value="matrimonio" v-model="formData.sacramentos_recibidos" class="form-checkbox h-4 w-4 text-purple-600 rounded" disabled />
+                    <span class="ml-2 text-gray-700 font-medium">Matrimonio (Basado en Estado Civil)</span>
+                  </label>
+                  <div>
+                    <DocumentUploader
+                      v-model="documentos"
+                      tipo="matrimonio_civil"
+                      label="Partida de Matrimonio (Opcional)"
+                      :maxSize="10485760"
+                    />
+                  </div>
+                </div>
+
+              </div>
+              <p v-if="errors.sacramentos_recibidos" class="mt-2 text-sm text-red-600">{{ errors.sacramentos_recibidos }}</p>
+            </div>
+          </div>
+
+          <div v-show="currentStep === 4" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="md:col-span-2">
+              <label for="regularidad_participacion" class="block text-sm font-medium text-gray-700">Regularidad de participación *</label>
+              <select id="regularidad_participacion" v-model="formData.regularidad_participacion" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.regularidad_participacion }">
+                <option value="">Seleccionar...</option>
+                <option value="siempre">Siempre (Procesiones y Actividades)</option>
+                <option value="ocasional">Ocasionalmente</option>
+                <option value="reservado">Solo para actos internos</option>
+              </select>
+              <p v-if="errors.regularidad_participacion" class="mt-2 text-sm text-red-600">{{ errors.regularidad_participacion }}</p>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">Actividades de interés (Selección Múltiple)</label>
+              <div class="mt-2 space-y-2">
+                <label class="inline-flex items-center mr-4">
+                  <input type="checkbox" value="formacion" v-model="formData.actividades_interes" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Formación Pastoral</span>
+                </label>
+                <label class="inline-flex items-center mr-4">
+                  <input type="checkbox" value="social" v-model="formData.actividades_interes" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Obra Social/Caridad</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="checkbox" value="liturgia" v-model="formData.actividades_interes" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Liturgia</span>
+                </label>
+              </div>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">Restricciones de participación</label>
+              <div class="mt-2 space-y-2">
+                <label class="inline-flex items-center mr-4">
+                  <input type="checkbox" value="medicas" v-model="formData.restricciones_participacion" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Médicas</span>
+                </label>
+                <label class="inline-flex items-center mr-4">
+                  <input type="checkbox" value="laborales" v-model="formData.restricciones_participacion" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Laborales</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="checkbox" value="otras" v-model="formData.restricciones_participacion" class="form-checkbox h-4 w-4 text-purple-600 rounded" />
+                  <span class="ml-2 text-gray-700">Otras (Especificar)</span>
+                </label>
+              </div>
+            </div>
+            <div v-if="formData.restricciones_participacion.includes('otras')" class="md:col-span-2">
+              <label for="especificar_restricciones" class="block text-sm font-medium text-gray-700">Especificar otras restricciones</label>
+              <textarea id="especificar_restricciones" v-model="formData.especificar_restricciones" rows="2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm"></textarea>
+            </div>
+           
+          </div>
+
+          <div v-show="currentStep === 5" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <h3 class="md:col-span-2 font-semibold text-gray-800">Información Médica</h3>
+            
+            <div>
+              <label for="tipo_sangre" class="block text-sm font-medium text-gray-700">Tipo de sangre *</label>
+              <select id="tipo_sangre" v-model="formData.tipo_sangre" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.tipo_sangre }">
+                <option value="">Seleccionar...</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+              <p v-if="errors.tipo_sangre" class="mt-2 text-sm text-red-600">{{ errors.tipo_sangre }}</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700">¿Donación de órganos? *</label>
+              <div class="mt-1 space-x-4 flex" :class="{ 'border-red-500': errors.donacion_organos }">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.donacion_organos" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.donacion_organos" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+              </div>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">¿Alergias a medicamentos? *</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.alergias_medicamentos" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.alergias_medicamentos" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+              </div>
+            </div>
+            <div v-if="formData.alergias_medicamentos === 'si'" class="md:col-span-2">
+              <label for="especificar_alergias" class="block text-sm font-medium text-gray-700">Especificar alergias *</label>
+              <textarea id="especificar_alergias" v-model="formData.especificar_alergias" rows="2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.especificar_alergias }"></textarea>
+              <p v-if="errors.especificar_alergias" class="mt-2 text-sm text-red-600">{{ errors.especificar_alergias }}</p>
+            </div>
+            <div class="md:col-span-2">
+              <label for="enfermedades_cronicas" class="block text-sm font-medium text-gray-700">Enfermedades crónicas</label>
+              <textarea id="enfermedades_cronicas" v-model="formData.enfermedades_cronicas" rows="2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm"></textarea>
+            </div>
+
+            <h3 class="md:col-span-2 font-semibold text-gray-800 pt-4 border-t">Contacto de Emergencia</h3>
+            
+            <div>
+              <label for="contacto_emergencia_nombre" class="block text-sm font-medium text-gray-700">Contacto de emergencia (nombre) *</label>
+              <input type="text" id="contacto_emergencia_nombre" v-model="formData.contacto_emergencia_nombre" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.contacto_emergencia_nombre }" />
+              <p v-if="errors.contacto_emergencia_nombre" class="mt-2 text-sm text-red-600">{{ errors.contacto_emergencia_nombre }}</p>
+            </div>
+            <div>
+              <label for="telefono_emergencia" class="block text-sm font-medium text-gray-700">Teléfono de emergencia *</label>
+              <input type="tel" id="telefono_emergencia" v-model="formData.telefono_emergencia" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.telefono_emergencia }" />
+              <p v-if="errors.telefono_emergencia" class="mt-2 text-sm text-red-600">{{ errors.telefono_emergencia }}</p>
+            </div>
+            <div>
+              <label for="parentesco_emergencia" class="block text-sm font-medium text-gray-700">Parentesco *</label>
+              <input type="text" id="parentesco_emergencia" v-model="formData.parentesco_emergencia" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" :class="{ 'border-red-500': errors.parentesco_emergencia }" />
+              <p v-if="errors.parentesco_emergencia" class="mt-2 text-sm text-red-600">{{ errors.parentesco_emergencia }}</p>
+            </div>
+
+            <h3 class="md:col-span-2 font-semibold text-gray-800 pt-4 border-t">Antecedentes Legales</h3>
+
+            <div class="md:col-span-2 space-y-2 p-2 border rounded-md">
+              <label class="block text-sm font-medium text-gray-700">Antecedentes Penales *</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_penales" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_penales" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+                <div class="ml-auto">
+                    <DocumentUploader
+                      v-model="documentos"
+                      tipo="antecedentes_penales"
+                      label="Antecedente Penal (Opcional)"
+                      :maxSize="10485760"
+                    />
+                </div>
+              </div>
+            </div>
+            
+            <div class="md:col-span-2 space-y-2 p-2 border rounded-md">
+              <label class="block text-sm font-medium text-gray-700">Antecedentes Judiciales *</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_judiciales" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_judiciales" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+                 <div class="ml-auto">
+                    <DocumentUploader
+                      v-model="documentos"
+                      tipo="antecedentes_judiciales"
+                      label="Antecedente Judicial (Opcional)"
+                      :maxSize="10485760"
+                    />
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 space-y-2 p-2 border rounded-md">
+              <label class="block text-sm font-medium text-gray-700">Antecedentes Policiales *</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_policiales" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.antecedentes_policiales" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
+                <div class="ml-auto">
+                    <DocumentUploader
+                      v-model="documentos"
+                      tipo="antecedentes_policiales"
+                      label="Antecedente Policial (Opcional)"
+                      :maxSize="10485760"
+                    />
+                </div>
+              </div>
+            </div>
+            
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700">Obligaciones alimentarias *</label>
+              <div class="mt-1 space-x-4 flex">
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.obligaciones_alimentarias" value="si" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">Sí</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" v-model="formData.obligaciones_alimentarias" value="no" class="form-radio h-4 w-4 text-purple-600" />
+                  <span class="ml-2 text-gray-700">No</span>
+                </label>
               </div>
             </div>
           </div>
 
-          <!-- Step 5: Categorías de Hermano -->
-          <div v-if="currentStep === 5" class="p-6">
-            <div class="mb-6">
-              <h2 class="text-lg font-medium text-gray-900">Categorías de Hermano</h2>
-              <p class="text-sm text-gray-600 mt-1">Selecciona las categorías y asignaciones del hermano según su nivel de ingreso</p>
-            </div>
-            
-            <HermanoCategoriasMultiples 
-              v-model="categoriasData"
-            />
-            
-            <!-- Información sobre el sistema de categorías múltiples 
-            <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <div class="flex">
-                <div class="flex-shrink-0">
-                  <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                  </svg>
-                </div>
-                <div class="ml-3">
-                  <h3 class="text-sm font-medium text-blue-800">Sistema de Categorías Múltiples</h3>
-                  <div class="mt-2 text-sm text-blue-700">
-                    <p>Este sistema permite registrar hermanos con múltiples categorías simultáneas según su nivel de ingreso:</p>
-                    <ul class="list-disc list-inside mt-2 space-y-1">
-                      <li><strong>Categoría Base:</strong> Obligatoria (Aspirante, Hermano Mayor, Hermano Menor, etc.)</li>
-                      <li><strong>Cuadrillas Cargadores:</strong> Opcional para hermanos con responsabilidades de carga</li>
-                      <li><strong>Cuadrillas Banda:</strong> Opcional para hermanos músicos con instrumento específico</li>
-                      <li><strong>Otras Categorías:</strong> Roles administrativos y especializaciones adicionales</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-             -->
-          </div>
 
-          <!-- Navigation Buttons -->
-          <div class="px-6 py-4 bg-gray-50 border-t flex flex-col sm:flex-row justify-between space-y-3 sm:space-y-0">
-            <button
-              v-if="currentStep > 1"
-              type="button"
-              @click="previousStep"
-              class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+          <div class="flex justify-between pt-6 border-t mt-6">
+            <button 
+              type="button" 
+              @click="prevStep" 
+              :disabled="currentStep === 1 || isSubmitting"
+              class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
-              <svg class="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-              </svg>
+              <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
               Anterior
             </button>
-            <div v-else class="hidden sm:block"></div>
-            
-            <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
-              <button
-                type="button"
-                @click="$router.push('/hermanos')"
-                class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                Cancelar
-              </button>
-              
-              <button
-                v-if="currentStep < steps.length"
-                type="button"
-                @click="nextStep"
-                :disabled="!canProceedToNextStep"
-                class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Siguiente
-                <svg class="ml-2 -mr-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-              
-              <button
-                v-else
-                type="submit"
-                :disabled="loading || !canProceedToNextStep"
-                class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <svg v-if="loading" class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span v-if="loading" class="flex items-center justify-center">
-                  Creando...
-                </span>
-                <span v-else class="flex items-center justify-center">
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                  Crear Hermano
-                </span>
-              </button>
-            </div>
+
+            <button 
+              v-if="currentStep < steps.length"
+              type="button" 
+              @click="nextStep" 
+              :disabled="isSubmitting"
+              class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50"
+            >
+              Siguiente
+              <svg class="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+            </button>
+
+            <button 
+              v-else
+              type="submit" 
+              :disabled="isSubmitting"
+              class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+            >
+              <svg v-if="isSubmitting" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="80" stroke-dashoffset="60" /></svg>
+              {{ isSubmitting ? 'Guardando...' : 'Finalizar Registro' }}
+            </button>
           </div>
-        </div>
-      </form>
-      
-      <!-- Error Message -->
-      <div v-if="error" class="mt-4 bg-red-50 border border-red-200 rounded-md p-4">
-        <div class="flex">
-          <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <div class="ml-3">
-            <h3 class="text-sm font-medium text-red-800">Error al crear hermano</h3>
-            <p class="text-sm text-red-700 mt-1">{{ error }}</p>
-          </div>
-        </div>
+        </form>
       </div>
-      
-      <!-- Modal de recorte de imagen -->
-      <ImageCropper
-        :show-modal="showImageCropper"
-        :image-file="tempImageFile"
-        @crop-complete="handleCropComplete"
-        @close="closeCropModal"
-      />
     </div>
   </div>
+
+  <!-- Fotocheck modal (kept inside the single <template> via v-if on a div) -->
+  <div v-if="showFotocheck" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-96">
+      <h3 class="text-lg font-semibold mb-2">Fotocheck generado</h3>
+      <div class="text-sm text-gray-700 mb-3">Imprima o descargue este fotocheck</div>
+      <div class="flex items-start gap-4">
+        <div class="w-36 h-48 bg-gray-100 flex items-center justify-center">
+          <img v-if="fotocheckImageURL" :src="fotocheckImageURL" class="object-cover w-full h-full" />
+        </div>
+        <div class="flex-1 text-sm text-gray-800">
+          <div class="font-semibold text-lg">{{ fotocheckData.nombres }}</div>
+          <div class="text-xs text-gray-600 mt-1">Código: <span class="font-mono">{{ fotocheckData.codigo }}</span></div>
+          <div class="text-xs text-gray-600">DNI: {{ fotocheckData.dni }}</div>
+          <div class="text-xs text-gray-600">Categoría: {{ fotocheckData.categoria_base }}</div>
+          <div class="text-xs text-gray-600">Subcategorías: <span class="block mt-1">{{ formatSubcategorias(fotocheckData.subcategorias) }}</span></div>
+          <div class="text-xs text-gray-600">Estado: {{ fotocheckData.estado || 'N/A' }}</div>
+          <div class="text-xs text-gray-600">Dirección: {{ fotocheckData.direccion || 'N/A' }}</div>
+          <div class="text-xs text-gray-600">Teléfono: {{ fotocheckData.telefono || 'N/A' }}</div>
+          <div class="text-xs text-gray-600">Contacto de emergencia: {{ fotocheckData.contacto_emergencia || 'N/A' }}</div>
+        </div>
+        <div class="w-20 flex flex-col items-center">
+          <img v-if="fotocheckQR" :src="fotocheckQR" class="w-20 h-20" />
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end space-x-2">
+        <button @click="printFotocheck" class="px-3 py-1 bg-blue-600 text-white rounded">Imprimir</button>
+        <button @click="showFotocheck = false" class="px-3 py-1 border rounded">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
 </template>
 
 <script setup lang="ts">
-import type { CrearColegiadoRequest } from '~/shared/types/colegiado'
-import PhotoCropper from '~/components/PhotoCropper.vue'
-import DocumentUploader from '~/components/DocumentUploader.vue'
-import ImageCropper from '~/components/ImageCropper.vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import qrcode from 'qrcode'
+import { useRouter } from 'vue-router'
 
-// Middleware de autenticación
-definePageMeta({
-  middleware: 'auth'
+// 1. Corrección de rutas relativas
+import DocumentUploader from '../../components/DocumentUploader.vue'
+import PhotoCropper from '../../components/PhotoCropper.vue'
+import HermanoCategoriasMultiples from '../../components/HermanoCategoriasMultiples.vue'
+
+// --- Interfaces de Tipos (Definición de la estructura de datos) ---
+
+// Document uploads container
+interface Documentos {
+  bautizo?: File | null
+  primera_comunion?: File | null
+  confirmacion?: File | null
+  matrimonio_civil?: File | null
+  antecedentes_penales?: File | null
+  antecedentes_judiciales?: File | null
+  antecedentes_policiales?: File | null
+  [key: string]: File | null | undefined
+}
+// Helper to format subcategorias safely
+const formatSubcategorias = (subs: any[] | undefined) => {
+  if (!subs || !Array.isArray(subs) || subs.length === 0) return 'N/A'
+  return subs.map((s: any) => s.nombre_completo || s.nombre || String(s)).join(', ')
+}
+
+// Use a generic record for v-model bindings in templates
+const documentos = ref<Record<string, File | null>>({
+  bautizo: null,
+  primera_comunion: null,
+  confirmacion: null,
+  matrimonio_civil: null,
+  antecedentes_penales: null,
+  antecedentes_judiciales: null,
+  antecedentes_policiales: null
 })
 
-// Composables
-const { createColegiado, loading, error } = useColegiados()
-const { 
-  formatPhoneInput, 
-  validatePhone, 
-  getPhonePlaceholder, 
-  getPhoneErrorMessage,
-  cleanPhoneForSubmit 
-} = usePhoneFormatter()
-const router = useRouter()
+interface ValidationStatus {
+  isValid: boolean
+  message: string
+}
 
-// Estado del formulario - Nueva estructura con 5 pasos
+interface Correlativo {
+  id: string
+  valor: string
+  tipo: 'prefijo' | 'sufijo'
+}
+
+interface HermanoData {
+  // Paso 1: Datos Básicos y Categorización
+  codigo_prefijo: string
+  codigo_sufijo: string
+  nombres: string
+  apellidos: string
+  dni: string
+  email: string
+  categoria_base: string // Aspirante, Hermano Activo, Niños y Jóvenes
+  categorias_adicionales: any[] // Usado por HermanoCategoriasMultiples
+  fecha_registro?: string // Auto-generada
+
+  // Paso 2: Información Personal
+  fecha_nacimiento: string
+  lugar_nacimiento: string
+  estado_civil: string
+  numero_hijos: number | null
+  direccion: string
+  distrito: string
+  provincia: string
+  departamento: string
+  telefono_fijo: string
+  telefono_movil: string
+  profesion: string
+  ocupacion: string
+
+  // Paso 3: Información Religiosa
+  participa_parroquia: 'si' | 'no'
+  nombre_parroquia: string
+  miembro_comunidad: 'si' | 'no'
+  nombre_comunidad: string
+  pertenece_otra_hermandad: 'si' | 'no'
+  nombre_rol_otra_hermandad: string
+  sacramentos_recibidos: string[]
+  fecha_confirmacion: string
+
+  // Paso 4: Disponibilidad y Participación
+  regularidad_participacion: string
+  actividades_interes: string[]
+  restricciones_participacion: string[]
+  especificar_restricciones: string
+  fecha_ingreso_cuadrilla?: string
+  // cargo_actual removed per requirements
+
+  // Paso 5: Información Adicional y Médica
+  tipo_sangre: string
+  donacion_organos: 'si' | 'no'
+  alergias_medicamentos: 'si' | 'no'
+  especificar_alergias: string
+  enfermedades_cronicas: string
+  contacto_emergencia_nombre: string
+  telefono_emergencia: string
+  parentesco_emergencia: string
+  antecedentes_penales: 'si' | 'no'
+  antecedentes_judiciales: 'si' | 'no'
+  antecedentes_policiales: 'si' | 'no'
+  obligaciones_alimentarias: 'si' | 'no'
+  estado: string
+}
+
+// --- Utilidades ---
+import { onUnmounted } from 'vue'
+
+// --- Limpieza de timeouts y abort controllers ---
+const timeouts: ReturnType<typeof setTimeout>[] = []
+const abortControllers: AbortController[] = []
+
+const debounce = <T extends (...args: any[]) => any>(func: T, wait: number) => {
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  return function(this: ThisParameterType<T>, ...args: Parameters<T>) {
+    const context = this;
+    const later = function() {
+      timeout = null;
+      func.apply(context, args);
+    };
+    if (timeout) {
+      clearTimeout(timeout);
+    }
+    timeout = setTimeout(later, wait);
+    if (timeout) timeouts.push(timeout);
+  };
+};
+
+onUnmounted(() => {
+  // Limpiar todos los timeouts pendientes
+  timeouts.forEach(t => clearTimeout(t));
+  // Cancelar todas las peticiones fetch pendientes
+  abortControllers.forEach(ctrl => ctrl.abort());
+})
+
+const router = useRouter()
+const isSubmitting = ref(false)
+const successMessage = ref<string | null>(null)
+const errors = ref<Record<string, string>>({})
+
+const printFotocheck = () => {
+  const w = window.open('', '_blank')
+  if (!w) return
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Fotocheck</title><style>body{font-family:Arial,Helvetica,sans-serif;padding:20px} .card{width:350px;border:1px solid #ccc;padding:12px;border-radius:6px;display:flex;gap:12px} .photo{width:120px;height:160px;object-fit:cover;border:1px solid #999} .info{flex:1} .qr{width:80px;height:80px}</style></head><body><div class="card"><div><h3 style="margin:0">${fotocheckData.value.nombres || ''}</h3><div style="font-size:12px">Código: <strong>${fotocheckData.value.codigo || ''}</strong></div><div style="font-size:12px">DNI: ${fotocheckData.value.dni || ''}</div><div style="font-size:12px">Estado: ${fotocheckData.value.estado || ''}</div><div style="font-size:12px">Categoría: ${fotocheckData.value.categoria_base || ''}</div><div style="font-size:12px">Subcategorías: ${(fotocheckData.value.subcategorias && fotocheckData.value.subcategorias.length) ? fotocheckData.value.subcategorias.map((s:any)=>s.nombre_completo||s.nombre||s).join(', ') : 'N/A'}</div><div style="font-size:12px">Dirección: ${fotocheckData.value.direccion || ''}</div><div style="font-size:12px">Tel: ${fotocheckData.value.telefono || ''}</div><div style="font-size:12px">Contacto: ${fotocheckData.value.contacto_emergencia || ''}</div></div>${fotocheckImageURL.value?`<div><img src="${fotocheckImageURL.value}" class="photo"/></div>`:''}${fotocheckQR.value?`<div style="padding-left:8px"><img src="${fotocheckQR.value}" class="qr"/></div>`:''}</div></body></html>`
+  w.document.write(html)
+  w.document.close()
+  w.focus()
+  setTimeout(() => { w.print(); w.close() }, 500)
+}
+
+// --- Estado del Formulario ---
 const currentStep = ref(1)
 const steps = [
-  { id: 1, title: 'Datos Básicos y Acceso', description: 'Información básica y credenciales' },
-  { id: 2, title: 'Información Personal', description: 'Datos personales adicionales' },
-  { id: 3, title: 'Información de Residencia', description: 'Dirección y ubicación' },
-  { id: 4, title: 'Documentos y Foto de Perfil', description: 'Documentos requeridos y foto' },
-  { id: 5, title: 'Categorías de Hermano', description: 'Categorías y asignaciones' }
+  'Datos Básicos y Categorización',
+  'Información Personal Completa',
+  'Información Religiosa',
+  'Disponibilidad y Participación',
+  'Información Adicional y Médica',
 ]
 
-const formData = ref<CrearColegiadoRequest>({
-  email: '',
+const initialFormData: HermanoData = {
+  codigo_prefijo: 'HSM',
+  codigo_sufijo: 'A',
   nombres: '',
   apellidos: '',
   dni: '',
-  codigo: '',
-  sexo: undefined,
+  email: '',
+  categoria_base: '',
+  categorias_adicionales: [],
+  fecha_registro: new Date().toISOString().split('T')[0],
+
   fecha_nacimiento: '',
-  telefono: '',
-  celular: '',
-  categoria_hermano: 'aspirante',
-  cuadrilla_hermano: '',
-  instrumento_hermano: '',
-  rol_hermano: '',
-  residencia: {
-    direccion: '',
-    referencia: '',
-    region: '',
-    provincia: '',
-    distrito: ''
-  }
-})
+  lugar_nacimiento: '',
+  estado_civil: '',
+  numero_hijos: null,
+  direccion: '',
+  distrito: '',
+  provincia: '',
+  departamento: '',
+  telefono_fijo: '',
+  telefono_movil: '',
+  profesion: '',
+  ocupacion: '',
 
-// Nuevos campos para documentos y foto de perfil
-const documentos = ref({
-  bautizo: null as File | null,
-  primera_comunion: null as File | null,
-  confirmacion: null as File | null
-})
+  participa_parroquia: 'no',
+  nombre_parroquia: '',
+  miembro_comunidad: 'no',
+  nombre_comunidad: '',
+  pertenece_otra_hermandad: 'no',
+  nombre_rol_otra_hermandad: '',
+  sacramentos_recibidos: [],
+  fecha_confirmacion: '',
 
+  regularidad_participacion: '',
+  actividades_interes: [],
+  restricciones_participacion: [],
+  especificar_restricciones: '',
+  // fecha de ingreso a cuadrilla (si aplica)
+  fecha_ingreso_cuadrilla: new Date().toISOString().split('T')[0],
+
+  tipo_sangre: '',
+  donacion_organos: 'no',
+  alergias_medicamentos: 'no',
+  especificar_alergias: '',
+  enfermedades_cronicas: '',
+  contacto_emergencia_nombre: '',
+  telefono_emergencia: '',
+  parentesco_emergencia: '',
+  antecedentes_penales: 'no',
+  antecedentes_judiciales: 'no',
+  antecedentes_policiales: 'no',
+  obligaciones_alimentarias: 'no',
+  estado: 'activo',
+}
+
+const formData = ref<HermanoData>({ ...initialFormData })
 const fotoPerfil = ref<File | null>(null)
 
-// Funciones para manejar archivos
-const handleDocumentChange = (event: Event, documentType: string) => {
-  const target = event.target as HTMLInputElement
-  const file = target.files?.[0]
-  
-  if (file) {
-    // Validar tamaño del archivo (máx. 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      errors.value[documentType] = 'El archivo no puede ser mayor a 5MB'
-      return
-    }
-    
-    // Validar tipo de archivo
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
-    if (!allowedTypes.includes(file.type)) {
-      errors.value[documentType] = 'Solo se permiten archivos PDF, JPG o PNG'
-      return
-    }
-    
-    // Limpiar error previo
-    delete errors.value[documentType]
-    
-    // Asignar archivo
-    documentos.value[documentType as keyof typeof documentos.value] = file
+// Fotocheck helpers
+const showFotocheck = ref(false)
+const fotocheckData = ref<any>({})
+const fotocheckImageURL = ref<string | null>(null)
+const fotocheckQR = ref<string | null>(null)
+
+// Estados (cargados desde public/estados.json)
+const estados = ref<string[]>([])
+const showNewEstado = ref(false)
+const newEstadoValue = ref('')
+const creatingEstado = ref(false)
+
+const loadEstados = async () => {
+  try {
+    const res = await $fetch('/api/estados') as any
+    if (res && res.success && Array.isArray(res.data)) estados.value = res.data
+  } catch (err: any) {
+    console.error('Error cargando estados:', err)
+    estados.value = ['activo','suspendido','inactivo']
   }
 }
 
-const removeDocument = (documentType: string) => {
-  documentos.value[documentType as keyof typeof documentos.value] = null
-  delete errors.value[documentType]
-}
-
-// Estado para el modal de recorte de imagen
-const showImageCropper = ref(false)
-const tempImageFile = ref<File | null>(null)
-
-const handlePhotoChange = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const file = target.files?.[0]
-  
-  if (file) {
-    // Validar tamaño del archivo (máx. 10MB para procesamiento)
-    if (file.size > 10 * 1024 * 1024) {
-      errors.value.fotoPerfil = 'La foto no puede ser mayor a 10MB'
-      return
+const createEstado = async () => {
+  const v = newEstadoValue.value && newEstadoValue.value.trim()
+  if (!v) return
+  creatingEstado.value = true
+  try {
+    const res = await $fetch('/api/estados', { method: 'POST', body: { valor: v } }) as any
+    if (res && res.success) {
+      estados.value.push(res.data)
+      formData.value.estado = res.data
+      newEstadoValue.value = ''
+      showNewEstado.value = false
+    } else {
+      console.error('No se pudo crear estado', res)
     }
-    
-    // Validar tipo de archivo (solo imágenes)
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png']
-    if (!allowedTypes.includes(file.type)) {
-      errors.value.fotoPerfil = 'Solo se permiten archivos JPG o PNG'
-      return
-    }
-    
-    // Limpiar error previo
-    delete errors.value.fotoPerfil
-    
-    // Guardar archivo temporal y abrir modal de recorte
-    tempImageFile.value = file
-    showImageCropper.value = true
-  }
-  
-  // Limpiar el input para permitir seleccionar el mismo archivo nuevamente
-  target.value = ''
-}
-
-const handleCropComplete = (croppedFile: File) => {
-  // Generar nombre único para el archivo
-  const timestamp = Date.now()
-  const randomString = Math.random().toString(36).substring(2, 8)
-  const fileExtension = croppedFile.name.split('.').pop() || 'jpg'
-  const uniqueFileName = `profile_${timestamp}_${randomString}.${fileExtension}`
-  
-  // Crear nuevo archivo con nombre único
-  const uniqueFile = new File([croppedFile], uniqueFileName, {
-    type: croppedFile.type,
-    lastModified: croppedFile.lastModified
-  })
-  
-  fotoPerfil.value = uniqueFile
-  showImageCropper.value = false
-  tempImageFile.value = null
-}
-
-const closeCropModal = () => {
-  showImageCropper.value = false
-  tempImageFile.value = null
-}
-
-const removePhoto = () => {
-  fotoPerfil.value = null
-  delete errors.value.fotoPerfil
-}
-
-// Estado para el selector de categorías múltiples
-const categoriasData = ref<any[]>([])
-
-// Estado de errores
-const errors = ref<Record<string, string>>({})
-
-// Estado de errores específicos para teléfonos
-const phoneErrors = ref<Record<string, string>>({})
-
-// Función para manejar entrada de teléfonos
-const handlePhoneInput = (type: 'telefono' | 'celular', event: Event) => {
-  const target = event.target as HTMLInputElement
-  const value = target.value
-  
-  // Formatear el valor mientras se escribe
-  const formatted = formatPhoneInput(value, type)
-  formData.value[type] = formatted
-  
-  // Validar el teléfono
-  const cleaned = cleanPhoneForSubmit(formatted)
-  if (cleaned && !validatePhone(cleaned, type)) {
-    phoneErrors.value[type] = getPhoneErrorMessage(type)
-  } else {
-    delete phoneErrors.value[type]
+  } catch (err: any) {
+    console.error('Error creando estado:', err)
+  } finally {
+    creatingEstado.value = false
   }
 }
+/* Eliminado: declaración duplicada de documentos */
 
-// Estado de validaciones en tiempo real
-const validationStatus = ref<Record<string, { checking: boolean, available: boolean | null }>>({
-  email: { checking: false, available: null },
-  dni: { checking: false, available: null },
-  codigo: { checking: false, available: null }
+// --- Datos Dinámicos ---
+const correlativos = ref<Correlativo[]>([])
+// UI helpers for creating new prefijo/sufijo inline
+const showNewPrefijo = ref(false)
+const newPrefijoValue = ref('')
+const creatingPrefijo = ref(false)
+const showNewSufijo = ref(false)
+const newSufijoValue = ref('')
+const creatingSufijo = ref(false)
+
+const createCorrelativo = async (tipo: 'prefijo' | 'sufijo') => {
+  try {
+    if (tipo === 'prefijo') {
+      if (!newPrefijoValue.value || !newPrefijoValue.value.trim()) return
+      creatingPrefijo.value = true
+    } else {
+      if (!newSufijoValue.value || !newSufijoValue.value.trim()) return
+      creatingSufijo.value = true
+    }
+
+    const valor = (tipo === 'prefijo' ? newPrefijoValue.value : newSufijoValue.value).trim()
+
+    const res = await $fetch('/api/config/correlativos', {
+      method: 'POST',
+      body: { valor, tipo }
+    }) as any
+
+    if (res && res.success) {
+      // push new correlativo into local list so selects refresh immediately
+      correlativos.value.push(res.data)
+      if (tipo === 'prefijo') {
+        formData.value.codigo_prefijo = valor
+        showNewPrefijo.value = false
+        newPrefijoValue.value = ''
+      } else {
+        formData.value.codigo_sufijo = valor
+        showNewSufijo.value = false
+        newSufijoValue.value = ''
+      }
+    } else {
+      errors.value.general = res?.message || 'No se pudo crear el correlativo.'
+    }
+  } catch (err: any) {
+    console.error('Error creando correlativo:', err)
+    errors.value.general = err?.data?.message || err?.message || 'Error al crear correlativo.'
+  } finally {
+    creatingPrefijo.value = false
+    creatingSufijo.value = false
+  }
+}
+const categoriasBase = ref<{ id: string, nombre: string }[]>([])
+
+// Helpers para detectar la categoría base seleccionada (soporte nombre desde BD o claves legacy)
+const esHermanoActivo = computed(() => {
+  const val = formData.value.categoria_base
+  if (!val) return false
+  // If val is an id from DB, lookup name
+  const found = categoriasBase.value.find(c => c.id === val)
+  if (found) return (found.nombre || '').toLowerCase().includes('hermano') && (found.nombre || '').toLowerCase().includes('activo')
+  // Fallback: legacy key
+  return String(val).toLowerCase().includes('hermano') && String(val).toLowerCase().includes('activo')
 })
 
-// Función para validar datos únicos en tiempo real
-const validateUniqueField = async (field: 'email' | 'dni' | 'codigo', value: string) => {
-  if (!value || value.trim() === '') {
-    validationStatus.value[field] = { checking: false, available: null }
+const esAspirante = computed(() => {
+  const val = formData.value.categoria_base
+  if (!val) return false
+  const found = categoriasBase.value.find(c => c.id === val)
+  if (found) return (found.nombre || '').toLowerCase().includes('aspirante')
+  return String(val).toLowerCase().includes('aspirante')
+})
+
+const esNinosJovenes = computed(() => {
+  const val = formData.value.categoria_base
+  if (!val) return false
+  const found = categoriasBase.value.find(c => c.id === val)
+  if (found) return (found.nombre || '').toLowerCase().includes('niños') || (found.nombre || '').toLowerCase().includes('ninos') || (found.nombre || '').toLowerCase().includes('jóvenes') || (found.nombre || '').toLowerCase().includes('jovenes')
+  return /ninos|niñ|joven/i.test(String(val))
+})
+
+// --- Bloque de prueba: 5 selects ---
+const testSelected = ref({
+  categoria_base: '',
+  categoria_principal: '',
+  cuadrilla: '',
+  rol: '',
+  tipo_instrumento: '',
+  instrumento: '',
+  estado: ''
+})
+
+const categoriasPrincipales = ref<{ id: string; nombre: string }[]>([])
+const cuadrillas = ref<number[]>([])
+const tiposInstrumentoTest = ref<string[]>([])
+const instrumentosTest = ref<any[]>([])
+// Roles list for the test flow (cuadrillas)
+const testRoles = ref<string[]>(['delegado','sub_delegado','capataz','secretario','cargador'])
+// State for adding new instrument from UI
+const showAddInstrumentModal = ref(false)
+const newInstrumentTipo = ref('')
+const newInstrumentName = ref('')
+const newInstrumentDescr = ref('')
+const newInstrumentCategoria = ref('')
+const newInstrumentError = ref('')
+const creatingInstrument = ref(false)
+
+const openAddInstrumentModal = () => {
+  // prefill tipo from selected tipo_instrumento if available
+  newInstrumentTipo.value = testSelected.value.tipo_instrumento || ''
+  // prefill categoria selection from the chosen categoria_principal if available
+  newInstrumentCategoria.value = testSelected.value.categoria_principal || ''
+  newInstrumentName.value = ''
+  newInstrumentDescr.value = ''
+  newInstrumentError.value = ''
+  showAddInstrumentModal.value = true
+}
+
+const createInstrumentForTipo = async () => {
+  if (!newInstrumentName.value || !newInstrumentTipo.value) return
+  creatingInstrument.value = true
+  try {
+    const payload: any = {
+      nombre: newInstrumentName.value.trim(),
+      tipo_instrumento: newInstrumentTipo.value,
+      descripcion: newInstrumentDescr.value || ''
+    }
+    // Prefer explicit categoria selected in modal, fallback to the testSelected.categoria_principal
+    if (newInstrumentCategoria.value) payload.categoria_id = newInstrumentCategoria.value
+    else if (testSelected.value.categoria_principal) payload.categoria_id = testSelected.value.categoria_principal
+    const res = await $fetch('/api/hermanos/categorias/instrumentos', { method: 'POST', body: payload }) as any
+    if (res && res.success) {
+      newInstrumentError.value = ''
+      // Refresh instrumentos list for the tipo and select the new one
+      await loadInstrumentosTest(newInstrumentTipo.value)
+      // select new instrument if present in instrumentosTest
+      const found = instrumentosTest.value.find(i => String(i.id) === String(res.data.insertId || res.data.id || ''))
+      if (found) testSelected.value.instrumento = String(found.id)
+      else if (instrumentosTest.value.length > 0) testSelected.value.instrumento = String(instrumentosTest.value[0].id)
+      showAddInstrumentModal.value = false
+    } else {
+      console.error('No se pudo crear instrumento:', res)
+      newInstrumentError.value = res.message || 'Error al crear instrumento.'
+    }
+    } catch (err) {
+    console.error('Error creando instrumento:', err)
+    const e: any = err
+    newInstrumentError.value = e?.message || String(e)
+  } finally {
+    creatingInstrument.value = false
+  }
+}
+// Loading flags for the test selects
+const isLoadingCategoriasPrincipales = ref(false)
+const isLoadingCuadrillas = ref(false)
+const isLoadingTiposInstrumentoTest = ref(false)
+const isLoadingInstrumentosTest = ref(false)
+
+const loadCategoriasPrincipales = async (baseId?: string) => {
+  isLoadingCategoriasPrincipales.value = true
+  try {
+    const res = await $fetch('/api/hermanos/categorias') as any
+    if (res && res.success && Array.isArray(res.data)) {
+      let list = res.data
+      if (baseId) {
+        // prefer children whose categoria_padre_id === baseId
+        const byParent = list.filter((c: any) => String(c.categoria_padre_id || '') === String(baseId))
+        if (byParent.length > 0) {
+          categoriasPrincipales.value = byParent.map((c: any) => ({ id: String(c.id), nombre: c.nombre }))
+          return
+        }
+      }
+      // fallback: pick categories with nivel_jerarquia >=2 or name hints
+      categoriasPrincipales.value = list.filter((c: any) => {
+        const nombre = (c.nombre || '').toLowerCase()
+        const nivel = Number((c as any).nivel_jerarquia || 0)
+        return nivel >= 2 || nombre.includes('cuadrilla') || nombre.includes('banda') || nombre.includes('cargador')
+      }).map((c: any) => ({ id: String(c.id), nombre: c.nombre }))
+    }
+  } catch (err) {
+    console.error('Error cargando categorias principales', err)
+  } finally {
+    isLoadingCategoriasPrincipales.value = false
+  }
+}
+
+const loadCuadrillas = async (categoriaId?: string) => {
+  isLoadingCuadrillas.value = true
+  try {
+    if (categoriaId) {
+      const res = await $fetch(`/api/hermanos/categorias/cuadrillas?categoria_id=${encodeURIComponent(categoriaId)}`) as any
+      if (res && res.success && Array.isArray(res.data)) {
+        // map from DB rows to numbers if numero_cuadrilla present
+        const nums = res.data.map((r: any) => Number(r.numero_cuadrilla)).filter((n: number) => !Number.isNaN(n))
+        if (nums.length > 0) {
+          cuadrillas.value = nums
+          return
+        }
+      }
+    }
+    // fallback 1..37
+    cuadrillas.value = Array.from({ length: 37 }, (_, i) => i + 1)
+  } catch (err) {
+    console.error('Error cargando cuadrillas desde BD', err)
+    cuadrillas.value = Array.from({ length: 37 }, (_, i) => i + 1)
+  } finally {
+    isLoadingCuadrillas.value = false
+  }
+}
+
+const loadTiposInstrumentoTest = async () => {
+  isLoadingTiposInstrumentoTest.value = true
+  try {
+    const res = await $fetch('/api/hermanos/categorias/tipos') as any
+    if (res && res.success && Array.isArray(res.data)) tiposInstrumentoTest.value = res.data
+  } catch (err) {
+    console.error('Error cargando tipos de instrumento', err)
+    tiposInstrumentoTest.value = ['Metales','Maderas','Percusión']
+  } finally {
+    isLoadingTiposInstrumentoTest.value = false
+  }
+}
+
+const loadInstrumentosTest = async (tipo?: string) => {
+  isLoadingInstrumentosTest.value = true
+  try {
+    const params = tipo ? `?tipo=${encodeURIComponent(tipo)}` : ''
+    const res = await $fetch(`/api/hermanos/categorias/instrumentos${params}`) as any
+    if (res && res.success && Array.isArray(res.data)) instrumentosTest.value = res.data
+  } catch (err) {
+    console.error('Error cargando instrumentos:', err)
+    instrumentosTest.value = []
+  } finally {
+    isLoadingInstrumentosTest.value = false
+  }
+}
+
+watch(() => testSelected.value.tipo_instrumento, (val) => {
+  if (val) loadInstrumentosTest(val)
+  else instrumentosTest.value = []
+})
+
+// Computed flags to control visibility of test selects
+
+const testBaseName = computed(() => {
+  const id = testSelected.value.categoria_base
+  if (!id) return ''
+  const found = categoriasBase.value.find(c => c.id === id)
+  return (found?.nombre || '').toLowerCase()
+})
+
+const testShowCategoriaPrincipal = computed(() => {
+  // Only show principales when the selected base is 'hermanos activos'
+  const name = testBaseName.value
+  return name.includes('herman') && name.includes('activo')
+})
+
+const testPrincipalName = computed(() => {
+  const id = testSelected.value.categoria_principal
+  if (!id) return ''
+  const found = categoriasPrincipales.value.find(c => c.id === id)
+  return (found?.nombre || '').toLowerCase()
+})
+
+const testShowCuadrillas = computed(() => {
+  const name = testPrincipalName.value
+  return name.includes('cargador') || name.includes('cargadores')
+})
+
+const testShowBanda = computed(() => {
+  const name = testPrincipalName.value
+  return name.includes('banda')
+})
+
+const testShowTipos = computed(() => testShowBanda.value)
+
+// Only show instrumentos when a categoria_principal is selected and a tipo de instrumento is chosen
+const testShowInstrumentos = computed(() => !!testSelected.value.categoria_principal && !!testSelected.value.tipo_instrumento)
+
+// Tooltip / nota contextual para la sección de selección de categoría/instrumentos
+const categoriaTooltip = computed(() => {
+  if (!testSelected.value.categoria_principal) {
+    return 'Seleccione primero una categoría principal para habilitar los tipos e instrumentos relacionados.'
+  }
+  if (!testSelected.value.tipo_instrumento) {
+    return 'Seleccione un tipo de instrumento para cargar los instrumentos disponibles.'
+  }
+  return 'Seleccione un instrumento o presione Agregar para crear uno nuevo asociado al tipo seleccionado.'
+})
+
+// Lista temporal de categorías agregadas en la UI (solo título de la categoría principal)
+const addedCategories = ref<string[]>([])
+
+const addSelectedCategory = () => {
+  // Solo aplicar si es Hermano Activo y hay una categoria_principal seleccionada
+  if (!esHermanoActivo.value) return
+  const baseId = testSelected.value.categoria_base
+  if (!baseId) return
+  const foundBase = categoriasBase.value.find(c => c.id === baseId)
+  const title = (foundBase?.nombre || `Categoria ${baseId}`)
+  addedCategories.value.push(title)
+  // Reiniciar selects para permitir nueva selección, pero mantener categoria_base
+  testSelected.value.categoria_principal = ''
+  testSelected.value.cuadrilla = ''
+  testSelected.value.rol = ''
+  testSelected.value.tipo_instrumento = ''
+  testSelected.value.instrumento = ''
+}
+
+const removeAddedCategory = (index: number) => {
+  addedCategories.value.splice(index, 1)
+}
+
+onMounted(async () => {
+  // mantener las otras cargas previas
+  await Promise.all([fetchInitialData(), loadEstados(), loadTiposInstrumentoTest()])
+  // load base categories and set initial lists
+  await loadCategoriasPrincipales()
+  loadCuadrillas()
+})
+
+// Watchers para la lógica encadenada de selects de prueba
+watch(() => testSelected.value.categoria_base, (val) => {
+  // cuando el usuario selecciona categoria base, cargar categorias principales filtradas
+  if (val) {
+    // Only fetch principales if base is 'hermanos activos' (to avoid unnecessary queries)
+    const found = categoriasBase.value.find(c => c.id === val)
+    const name = (found?.nombre || '').toLowerCase()
+    if (name.includes('herman') && name.includes('activo')) {
+      loadCategoriasPrincipales(val)
+    } else {
+      categoriasPrincipales.value = []
+    }
+    // reset downstream selections
+    testSelected.value.categoria_principal = ''
+    testSelected.value.cuadrilla = ''
+    testSelected.value.tipo_instrumento = ''
+    testSelected.value.instrumento = ''
+  } else {
+    categoriasPrincipales.value = []
+  }
+})
+
+watch(() => testSelected.value.categoria_principal, (val) => {
+  // activar cuadrillas o tipos según la categoría principal seleccionada
+  if (!val) {
+    testSelected.value.cuadrilla = ''
+    testSelected.value.tipo_instrumento = ''
+    testSelected.value.rol = ''
+    instrumentosTest.value = []
     return
   }
-
-  // Validaciones básicas antes de verificar unicidad
-  if (field === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    return // No validar unicidad si el formato es inválido
-  }
-  
-  if (field === 'dni' && !/^\d{8}$/.test(value)) {
-    return // No validar unicidad si el DNI no tiene 8 dígitos
-  }
-
-  validationStatus.value[field].checking = true
-  
-  try {
-    const response = await $fetch<{
-      success: boolean
-      available: boolean
-      message: string
-      field: string
-    }>('/api/colegiados/validate', {
-      method: 'POST',
-      body: { field, value }
-    })
-
-    if (response.success) {
-      validationStatus.value[field] = { 
-        checking: false, 
-        available: response.available 
-      }
-      
-      if (!response.available) {
-        errors.value[field] = response.message
-      } else {
-        delete errors.value[field]
-      }
-    }
-  } catch (error) {
-    console.error(`Error validating ${field}:`, error)
-    validationStatus.value[field] = { checking: false, available: null }
-  }
-}
-
-// Watchers para validación en tiempo real con debounce
-let emailTimeout: ReturnType<typeof setTimeout>
-let dniTimeout: ReturnType<typeof setTimeout>
-let codigoTimeout: ReturnType<typeof setTimeout>
-
-watch(() => formData.value.email, (newValue) => {
-  clearTimeout(emailTimeout)
-  emailTimeout = setTimeout(() => {
-    validateUniqueField('email', newValue)
-  }, 800) // Debounce de 800ms
-})
-
-watch(() => formData.value.dni, (newValue) => {
-  clearTimeout(dniTimeout)
-  dniTimeout = setTimeout(() => {
-    validateUniqueField('dni', newValue)
-  }, 800)
-})
-
-watch(() => formData.value.codigo, (newValue) => {
-  if (newValue && newValue.trim() !== '') {
-    clearTimeout(codigoTimeout)
-    codigoTimeout = setTimeout(() => {
-      validateUniqueField('codigo', newValue)
-    }, 800)
+  const found = categoriasPrincipales.value.find(c => c.id === val)
+  const nombre = (found?.nombre || '').toLowerCase()
+  if (nombre.includes('cargador') || nombre.includes('cargadores')) {
+    // cargar cuadrillas desde BD pasando categoria principal id
+    loadCuadrillas(val)
   } else {
-    validationStatus.value.codigo = { checking: false, available: null }
-    delete errors.value.codigo
+    // do not load cuadrillas when not relevant
+    cuadrillas.value = []
+    testSelected.value.rol = ''
+  }
+  if (nombre.includes('banda')) {
+    // prepare tipos (already loaded) and clear instrumento
+    testSelected.value.tipo_instrumento = ''
+    testSelected.value.instrumento = ''
+  } else {
+    // clear tipos/instrumentos when not banda
+    testSelected.value.tipo_instrumento = ''
+    instrumentosTest.value = []
   }
 })
 
-// Validaciones por paso - Actualizada para 5 pasos
+
+// --- Lógica de Validación de Unicidad (DNI/Email) ---
+// Estado inicial: DNI es obligatorio (vacío -> error), email no muestra "Disponible" cuando está vacío
+const dniStatus = ref<ValidationStatus>({ isValid: false, message: 'DNI campo obligatorio' })
+const emailStatus = ref<ValidationStatus>({ isValid: true, message: '' })
+
+const checkUniqueness = async (field: 'dni' | 'email', value: string, minLength: number) => {
+  const statusRef = field === 'dni' ? dniStatus : emailStatus
+  // Se asume que el caller ya valida longitud/formato mínimo
+  statusRef.value = { isValid: true, message: 'Validando...' }
+  const controller = new AbortController()
+  abortControllers.push(controller)
+  try {
+    const response = await fetch(`/api/hermanos/check-duplicity?field=${field}&value=${value}`, { signal: controller.signal })
+    const data = await response.json()
+    if (data.is_duplicate) {
+      statusRef.value = { isValid: false, message: `${field.toUpperCase()} ya está registrado.` }
+      errors.value[field] = statusRef.value.message
+    } else {
+      statusRef.value = { isValid: true, message: `${field.toUpperCase()} Disponible.` }
+      delete errors.value[field]
+    }
+  } catch (err: any) {
+    if (err?.name === 'AbortError') return // Ignorar si fue abortado
+    console.error('Error al validar unicidad:', err)
+    statusRef.value = { isValid: false, message: `Error al validar ${field}.` }
+    errors.value[field] = statusRef.value.message
+  }
+}
+
+// Debounce para evitar sobrecarga en la API
+const debouncedCheckDNI = debounce((value: string) => {
+  if (!value || value.trim() === '') {
+    dniStatus.value = { isValid: false, message: 'DNI campo obligatorio' }
+    errors.value.dni = dniStatus.value.message
+    return
+  }
+  if (value.length === 8) {
+    // limpiar error previo y validar unicidad
+    delete errors.value.dni
+    checkUniqueness('dni', value, 8)
+  } else {
+    dniStatus.value = { isValid: false, message: 'DNI debe tener 8 dígitos.' }
+    errors.value.dni = dniStatus.value.message
+  }
+}, 500)
+
+const debouncedCheckEmail = debounce((value: string) => {
+  // Si está vacío, no marcar como disponible ni mostrar mensaje
+  if (!value || value.trim() === '') {
+    emailStatus.value = { isValid: true, message: '' }
+    delete errors.value.email
+    return
+  }
+  // Simple check de formato antes de llamar al API
+  if (/\S+@\S+\.\S+/.test(value)) {
+    delete errors.value.email
+    checkUniqueness('email', value, 5)
+  } else {
+    emailStatus.value = { isValid: false, message: 'Email con formato inválido.' }
+    errors.value.email = emailStatus.value.message
+  }
+}, 500)
+
+// Watchers para la validación
+watch(() => formData.value.dni, (newVal) => {
+  // Dejar que el debounce maneje mensajes y validación
+  debouncedCheckDNI(newVal)
+})
+
+watch(() => formData.value.email, (newVal) => {
+  if (!newVal || newVal.trim() === '') {
+    emailStatus.value = { isValid: true, message: '' }
+    delete errors.value.email
+    return
+  }
+  emailStatus.value = { isValid: true, message: 'Validando...' }
+  debouncedCheckEmail(newVal)
+})
+
+// --- Lógica de Código de Hermano ---
+const codigoHermano = computed(() => {
+  const { codigo_prefijo, dni, codigo_sufijo } = formData.value
+  if (codigo_prefijo && dni.length === 8 && codigo_sufijo) {
+    return `${codigo_prefijo}-${dni}-${codigo_sufijo}`
+  }
+  return 'HSM-XXXXXXXX-A (Pendiente)'
+})
+
+const prefijos = computed(() => correlativos.value.filter(c => c.tipo === 'prefijo'))
+const sufijos = computed(() => correlativos.value.filter(c => c.tipo === 'sufijo'))
+
+// --- Fetch de Datos Iniciales ---
+const fetchInitialData = async () => {
+  try {
+    // Intentar cargar correlativos primero (prefijos/sufijos)
+    try {
+      const resCorrelativos = await $fetch('/api/config/correlativos') as any
+      if (resCorrelativos && resCorrelativos.success) {
+        correlativos.value = resCorrelativos.data
+      } else {
+        // fallback local si API devolvió success: false
+        correlativos.value = [
+          { id: '1', valor: 'HSM', tipo: 'prefijo' },
+          { id: '2', valor: 'A', tipo: 'sufijo' },
+          { id: '3', valor: 'B', tipo: 'sufijo' }
+        ]
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar /api/config/correlativos, usando fallback local:', err)
+      correlativos.value = [
+        { id: '1', valor: 'HSM', tipo: 'prefijo' },
+        { id: '2', valor: 'A', tipo: 'sufijo' },
+        { id: '3', valor: 'B', tipo: 'sufijo' }
+      ]
+    }
+
+    // Asegurar valores por defecto si existen en la lista
+    if (correlativos.value.find(c => c.valor === 'HSM' && c.tipo === 'prefijo')) {
+      formData.value.codigo_prefijo = 'HSM'
+    }
+    if (correlativos.value.find(c => c.valor === 'A' && c.tipo === 'sufijo')) {
+      formData.value.codigo_sufijo = 'A'
+    }
+
+    // Luego cargar categorías (si falla, dejar lista vacía para evitar romper la UI)
+    try {
+      const resCategorias = await $fetch('/api/hermanos/categorias') as any
+      if (resCategorias && resCategorias.success) {
+        categoriasBase.value = resCategorias.data.filter((c: any) => c.es_categoria_base).map((c: any) => ({ id: String(c.id), nombre: c.nombre }))
+      } else {
+        categoriasBase.value = []
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar /api/hermanos/categorias, se dejará la lista de categorías vacía:', err)
+      categoriasBase.value = []
+    }
+
+  } catch (e) {
+    console.error('Error inesperado al cargar datos iniciales:', e)
+    errors.value.general = 'Error al cargar opciones de configuración. Revise la consola del servidor.'
+  }
+}
+
+// --- Lógica de Navegación y Validación de Pasos ---
+// Solo DNI será obligatorio según requerimiento del usuario
+const requiredFields: Record<number, (keyof HermanoData)[]> = {
+  1: ['dni'],
+}
+
 const validateStep = (step: number): boolean => {
+  let stepIsValid = true
+  const fields = requiredFields[step] || []
   errors.value = {}
-  
-  switch (step) {
-    case 1:
-      // Paso 1: Datos Básicos y Acceso (email, nombres, apellidos, dni, codigo)
-      if (!formData.value.email) errors.value.email = 'El email es requerido'
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email)) {
-        errors.value.email = 'El formato del email no es válido'
-      }
-      
-      if (!formData.value.nombres) errors.value.nombres = 'Los nombres son requeridos'
-      if (!formData.value.apellidos) errors.value.apellidos = 'Los apellidos son requeridos'
-      
-      if (!formData.value.dni) errors.value.dni = 'El DNI es requerido'
-      else if (!/^\d{8}$/.test(formData.value.dni)) {
-        errors.value.dni = 'El DNI debe tener 8 dígitos'
-      }
-      
-      if (!formData.value.codigo) errors.value.codigo = 'El código de hermano es requerido'
-      
-      return !!(formData.value.email && formData.value.nombres && formData.value.apellidos && formData.value.dni && formData.value.codigo && Object.keys(errors.value).length === 0)
-      
-    case 2:
-      // Paso 2: Información Personal (sexo, fecha_nacimiento, telefono, celular) - opcional
-      return true
-      
-    case 3:
-      // Paso 3: Información de Residencia - opcional
-      return true
-      
-    case 4:
-      // Paso 4: Documentos y Foto de Perfil - validar que al menos los documentos requeridos estén presentes
-      let hasRequiredDocs = true
-      
-      if (!documentos.value.bautizo) {
-        errors.value.bautizo = 'El certificado de bautizo es requerido'
-        hasRequiredDocs = false
-      }
-      
-      if (!documentos.value.primera_comunion) {
-        errors.value.primera_comunion = 'El certificado de primera comunión es requerido'
-        hasRequiredDocs = false
-      }
-      
-      if (!documentos.value.confirmacion) {
-        errors.value.confirmacion = 'El certificado de confirmación es requerido'
-        hasRequiredDocs = false
-      }
-      
-      return hasRequiredDocs
-      
-    case 5:
-      // Paso 5: Validar categorías de hermano - sistema múltiple
-      if (!categoriasData.value || categoriasData.value.length === 0) {
-        errors.value.categoria_base = 'Debe asignar al menos una categoría al hermano'
-        return false
-      }
-      
-      // Validar que si hay cuadrillas banda, tengan instrumento asignado
-      const cuadrillasBanda = categoriasData.value.filter(cat => cat.categoria_principal === 'cuadrilla_banda')
-      for (const cuadrilla of cuadrillasBanda) {
-        if (!cuadrilla.instrumento_id) {
-          errors.value.cuadrillas_banda = 'Las cuadrillas de banda requieren un instrumento asignado'
-          return false
-        }
-      }
-      
-      // Validar que si hay cuadrillas cargadores, tengan número y rol asignado
-      const cuadrillasCargadores = categoriasData.value.filter(cat => cat.categoria_principal === 'cuadrilla_cargadores')
-      for (const cuadrilla of cuadrillasCargadores) {
-        if (!cuadrilla.numero_cuadrilla || !cuadrilla.rol_cuadrilla) {
-          errors.value.cuadrillas_cargadores = 'Las cuadrillas de cargadores requieren número de cuadrilla y rol'
-          return false
-        }
-      }
-      
-      return true
-      
-    default:
-      return false
+
+  // 1. Validar campos requeridos
+  for (const field of fields) {
+    const value = formData.value[field]
+    if (Array.isArray(value) && value.length === 0) {
+      errors.value[field] = 'Este campo es requerido.'
+      stepIsValid = false
+    } else if (!value && typeof value !== 'number') {
+      errors.value[field] = 'Este campo es requerido.'
+      stepIsValid = false
+    }
   }
+
+  // 2. Validar campos condicionales del Paso 1
+  if (step === 1) {
+    // Validar solo DNI como obligatorio
+    if (!dniStatus.value.isValid) {
+      errors.value.dni = dniStatus.value.message
+      stepIsValid = false
+    }
+    if (formData.value.dni.length !== 8) {
+      errors.value.dni = 'DNI debe tener 8 dígitos.'
+      stepIsValid = false
+    }
+  }
+
+  // 3. Validar campos condicionales del Paso 3
+  if (step === 3) {
+    if (formData.value.participa_parroquia === 'si' && !formData.value.nombre_parroquia) {
+      errors.value.nombre_parroquia = 'Debe especificar el nombre de la parroquia.'
+      stepIsValid = false
+    }
+    if (formData.value.miembro_comunidad === 'si' && !formData.value.nombre_comunidad) {
+      errors.value.nombre_comunidad = 'Debe especificar el nombre de la comunidad.'
+      stepIsValid = false
+    }
+    if (formData.value.pertenece_otra_hermandad === 'si' && !formData.value.nombre_rol_otra_hermandad) {
+      errors.value.nombre_rol_otra_hermandad = 'Debe especificar el nombre y rol en la otra hermandad.'
+      stepIsValid = false
+    }
+    // Nota: ya no se requiere fecha de confirmación, solo el uploader si se selecciona
+  }
+
+  // 4. Validar campos condicionales del Paso 5
+  if (step === 5) {
+    if (formData.value.alergias_medicamentos === 'si' && !formData.value.especificar_alergias) {
+      errors.value.especificar_alergias = 'Debe especificar sus alergias.'
+      stepIsValid = false
+    }
+  }
+
+  // Limpiar errores no relacionados con el paso actual
+  Object.keys(errors.value).forEach(key => {
+    if (!fields.includes(key as keyof HermanoData) && key !== 'dni' && key !== 'email') {
+      delete errors.value[key]
+    }
+  })
+
+  return stepIsValid
 }
 
-const canProceedToNextStep = computed(() => {
-  return validateStep(currentStep.value)
-})
-
-// Generar username automáticamente
-const generatedUsername = computed(() => {
-  if (!formData.value.nombres || !formData.value.apellidos) return ''
-  
-  const firstLetter = formData.value.nombres.charAt(0).toLowerCase() || ''
-  const apellidosParts = formData.value.apellidos.split(' ')
-  const firstLastName = apellidosParts.length > 0 ? apellidosParts[0]?.toLowerCase() || '' : ''
-  
-  return firstLetter + firstLastName
-})
-
-// Navegación entre pasos
 const nextStep = () => {
-  if (currentStep.value < steps.length && canProceedToNextStep.value) {
-    currentStep.value++
+  if (validateStep(currentStep.value)) {
+    if (currentStep.value < steps.length) {
+      currentStep.value++
+    }
+  } else {
+    errors.value.general = 'Por favor, complete todos los campos requeridos y corrija los errores.'
   }
 }
 
-const previousStep = () => {
+const prevStep = () => {
   if (currentStep.value > 1) {
     currentStep.value--
   }
 }
 
-// Envío del formulario - Actualizado para manejar archivos
+// --- Submit Final ---
 const submitForm = async () => {
-  if (!canProceedToNextStep.value) return
-  
-  // Crear FormData para manejar archivos
-  const formDataToSend = new FormData()
-  
-  // Limpiar campos vacíos opcionales
-  const cleanedData = { ...formData.value }
-  
-  // Limpiar y formatear números de teléfono antes del envío
-  if (cleanedData.telefono) {
-    cleanedData.telefono = cleanPhoneForSubmit(cleanedData.telefono)
+  // 1. Validar el último paso
+  if (!validateStep(steps.length)) {
+    errors.value.general = 'Por favor, complete todos los campos requeridos del último paso.'
+    return
   }
-  if (cleanedData.celular) {
-    cleanedData.celular = cleanPhoneForSubmit(cleanedData.celular)
+
+  // 2. Validar todos los pasos
+  for (let i = 1; i <= steps.length; i++) {
+    if (!validateStep(i)) {
+      currentStep.value = i // Navegar al primer paso con error
+      errors.value.general = 'Por favor, complete todos los pasos requeridos y corrija los errores.'
+      return
+    }
   }
-  
-  // Limpiar residencia si está vacía
-  if (!cleanedData.residencia?.direccion && !cleanedData.residencia?.region) {
-    delete cleanedData.residencia
-  }
-  
-  // Actualizar datos de categorías desde el selector múltiple
-  if (categoriasData.value && categoriasData.value.length > 0) {
-    // Buscar categoría base (obligatoria)
-    const categoriaBase = categoriasData.value.find(cat => cat.tipo === 'base')
+
+  isSubmitting.value = true
+  errors.value = {}
+  successMessage.value = null
+
+  try {
+    const formDataToSend = new FormData()
+
+    // 3. Limpieza y preparación de datos JSON
+    const cleanedData: Partial<HermanoData> = { ...formData.value }
+
+    // Eliminar campos condicionales que no aplican
+    if (cleanedData.participa_parroquia === 'no') delete cleanedData.nombre_parroquia
+    if (cleanedData.miembro_comunidad === 'no') delete cleanedData.nombre_comunidad
+    if (cleanedData.pertenece_otra_hermandad === 'no') delete cleanedData.nombre_rol_otra_hermandad
+  // Ya no eliminar fecha_confirmacion por defecto; se mantendrá si fue llenada
+  if (cleanedData.alergias_medicamentos === 'no') delete cleanedData.especificar_alergias
+  if (!cleanedData.restricciones_participacion || cleanedData.restricciones_participacion.length === 0) delete cleanedData.especificar_restricciones
+
+    // 4. Agregar datos al FormData
+    formDataToSend.append('hermano_data', JSON.stringify(cleanedData))
     
-    if (categoriaBase) {
-      cleanedData.categoria_hermano = categoriaBase.categoria_id
-      
-      // Si la categoría base tiene cuadrilla e instrumento, asignarlos
-      if (categoriaBase.cuadrilla_id) {
-        cleanedData.cuadrilla_hermano = categoriaBase.cuadrilla_id
-      }
-      if (categoriaBase.instrumento_id) {
-        cleanedData.instrumento_hermano = categoriaBase.instrumento_id
-      }
-      if (categoriaBase.rol_id) {
-        cleanedData.rol_hermano = categoriaBase.rol_id
-      }
-    } else {
-      // Fallback: si no hay categoría base, usar "aspirante" por defecto
-      cleanedData.categoria_hermano = 'aspirante'
+    // 5. Agregar archivos
+    if (fotoPerfil.value) {
+      formDataToSend.append('foto_perfil', fotoPerfil.value, 'perfil.jpg')
     }
     
-    // Agregar las categorías múltiples como datos adicionales
-    (cleanedData as any).categorias_multiples = categoriasData.value
-  } else {
-    // Fallback: si no hay categorías, usar "aspirante" por defecto
-    cleanedData.categoria_hermano = 'aspirante'
-    cleanedData.cuadrilla_hermano = ''
-    cleanedData.instrumento_hermano = ''
-    cleanedData.rol_hermano = ''
-  }
-  
-  // Limpiar campos de categorías vacíos
-  if (!cleanedData.cuadrilla_hermano) {
-    delete cleanedData.cuadrilla_hermano
-  }
-  if (!cleanedData.instrumento_hermano) {
-    delete cleanedData.instrumento_hermano
-  }
-  if (!cleanedData.rol_hermano) {
-    delete cleanedData.rol_hermano
-  }
-  
-  // Agregar datos básicos al FormData
-  Object.keys(cleanedData).forEach(key => {
-    const value = cleanedData[key as keyof typeof cleanedData]
-    if (value !== undefined && value !== null) {
-      if (typeof value === 'object') {
-        formDataToSend.append(key, JSON.stringify(value))
+    // Agregar documentos: solo adjuntar los documentos de sacramentos seleccionados
+    const sacramentos = cleanedData.sacramentos_recibidos || []
+      const sacramentoKeys: string[] = ['bautizo', 'primera_comunion', 'confirmacion', 'matrimonio_civil']
+    sacramentoKeys.forEach((k: string) => {
+      if (sacramentos.includes(k)) {
+        const f = documentos.value[k]
+        if (f) formDataToSend.append(`documento_${k}`, f as File, (f as File).name)
+      }
+    })
+
+    // Adjuntar antecedentes si existen (opcionales) independientemente del radio
+    const antecedentesKeys: string[] = ['antecedentes_penales', 'antecedentes_judiciales', 'antecedentes_policiales']
+    antecedentesKeys.forEach((k: string) => {
+      const f = documentos.value[k]
+      if (f) formDataToSend.append(`documento_${k}`, f as File, (f as File).name)
+    })
+
+    // 6. Enviar a la API (asume el endpoint /api/hermanos/index.post.ts)
+    const response = await $fetch('/api/hermanos', {
+      method: 'POST',
+      body: formDataToSend,
+    }) as any
+
+    if (response.success) {
+      successMessage.value = `Hermano ${response.hermano_id} creado exitosamente.`
+      // Mostrar fotocheck modal con datos clave
+      // Populate fotocheck with requested fields
+      const codigo = codigoHermano.value
+      fotocheckData.value = {
+        codigo,
+        id: response.hermano_id,
+        dni: formData.value.dni,
+        nombres: `${formData.value.nombres} ${formData.value.apellidos}`,
+        categoria_base: formData.value.categoria_base,
+        subcategorias: formData.value.categorias_adicionales || [],
+        estado: formData.value.estado,
+        direccion: formData.value.direccion,
+        telefono: formData.value.telefono_movil || formData.value.telefono_fijo,
+        contacto_emergencia: formData.value.contacto_emergencia_nombre || '',
+      }
+
+      // Image
+      if (fotoPerfil.value) {
+        fotocheckImageURL.value = URL.createObjectURL(fotoPerfil.value)
       } else {
-        formDataToSend.append(key, String(value))
+        fotocheckImageURL.value = null
       }
+
+      // QR: encode the codigo (will be used by asistencia module)
+      try {
+        fotocheckQR.value = await qrcode.toDataURL(codigo)
+      } catch (err) {
+        console.error('Error generando QR:', err)
+        fotocheckQR.value = null
+      }
+
+      showFotocheck.value = true
+      // Opcional: limpiar formulario o redirigir
+      const timeout = setTimeout(() => {
+        router.push('/hermanos')
+      }, 2000)
+      timeouts.push(timeout)
+    } else {
+      errors.value.general = response.message || 'Error desconocido al guardar.'
     }
-  })
-  
-  // Agregar foto de perfil si existe
-  if (fotoPerfil.value) {
-    formDataToSend.append('foto_perfil', fotoPerfil.value)
-  }
-  
-  // Agregar documentos si existen
-  if (documentos.value.bautizo) {
-    formDataToSend.append('documento_bautizo', documentos.value.bautizo)
-  }
-  if (documentos.value.primera_comunion) {
-    formDataToSend.append('documento_primera_comunion', documentos.value.primera_comunion)
-  }
-  if (documentos.value.confirmacion) {
-    formDataToSend.append('documento_confirmacion', documentos.value.confirmacion)
-  }
-  
-  const success = await createColegiado(formDataToSend)
-  
-  if (success) {
-    await router.push('/hermanos')
+  } catch (err: any) {
+    console.error('Error al enviar formulario:', err)
+    const errorMessage = err.data?.message || err.message || 'Error de conexión con el servidor.'
+    errors.value.general = errorMessage
+  } finally {
+    isSubmitting.value = false
   }
 }
+
+onMounted(() => {
+  fetchInitialData()
+  loadEstados()
+})
 </script>
+
+<style scoped>
+/* Estilos personalizados para crear.vue */
+
+.form-section {
+  background: #faf5ff;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.form-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #6d28d9;
+  margin-bottom: 1rem;
+}
+
+input[disabled] {
+  background: #f3f4f6;
+  color: #9ca3af;
+}
+</style>

@@ -1,273 +1,302 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
-    <!-- Componente de Búsqueda -->
-    <BuscadorColegiado
-      v-model="searchQuery"
-      :selected-colegiado="selectedColegiado"
-      @colegiado-selected="onColegiadoSelected"
-      @search-cleared="onSearchCleared"
-    />
+  <div class="p-6 bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <h1 class="text-xl font-bold">Resúmen General</h1>
+      </div>
+    </header>
+    <!-- Quick stats -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-lg border shadow-sm">
+        <div class="text-sm text-gray-600">TOTAL HERMANOS</div>
+        <div class="text-2xl font-bold">{{ stats.total ?? '—' }}</div>
+      </div>
+      <div class="bg-white p-4 rounded-lg border shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-sm text-gray-600">ACTIVOS</div>
+          <div class="text-2xl font-bold">{{ stats.activos ?? '—' }}</div>
+        </div>
+        <div class="text-xl">🟢</div>
+      </div>
+    <div class="bg-white p-4 rounded-lg border shadow-sm flex items-center gap-3">
+        <div class="text-3xl">📅</div>
+        <div>
+          <div class="text-sm text-gray-600">Cumpleaños esta semana</div>
+          <div class="text-lg font-semibold">{{ stats.cumple_semana ?? '—' }}</div>
+        </div>
+      </div>
+    </section>
+
+   <!-- Versión responsive optimizada -->
+<section class="mb-6">
+  <div class="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center">
     
-    <!-- Panel de resultados y ingresos -->
-    <div v-if="selectedColegiado" class="px-4 sm:px-6 lg:px-8 mt-4">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Lado izquierdo: Resultado del Colegiado -->
-         <!-- Lado derecho: Ingresos relacionados -->
-        <div class="lg:col-span-2">
-          <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div class="px-4 py-4 border-b border-gray-200 flex items-center justify-between">
-              <div>
-                <h2 class="text-lg font-semibold text-gray-900">Ingresos relacionados</h2>
-                <p class="text-sm text-gray-500">Ventas vinculadas al colegiado seleccionado</p>
-              </div>
-              <div class="flex items-center gap-3" v-if="ventasLoading">
-                <span class="text-sm text-gray-500">Cargando...</span>
-              </div>
-            </div>
-
-            <!-- Lista de ventas como acordeón -->
-            <div class="divide-y divide-gray-200" v-if="ventasCombinadas && ventasCombinadas.length">
-              <div v-for="venta in ventasCombinadas" :key="venta.idventa" class="">
-                <button
-                  type="button"
-                  class="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50"
-                  @click="toggleDetalle(venta.idventa)"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                      :class="obtenerColorEstado(venta.estadopago)">
-                      {{ venta.estadopago }}
-                    </span>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                      {{ obtenerRelacionVenta(venta) }}
-                    </span>
-                    <div>
-                      <p class="text-sm font-medium text-gray-900">
-                        {{ venta.txtSERIE }}-{{ venta.txtNUMERO }} · {{ formatearFecha(venta.txtFECHA_DOCUMENTO) }}
-                      </p>
-                      <p class="text-sm text-gray-500">
-                        {{ venta.cliente?.nombre_razon_social }} · Total: {{ formatearMoneda(venta.txtTOTAL) }}
-                      </p>
-                    </div>
-                  </div>
-                  <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-
-                <!-- Detalle -->
-                <div v-show="isDetalleOpen(venta.idventa)" class="px-4 py-4 bg-gray-50">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <h4 class="text-sm font-semibold text-gray-900 mb-2">Items</h4>
-                      <ul class="space-y-2">
-                        <li v-for="detalle in venta.detalles" :key="detalle.id_detalle_venta" class="flex items-center justify-between">
-                          <div>
-                            <p class="text-sm text-gray-900">{{ detalle.nombreproducto }}</p>
-                            <p class="text-xs text-gray-500">Cant: {{ detalle.txtCANTIDAD_ARTICULO }} · Precio: {{ formatearMoneda(detalle.precio) }}</p>
-                          </div>
-                          <div class="text-sm font-medium text-gray-900">{{ formatearMoneda(detalle.importe) }}</div>
-                        </li>
-                      </ul>
-                    </div>
-                    <div>
-                      <h4 class="text-sm font-semibold text-gray-900 mb-2">Pagos</h4>
-                      <ul class="space-y-2">
-                        <li v-for="pago in venta.pagos" :key="pago.idcaja" class="flex items-center justify-between">
-                          <div>
-                            <p class="text-sm text-gray-900">{{ formatearFecha(pago.fecha_pago) }}</p>
-                            <p class="text-xs text-gray-500">{{ pago.tipo_pago }} · Ref: {{ pago.referencia || '-' }}</p>
-                          </div>
-                          <div class="text-sm font-medium text-gray-900">{{ formatearMoneda(pago.montosoles) }}</div>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Estado vacío -->
-            <div v-else class="px-4 py-8 text-center">
-              <p class="text-sm text-gray-500">No se encontraron ingresos para este colegiado.</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="lg:col-span-1">
-          <Transition
-            enter-active-class="transition-all duration-300 ease-out"
-            enter-from-class="opacity-0 translate-y-4"
-            enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition-all duration-200 ease-in"
-            leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 translate-y-4"
-          >
-            <ResultadoColegiado
-              :colegiado="selectedColegiado"
-              :search-query="searchQuery"
-              @action-clicked="onActionClicked"
-            />
-          </Transition>
-        </div>
-
-        
+    <!-- Contenedor principal de búsqueda -->
+    <div class="flex-1 w-full">
+      <div class="bg-white border rounded-lg px-4 py-3 flex items-center gap-3 w-full shadow-sm hover:shadow-md transition-shadow">
+        <span class="text-gray-500 flex-shrink-0">🔍</span>
+        <input
+          v-model="query"
+          @input="onInput"
+          placeholder="Buscar por código, DNI, nombre, apellido o cuadrilla..."
+          class="flex-1 bg-transparent outline-none w-full text-base placeholder-gray-400"
+        />
+        <button 
+          @click="toggleAdvanced" 
+          class="text-gray-500 hover:text-purple-600 transition-colors flex-shrink-0 hover:bg-purple-50 p-1 rounded"
+          title="Búsqueda avanzada"
+        >
+          🞁
+        </button>
       </div>
     </div>
+
+    <!-- Filtros - Se adaptan según tamaño -->
+    <div class="flex flex-wrap gap-2 justify-start lg:justify-end items-center">
+      <button
+        v-for="f in filtersList"
+        :key="f.key"
+        @click="selectFilter(f.key)"
+        :class="['px-4 py-2 rounded-full border cursor-pointer transition-all text-sm font-medium whitespace-nowrap flex-shrink-0 hover:scale-105', selectedFilter === f.key ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-white text-gray-700 border-gray-300 hover:border-purple-300 hover:bg-purple-50']"
+      >
+        {{ f.label }}
+      </button>
+    </div>
+    
+  </div>
+</section>
+
+
+    <!-- Results -->
+    <section>
+      <div class="mb-2 text-sm text-gray-700">👥 RESULTADOS ({{ filtered.length }} hermanos encontrados)</div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <article
+          v-for="h in pagedResults"
+          :key="h.id"
+          class="bg-white p-4 rounded-lg border shadow-sm cursor-pointer hover:shadow-lg transition-transform transform hover:-translate-y-1"
+          @click="openModal(h)"
+        >
+          <div class="flex gap-4">
+            <div class="w-24 h-32 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
+              <template v-if="h.foto">
+                <img :src="h.foto" class="w-full h-full object-cover" />
+              </template>
+              <template v-else>
+                <span class="text-gray-400 text-sm">No foto</span>
+              </template>
+            </div>
+
+            <div class="flex-1">
+              <div class="flex items-start justify-between">
+                <div class="text-sm text-gray-600">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs">{{ h.codigo }}</span>
+                   
+                  </div>
+                </div>
+                <div :class="['text-xs font-semibold px-2 py-1 rounded border', statusClass(h.estado)]">
+                  {{ h.estado }}
+                </div>
+              </div>
+
+              <div class="mt-2 font-bold text-lg">{{ h.nombre }}</div>
+              <div class="text-sm text-gray-600 mt-1">DNI: {{ h.dni }} • {{ h.telefono }}</div>
+              <div class="text-sm text-gray-600 mt-1">CONTACTO: {{ h.contactoEmergencia || '—' }}</div>
+
+              <div class="mt-3 flex items-center gap-2 text-sm">
+                <div v-for="(s, idx) in h.sacramentos" :key="idx" class="px-2 py-1 rounded text-white text-xs" :class="s === true ? 'bg-green-500' : s === false ? 'bg-red-500' : 'bg-gray-300'">
+                  {{ s === true ? '✅' : s === false ? '❌' : '—' }}
+                </div>
+                <div class="ml-auto text-xs text-gray-500">Última: {{ h.ultimaActividad }}</div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Pagination -->
+      <div class="mt-6 flex items-center justify-between">
+        <div class="text-sm text-gray-600">
+          Mostrando {{ startIndex + 1 }} - {{ Math.min(endIndex, filtered.length) }} de {{ filtered.length }}
+        </div>
+        <div class="flex items-center gap-2">
+          <button @click="prevPage" :disabled="page === 1" class="px-3 py-1 border rounded disabled:opacity-50">Anterior</button>
+          <button @click="nextPage" :disabled="page === totalPages" class="px-3 py-1 border rounded disabled:opacity-50">Siguiente</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal: Replaced by HermanoModal component -->
+    <HermanoModal v-model:open="showModal" :hermanoData="activeItem" @close="closeModal" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ColegiadoBusqueda } from '~/shared/types/colegiado'
-import { useVentas } from '~/composables/useVentas'
+definePageMeta({ middleware: 'auth' })
 
-// Middleware de autenticación
-definePageMeta({
-  middleware: 'auth'
-})
+type Estado = string
 
-// Estado local con persistencia
-const searchQuery = ref('')
-const selectedColegiado = ref<ColegiadoBusqueda | null>(null)
-
-// Clave para sessionStorage
-const SEARCH_STATE_KEY = 'colegiados_search_state'
-
-// Métodos para manejar eventos de los componentes
-const onColegiadoSelected = (colegiado: ColegiadoBusqueda) => {
-  selectedColegiado.value = colegiado
-  saveSearchState()
-  // Cargar ingresos relacionados al colegiado
-  cargarIngresos()
+interface Hermano {
+  id: number
+  codigo: string
+  nombre: string
+  apellidos?: string
+  dni: string
+  telefono?: string
+  contactoEmergencia?: { nombre?: string; telefono?: string; parentesco?: string; direccion?: string } | string
+  estado?: Estado
+  sacramentos: (boolean | null)[]
+  ultimaActividad?: string
+  fechaNacimiento?: string
+  foto?: string | null
+  cuadrilla?: string
 }
 
-const onSearchCleared = () => {
-  searchQuery.value = ''
-  selectedColegiado.value = null
-  if (process.client) {
-    sessionStorage.removeItem(SEARCH_STATE_KEY)
-  }
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useHermanosApi } from '~/composables/useHermanosApi'
+import HermanoModal from '~/components/HermanoModal.vue'
+
+const query = ref('')
+const page = ref(1)
+const perPage = ref(6)
+const selectedFilter = ref<string>('todos')
+const showModal = ref(false)
+const activeItem = ref<Partial<Hermano>>({})
+const route = useRoute()
+
+// Mock demo data for previewing the modal via URL
+const demoHermano = {
+  id: 9999,
+  codigo: 'HSM-12121212-A',
+  nombre: 'Juan Pérez García',
+  dni: '12121212',
+  telefono: '+51 999 888 777',
+  email: 'juan.perez@email.com',
+  direccion: 'Av. Ejemplo 123, Arequipa',
+  estado: 'ACTIVO',
+  cuadrilla: 'CDR-15',
+  fechaNacimiento: '1980-03-15',
+  contactoEmergencia: { nombre: 'María Pérez', telefono: '+51 999 888 666', parentesco: 'Esposa', direccion: 'Misma del hermano' },
+  informacionReligiosa: { bautizo: true, comunion: true, confirmacion: true, parroquia: 'San Agustín', grupos: 'Coro Parroquial', fechaIngreso: '2015-03-15' },
+  historial: [
+    { fecha: '2024-10-15', estado: 'ACTIVO', descripcion: 'Participó en Procesión Virgen del Rosario' },
+    { fecha: '2024-09-28', estado: 'ACTIVO', description: 'Asistió a Asamblea General Mensual', descripcion: 'Asistió a Asamblea General Mensual' },
+    { fecha: '2024-09-15', estado: 'PENDIENTE', descripcion: 'Pagó cuota parcial - Pendiente saldo' }
+  ],
+  observaciones: 'Hermano puntual en actividades. Buen desempeño en cuadrilla. Último pago pendiente de completar.'
 }
 
-const onActionClicked = (action: string) => {
-  // Manejar acciones específicas según el tipo
-  console.log('Acción solicitada:', action)
-  // Aquí se pueden implementar las acciones específicas
-}
+const hermanosData = ref<any[]>([])
+const totalResults = ref(0)
+const loading = ref(false)
+const api: any = useHermanosApi()
 
-// Funciones de persistencia
-const saveSearchState = () => {
-  if (process.client) {
-    const state = {
-      searchQuery: searchQuery.value,
-      selectedColegiado: selectedColegiado.value,
-      timestamp: Date.now()
-    }
-    sessionStorage.setItem(SEARCH_STATE_KEY, JSON.stringify(state))
-  }
-}
+const stats = ref<any>({})
 
-const restoreSearchState = () => {
-  if (process.client) {
-    try {
-      const savedState = sessionStorage.getItem(SEARCH_STATE_KEY)
-      if (savedState) {
-        const state = JSON.parse(savedState)
-        // Solo restaurar si el estado es reciente (menos de 1 hora)
-        if (Date.now() - state.timestamp < 3600000) {
-          searchQuery.value = state.searchQuery || ''
-          selectedColegiado.value = state.selectedColegiado || null
-        } else {
-          // Limpiar estado expirado
-          sessionStorage.removeItem(SEARCH_STATE_KEY)
-        }
-      }
-    } catch (error) {
-      console.warn('Error al restaurar estado de búsqueda:', error)
-      sessionStorage.removeItem(SEARCH_STATE_KEY)
-    }
-  }
-}
-
-// Restaurar estado al montar el componente
-onMounted(() => {
-  // Primero verificar si hay parámetro de búsqueda en la URL
-  const route = useRoute()
-  const urlSearchParam = route.query.search as string
-  
-  if (urlSearchParam) {
-    // Si hay parámetro en la URL, usarlo
-    searchQuery.value = decodeURIComponent(urlSearchParam)
-    selectedColegiado.value = null
+const fetchStats = async () => {
+  const res = await api.getStats()
+  if (res && res.success) {
+    stats.value = res.data || {}
   } else {
-    // Si no hay parámetro en la URL, restaurar desde sessionStorage
-    restoreSearchState()
+    stats.value = {}
   }
-  // Si hay colegiado restaurado, cargar ingresos
-  if (selectedColegiado.value) {
-    cargarIngresos()
+}
+
+const fetchPage = async () => {
+  loading.value = true
+  const res = await api.search({ q: query.value, estado: selectedFilter.value, page: page.value, limit: perPage.value })
+  if (res && res.success) {
+    hermanosData.value = res.data || []
+    totalResults.value = res.total || 0
+  }
+  loading.value = false
+}
+
+// inicial
+onMounted(() => {
+  fetchStats(); fetchPage()
+
+  // If URL contains ?preview=hermano or ?hid=demo open the modal with demo data
+  const q = String(route.query.preview || route.query.hid || '')
+  if (q === 'hermano' || q === 'demo' || q === 'demo-1') {
+    activeItem.value = demoHermano
+    showModal.value = true
   }
 })
 
-// Ventas vinculadas al colegiado seleccionado
-// Contexto 1: Ventas donde el colegiado es el cliente
-const ventasClienteCtx = useVentas()
-const {
-  ventas: ventasCliente,
-  loading: loadingCliente,
-  obtenerVentas: obtenerVentasCliente,
-  formatearFecha,
-  formatearMoneda,
-  obtenerColorEstado
-} = ventasClienteCtx
-
-// Contexto 2: Ventas donde el colegiado es beneficiado (solo RUC)
-const ventasBeneficiadasCtx = useVentas()
-const {
-  ventas: ventasBeneficiadas,
-  loading: loadingBeneficiadas,
-  obtenerVentas: obtenerVentasBeneficiadas
-} = ventasBeneficiadasCtx
-
-// Combinar ventas (cliente + beneficiadas[RUC])
-const ventasCombinadas = computed(() => {
-  const benefFiltradas = (ventasBeneficiadas.value || []).filter((v: any) => v?.cliente?.tipo_documento === 'RUC')
-  const todas = [ ...(ventasCliente.value || []), ...benefFiltradas ]
-  return todas.sort((a: any, b: any) => {
-    const ad = new Date(a.txtFECHA_DOCUMENTO).getTime()
-    const bd = new Date(b.txtFECHA_DOCUMENTO).getTime()
-    return bd - ad
-  })
+// re-fetch on query/filter/page changes (debounced input handled already)
+watch([query, selectedFilter, page], () => {
+  fetchPage()
 })
 
-const ventasLoading = computed(() => loadingCliente.value || loadingBeneficiadas.value)
+const filtersList = [
+  { key: 'todos', label: 'Todos' },
+  { key: 'ACTIVO', label: 'Activos' },
+  { key: 'ASPIRANTE', label: 'Aspirantes' },
+  { key: 'por_cuadrilla_banda', label: 'CDR Banda' },
+  { key: 'por_cuadrilla_cargadores', label: 'CDR Cargadores' }
+]
 
-// Estado para acordeón
-const abiertos = ref<Record<string, boolean>>({})
-const toggleDetalle = (id: string) => {
-  abiertos.value[id] = !abiertos.value[id]
+const filtered = computed(() => hermanosData.value)
+const totalPages = computed(() => Math.max(1, Math.ceil((totalResults.value || filtered.value.length) / perPage.value)))
+const startIndex = computed(() => (page.value - 1) * perPage.value)
+const endIndex = computed(() => startIndex.value + perPage.value)
+const pagedResults = computed(() => filtered.value)
+
+let debounceTimer: any = null
+const onInput = () => {
+  clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => { page.value = 1; fetchPage() }, 300)
 }
-const isDetalleOpen = (id: string) => !!abiertos.value[id]
 
-// Etiqueta de relación por venta
-const obtenerRelacionVenta = (venta: any) => {
-  const idCol = String(selectedColegiado.value?.id || '')
-  if (venta?.cliente?.tipo_documento === 'RUC' && String(venta?.id_beneficiado || '') === idCol) {
-    return 'Beneficiado'
+const selectFilter = (k: string) => {
+  selectedFilter.value = k
+  page.value = 1
+}
+
+const prevPage = () => { if (page.value > 1) { page.value--; /*fetchPage()*/ } }
+const nextPage = () => { if (page.value < totalPages.value) { page.value++; /*fetchPage()*/ } }
+
+const statusClass = (s: Estado | string) => {
+  switch (s) {
+    case 'ACTIVO': return 'bg-green-100 text-green-800 border-green-300'
+    case 'MOROSO': return 'bg-red-100 text-red-800 border-red-300'
+    case 'PENDIENTE': return 'bg-yellow-100 text-yellow-800 border-yellow-300'
+    case 'ASPIRANTE': return 'bg-orange-100 text-orange-800 border-orange-300'
+    default: return 'bg-blue-100 text-blue-800 border-blue-300'
   }
-  if (String(venta?.idcliente || '') === idCol) {
-    return 'Cliente'
-  }
-  return venta?.cliente?.tipo_documento === 'RUC' ? 'Beneficiado' : 'Cliente'
 }
 
-// Cargar ingresos por cliente y por beneficiado
-const cargarIngresos = async () => {
-  const idCol = selectedColegiado.value?.id
-  if (!idCol) return
-  await Promise.all([
-    obtenerVentasCliente({ idcliente: String(idCol) }, { page: 1, limit: 10 }),
-    obtenerVentasBeneficiadas({ id_beneficiado: String(idCol) }, { page: 1, limit: 10 })
-  ])
+const openModal = async (h: any) => {
+  // pedir detalle al servidor
+  loading.value = true
+  const res = await api.getById(String(h.id))
+  loading.value = false
+  if (res && res.success) {
+    activeItem.value = res.data
+    showModal.value = true
+  } else {
+    // fallback local
+    activeItem.value = h
+    showModal.value = true
+  }
 }
+
+const closeModal = () => { showModal.value = false; activeItem.value = {} }
+
+const toggleAdvanced = () => { /* placeholder */ }
 </script>
+
+<style scoped>
+.fotocheck-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.fotocheck-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.06);
+}
+</style>

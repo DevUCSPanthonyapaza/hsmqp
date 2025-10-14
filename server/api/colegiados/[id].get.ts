@@ -3,19 +3,35 @@ import type { ColegiadoResponse, ColegiadoCompleto } from '~/shared/types/colegi
 
 export default defineEventHandler(async (event) => {
   try {
-    const colegiadoId = getRouterParam(event, 'id')
+    const searchParam = getRouterParam(event, 'id')
 
-    if (!colegiadoId) {
+    if (!searchParam) {
       return {
         success: false,
         message: 'ID de colegiado requerido'
       } as ColegiadoResponse
     }
 
-    // Obtener datos principales
-    const auth = await executeQuerySingle(`
+    // Buscar primero en colegiado_auth por ID (UUID)
+    let auth = await executeQuerySingle(`
       SELECT * FROM colegiado_auth WHERE id = ?
-    `, [colegiadoId])
+    `, [searchParam])
+
+    // Si no se encuentra por UUID, buscar por DNI o código en colegiado_data
+    let colegiadoId = searchParam
+    if (!auth) {
+      const dataByDniOrCodigo = await executeQuerySingle(`
+        SELECT colegiado_id FROM colegiado_data 
+        WHERE dni = ? OR codigo = ?
+      `, [searchParam, searchParam])
+      
+      if (dataByDniOrCodigo) {
+        colegiadoId = dataByDniOrCodigo.colegiado_id
+        auth = await executeQuerySingle(`
+          SELECT * FROM colegiado_auth WHERE id = ?
+        `, [colegiadoId])
+      }
+    }
 
     if (!auth) {
       return {

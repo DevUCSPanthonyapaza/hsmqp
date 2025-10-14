@@ -5,6 +5,8 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "dev:ngrok": "./scripts/dev-ngrok.sh",
+    "check:qr": "./scripts/check-qr-url.sh",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
@@ -24,8 +26,13 @@
     "@types/qrcode": "^1.5.5",
     "bcryptjs": "^2.4.3",
     "chart.js": "^4.5.0",
+    "cropperjs": "^1.5.13",
+    "dom-to-image-more": "^3.7.1",
+    "html2canvas": "^1.4.1",
+    "html5-qrcode": "^2.3.8",
     "isomorphic-dompurify": "^2.26.0",
     "jsonwebtoken": "^9.0.2",
+    "jspdf": "^2.5.1",
     "mysql2": "^3.11.4",
     "nuxt": "^4.0.3",
     "pdfkit": "^0.17.2",
@@ -42,6 +49,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/uuid": "^10.0.0",
-    "dotenv": "^16.6.1"
+    "dotenv": "^16.6.1",
+    "vitest": "^3.2.4"
   }
 }

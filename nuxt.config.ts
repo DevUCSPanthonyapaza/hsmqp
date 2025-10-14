@@ -12,14 +12,25 @@ export default defineNuxtConfig({
   vite: {
     plugins: [
       tailwindcss(),
-    ]
+    ],
+    server: {
+      hmr: {
+        clientPort: 3000
+      }
+    }
+  },
+
+  devServer: {
+    host: '0.0.0.0',
+    port: 3000
   },
 
   // Configuración de rutas para evitar hidratación en páginas autenticadas
   routeRules: {
     '/dashboard': { ssr: false },
     '/profile': { ssr: false },
-    '/admin/**': { ssr: false }
+    '/admin/**': { ssr: false },
+    '/fotocheck/**': { ssr: false }  // Desactivar SSR para fotochecks (usa bibliotecas del navegador)
   },
 
   runtimeConfig: {
@@ -35,7 +46,8 @@ export default defineNuxtConfig({
 
     // Variables públicas del cliente
     public: {
-      appUrl: process.env.APP_URL
+      appUrl: process.env.APP_URL,
+      baseUrl: process.env.NUXT_PUBLIC_BASE_URL || 'http://localhost:3000'
     }
   }
 })

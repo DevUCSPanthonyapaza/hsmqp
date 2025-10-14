@@ -115,7 +115,7 @@
         rows="3"
         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm"
         placeholder="Información adicional sobre la asignación..."
-      />
+      ></textarea>
     </div>
 
     <!-- Información de la categoría seleccionada -->
@@ -138,6 +138,8 @@
       </div>
     </div>
   </div>
+
+    <!-- (debug removed) -->
 </template>
 
 <script setup lang="ts">
@@ -173,6 +175,9 @@ interface Props {
   }
   disabled?: boolean
   showOptionalFields?: boolean
+  categoriasList?: any[]
+  instrumentosList?: any[]
+  cuadrillasList?: any[]
 }
 
 interface Emits {
@@ -182,7 +187,10 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({}),
   disabled: false,
-  showOptionalFields: true
+  showOptionalFields: true,
+  categoriasList: () => [],
+  instrumentosList: () => [],
+  cuadrillasList: () => []
 })
 
 const emit = defineEmits<Emits>()
@@ -194,17 +202,20 @@ const instrumentos = ref<any[]>([])
 const loading = ref(false)
 const error = ref('')
 
-// Computed properties
+// Fuente de verdad: prop (si viene) o la lista local cargada
+const sourceCategorias = computed(() => (props.categoriasList && props.categoriasList.length > 0) ? props.categoriasList : categorias.value)
+
+// Computed properties (usando sourceCategorias)
 const categoriasBase = computed(() => 
-  categorias.value.filter(cat => cat.es_categoria_base)
+  (sourceCategorias.value || []).filter(cat => Number(cat.es_categoria_base) === 1)
 )
 
 const especializaciones = computed(() => 
-  categorias.value.filter(cat => cat.es_especializacion)
+  (sourceCategorias.value || []).filter(cat => Number(cat.es_especializacion) === 1)
 )
 
 const cargosAdministrativos = computed(() => 
-  categorias.value.filter(cat => !cat.es_categoria_base && !cat.es_especializacion)
+  (sourceCategorias.value || []).filter(cat => Number(cat.es_categoria_base) !== 1 && Number(cat.es_especializacion) !== 1)
 )
 
 // Métodos para cargar datos
@@ -223,11 +234,13 @@ const getCategorias = async () => {
   }
 }
 
-const getCuadrillas = async (categoriaId?: number) => {
+// keep categories reactive; no verbose debug logs
+
+const getCuadrillas = async (categoriaId?: string | number) => {
   try {
     loading.value = true
     const url = categoriaId 
-      ? `/api/hermanos/categorias/cuadrillas?categoria_id=${categoriaId}`
+      ? `/api/hermanos/categorias/cuadrillas?categoria_id=${encodeURIComponent(categoriaId)}`
       : '/api/hermanos/categorias/cuadrillas'
     const response = await $fetch(url) as { success: boolean; data?: any[]; message?: string }
     if (response.success && response.data) {
@@ -241,11 +254,11 @@ const getCuadrillas = async (categoriaId?: number) => {
   }
 }
 
-const getInstrumentos = async (categoriaId?: number) => {
+const getInstrumentos = async (categoriaId?: string | number) => {
   try {
     loading.value = true
     const url = categoriaId 
-      ? `/api/hermanos/categorias/instrumentos?categoria_id=${categoriaId}`
+      ? `/api/hermanos/categorias/instrumentos?categoria_id=${encodeURIComponent(categoriaId)}`
       : '/api/hermanos/categorias/instrumentos'
     const response = await $fetch(url) as { success: boolean; data?: any[]; message?: string }
     if (response.success && response.data) {
@@ -269,15 +282,47 @@ const observaciones = ref(props.modelValue?.observaciones || '')
 // Computed
 const categoriaSeleccionadaInfo = computed(() => {
   if (!selectedCategoria.value) return null
-  return (categorias.value as Categoria[]).find((cat: Categoria) => cat.id === selectedCategoria.value)
+  // Hacemos la comparación robusta (string/number) para evitar que no encuentre la categoría
+  const key = String(selectedCategoria.value)
+  return (sourceCategorias.value as Categoria[]).find((cat: Categoria) => String(cat.id) === key) || null
 })
 
 const showCuadrilla = computed(() => {
-  return categoriaSeleccionadaInfo.value?.requiere_cuadrilla || false
+  const info = categoriaSeleccionadaInfo.value
+  if (!info) return false
+  // Prefer explicit flag when available
+  if (typeof info.requiere_cuadrilla !== 'undefined') return !!info.requiere_cuadrilla
+  // Fallback: infer from name (legacy categories sometimes don't have the flag)
+  const name = (info.nombre || '').toString().toLowerCase()
+  if (name.includes('cuadrilla') || name.includes('cargadores') || name.includes('cantoras') || name.includes('custodios')) return true
+
+  // Additional fallback: if there are categories in the full list that look like 'cuadrillas' and are at a higher nivel_jerarquia
+  const hasRelated = (sourceCategorias.value as any[]).some((cat: any) => {
+    const n = (cat.nombre || '').toString().toLowerCase()
+    const nivel = Number(cat.nivel_jerarquia || 0)
+    return (n.includes('cuadrilla') || n.includes('cargadores') || n.includes('cantoras') || n.includes('custodios')) && nivel > Number(info.nivel_jerarquia || 0)
+  })
+  if (hasRelated) return true
+
+  return false
 })
 
 const showInstrumento = computed(() => {
-  return categoriaSeleccionadaInfo.value?.requiere_instrumento || false
+  const info = categoriaSeleccionadaInfo.value
+  if (!info) return false
+  if (typeof info.requiere_instrumento !== 'undefined') return !!info.requiere_instrumento
+  const name = (info.nombre || '').toString().toLowerCase()
+  if (name.includes('banda') || name.includes('instrumento') || name.includes('metales') || name.includes('maderas') || name.includes('percusi')) return true
+
+  // Additional fallback: check if categories list contains 'banda'/'instrumento' entries with higher nivel
+  const hasInstrRelated = (sourceCategorias.value as any[]).some((cat: any) => {
+    const n = (cat.nombre || '').toString().toLowerCase()
+    const nivel = Number(cat.nivel_jerarquia || 0)
+    return (n.includes('banda') || n.includes('instrumento') || n.includes('metales') || n.includes('maderas') || n.includes('percusi')) && nivel > Number(info.nivel_jerarquia || 0)
+  })
+  if (hasInstrRelated) return true
+
+  return false
 })
 
 const tiposInstrumento = computed(() => {
@@ -309,6 +354,15 @@ watch([selectedCategoria, selectedCuadrilla, selectedInstrumento, rolEspecifico,
   })
 }, { deep: true })
 
+// Sync when parent changes the modelValue prop
+watch(() => props.modelValue, (nv) => {
+  selectedCategoria.value = nv?.categoria_id || ''
+  selectedCuadrilla.value = nv?.cuadrilla_id || ''
+  selectedInstrumento.value = nv?.instrumento_id || ''
+  rolEspecifico.value = nv?.rol_especifico || ''
+  observaciones.value = nv?.observaciones || ''
+}, { immediate: true, deep: true })
+
 // Métodos
 const onCategoriaChange = async () => {
   // Limpiar selecciones dependientes
@@ -319,15 +373,14 @@ const onCategoriaChange = async () => {
   
   const categoria = categoriaSeleccionadaInfo.value
   if (!categoria) return
-  
-  // Cargar cuadrillas si es necesario
-  if (categoria.requiere_cuadrilla) {
-    await getCuadrillas(Number(selectedCategoria.value))
+
+  // Usar los computed showCuadrilla/showInstrumento (incluyen fallback por nombre)
+  if (showCuadrilla.value) {
+    await getCuadrillas(selectedCategoria.value)
   }
-  
-  // Cargar instrumentos si es necesario
-  if (categoria.requiere_instrumento) {
-    await getInstrumentos(Number(selectedCategoria.value))
+
+  if (showInstrumento.value) {
+    await getInstrumentos(selectedCategoria.value)
   }
 }
 

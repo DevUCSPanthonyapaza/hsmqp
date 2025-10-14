@@ -33,7 +33,7 @@
         </label>
       </div>
       
-      <!-- Image Preview and Crop -->
+      <!-- Image Preview and Crop (Cropper.js) -->
       <div v-if="imagePreview" class="space-y-4">
         <div class="flex justify-center">
           <div class="relative">
@@ -41,57 +41,48 @@
               ref="imageRef"
               :src="imagePreview"
               alt="Preview"
-              class="max-w-full max-h-64 rounded-lg"
-              @load="initializeCropper"
-            >
+              class="max-w-full max-h-96 rounded-lg"
+            />
           </div>
         </div>
-        
-        <div class="flex justify-center space-x-4">
-          <button
-            @click="cropImage"
-            type="button"
-            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            Recortar y Usar
-          </button>
-          
-          <button
-            @click="resetImage"
-            type="button"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-            Cancelar
-          </button>
+
+        <div class="flex items-center justify-center space-x-3">
+          <label class="text-sm text-gray-700">Aspecto:</label>
+          <select v-model="selectedAspect" class="px-2 py-1 border rounded">
+            <option value="1">Cuadrado (1:1)</option>
+            <option value="0.75">Tipo DNI - Vertical (3:4)</option>
+            <option value="0.667">Carnet vertical (2:3)</option>
+          </select>
+
+          <label class="text-sm text-gray-700">Ancho final (px):</label>
+          <select v-model.number="outputWidth" class="px-2 py-1 border rounded">
+            <option :value="200">200</option>
+            <option :value="300">300</option>
+            <option :value="400">400</option>
+            <option :value="600">600</option>
+          </select>
+
+          <button @click="applyCrop" type="button" class="px-3 py-1 bg-blue-600 text-white rounded">Recortar y Usar</button>
+          <button @click="resetImage" type="button" class="px-3 py-1 border rounded">Cancelar</button>
         </div>
+
       </div>
       
       <!-- Final Preview -->
-      <div v-if="croppedImage" class="mt-4">
-        <h5 class="text-sm font-medium text-gray-900 mb-2">Vista previa final:</h5>
-        <div class="flex justify-center">
-          <img
-            :src="croppedImage"
-            alt="Cropped preview"
-            class="w-32 h-32 rounded-full object-cover border-2 border-gray-300"
-          >
-        </div>
-        <div class="flex justify-center mt-2">
-          <button
-            @click="resetImage"
-            type="button"
-            class="text-sm text-blue-600 hover:text-blue-800"
-          >
-            Cambiar imagen
-          </button>
-        </div>
-      </div>
+          <div v-if="croppedImage" class="mt-4">
+            <h5 class="text-sm font-medium text-gray-900 mb-2">Vista previa final:</h5>
+            <div class="flex justify-center">
+              <img
+                :src="croppedImage"
+                alt="Cropped preview"
+                class="w-40 h-56 object-cover border-2 border-gray-300"
+              >
+            </div>
+            <div class="flex justify-center mt-2 space-x-3">
+              <button @click="resetImage" type="button" class="text-sm text-blue-600 hover:text-blue-800">Cambiar imagen</button>
+              <button @click="downloadImage" type="button" class="text-sm bg-green-600 text-white px-3 py-1 rounded">Descargar</button>
+            </div>
+          </div>
       
       <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
     </div>
@@ -110,14 +101,18 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
+import Cropper from 'cropperjs'
+import 'cropperjs/dist/cropper.css'
+
 const imageRef = ref<HTMLImageElement>()
 const imagePreview = ref<string>('')
 const croppedImage = ref<string>('')
 const error = ref<string>('')
 const maxFileSize = 5 * 1024 * 1024 // 5MB
-const maxImageSize = 680 // 680px
 
 let cropper: any = null
+const selectedAspect = ref<number | string>(1)
+const outputWidth = ref<number>(300)
 
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
@@ -150,53 +145,50 @@ const handleFileSelect = (event: Event) => {
 
 const initializeCropper = () => {
   if (!imageRef.value) return
-  
-  // Aquí podrías integrar una librería de cropping como Cropper.js
-  // Por simplicidad, implementamos un cropping básico
+  // Destroy existing cropper
+  if (cropper) {
+    try { cropper.destroy() } catch (e) {}
+    cropper = null
+  }
+  cropper = new Cropper(imageRef.value, {
+    viewMode: 1,
+    aspectRatio: Number(selectedAspect.value) || 1,
+    autoCropArea: 0.9,
+    responsive: true,
+    background: false,
+    movable: true,
+    zoomable: true,
+    rotatable: false,
+    scalable: false,
+  })
 }
 
-const cropImage = () => {
-  if (!imagePreview.value) return
-  
-  // Crear canvas para redimensionar
-  const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')
-  const img = new Image()
-  
-  img.onload = () => {
-    // Calcular dimensiones manteniendo aspect ratio
-    let { width, height } = img
-    
-    if (width > height) {
-      if (width > maxImageSize) {
-        height = (height * maxImageSize) / width
-        width = maxImageSize
-      }
-    } else {
-      if (height > maxImageSize) {
-        width = (width * maxImageSize) / height
-        height = maxImageSize
-      }
-    }
-    
-    canvas.width = width
-    canvas.height = height
-    
-    // Dibujar imagen redimensionada
-    ctx?.drawImage(img, 0, 0, width, height)
-    
-    // Convertir a blob y crear archivo
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const file = new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' })
-        emit('update:modelValue', file)
-        croppedImage.value = canvas.toDataURL('image/jpeg', 0.9)
-        imagePreview.value = ''
-      }
-    }, 'image/jpeg', 0.9)
+// Apply crop using cropper instance
+const applyCrop = async () => {
+  if (!cropper) {
+    initializeCropper()
+    if (!cropper) return
   }
-  
-  img.src = imagePreview.value
+  // update aspect if changed
+  cropper.setAspectRatio(Number(selectedAspect.value) || 1)
+  const canvas = cropper.getCroppedCanvas({ width: outputWidth.value })
+  if (!canvas) return
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
+  croppedImage.value = dataUrl
+  // convert to file and emit
+  canvas.toBlob((blob: Blob | null) => {
+    if (!blob) return
+    const file = new File([blob], 'perfil.jpg', { type: 'image/jpeg' })
+    emit('update:modelValue', file)
+  }, 'image/jpeg', 0.92)
+}
+
+const downloadImage = () => {
+  if (!croppedImage.value) return
+  const a = document.createElement('a')
+  a.href = croppedImage.value
+  a.download = 'perfil.jpg'
+  a.click()
 }
 
 const resetImage = () => {
