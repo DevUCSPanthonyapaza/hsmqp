@@ -45,7 +45,7 @@
           :key="`categoria-${index}`"
           class="border border-gray-200 rounded-lg p-4 bg-gradient-to-r from-white to-gray-50 hover:shadow-md transition-shadow duration-200"
         >
-          <div class="flex items-start justify-between">
+            <div class="flex items-start justify-between">
             <div class="flex-1">
               <div class="flex items-center mb-2">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mr-2">
@@ -72,20 +72,8 @@
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Formulario para agregar nueva categoría -->
-    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-6">
-      <div class="flex items-center mb-4">
-        <svg class="h-6 w-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-        <h3 class="text-lg font-semibold text-gray-900">Agregar Nueva Categoría</h3>
-      </div>
+              </button>
+            </div>
 
           <!-- Paso 1: Seleccionar categoría principal -->
           <div class="space-y-4">
@@ -99,33 +87,47 @@
                 @change="onCategoriaPrincipalChange"
               >
                 <option value="">Seleccionar categoría...</option>
-                <option value="ninos_jovenes">Niños/Jóvenes</option>
-                <option value="aspirantes">Aspirantes</option>
-                <option value="hermanos_activos">Hermanos Activos</option>
-                <option value="cuadrilla_cantoras">Cuadrilla Cantoras</option>
-                <option value="cuadrilla_saumadoras">Cuadrilla Saumadoras</option>
-                <option value="cuadrilla_cargadores">Cuadrilla Cargadores</option>
-                <option value="cuadrilla_banda">Cuadrilla Banda</option>
-                <option value="cuadrilla_custodios">Cuadrilla Custodios</option>
-                <option value="cuadrilla_descalzas">Cuadrilla Descalzas</option>
+                <!-- Options populated from categoriasList (DB-driven) -->
+                <option
+                  v-for="cat in categoriasOperativas"
+                  :key="cat.id"
+                  :value="cat.id"
+                >
+                  {{ cat.nombre }}
+                </option>
               </select>
+
+              <!-- Inline: crear nueva categoría base -->
+              <div class="mt-2 flex items-center space-x-2">
+                <input v-model="newCategoriaBaseName" type="text" placeholder="Nueva categoría base" class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm" />
+                <button type="button" class="px-3 py-2 bg-green-600 text-white rounded-md" :disabled="creatingCategoriaBase" @click="createCategoriaBase">{{ creatingCategoriaBase ? 'Creando...' : 'Crear categoría base' }}</button>
+              </div>
             </div>
 
             <!-- Paso 2: Subcategorías para Cuadrilla Cargadores -->
-            <div v-if="nuevaCategoria.categoria_principal === 'cuadrilla_cargadores'" class="space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  2. Seleccionar Número de Cuadrilla <span class="text-red-500">*</span>
-                </label>
-                <select
-                  v-model="nuevaCategoria.numero_cuadrilla"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  @change="onNumeroCuadrillaChange"
-                >
-                  <option value="">Seleccionar cuadrilla...</option>
-                  <option v-for="n in 37" :key="n" :value="n">Cuadrilla {{ n }}</option>
-                </select>
-              </div>
+            <div v-if="esCategoria(nuevaCategoria.categoria_principal, 'cargador')" class="space-y-4">
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                              2. Seleccionar Número de Cuadrilla <span class="text-red-500">*</span>
+                            </label>
+                            <div class="flex items-center space-x-2">
+                              <select
+                                v-model="nuevaCategoria.numero_cuadrilla"
+                                class="flex-1 block px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                @change="onNumeroCuadrillaChange"
+                              >
+                                <option value="">Seleccionar cuadrilla...</option>
+                                <option v-for="n in 37" :key="n" :value="n">Cuadrilla {{ n }}</option>
+                                <option v-for="c in customCuadrillas" :key="'custom-'+c" :value="c">Cuadrilla {{ c }}</option>
+                              </select>
+                              <button type="button" class="text-sm text-blue-600 hover:underline" @click="showAddCuadrilla = !showAddCuadrilla">{{ showAddCuadrilla ? 'Cancelar' : 'Agregar número' }}</button>
+                            </div>
+
+                            <div v-if="showAddCuadrilla" class="mt-2 flex space-x-2">
+                              <input type="number" v-model.number="newCuadrillaNumber" min="1" placeholder="Número" class="block px-3 py-2 border border-gray-300 rounded-md shadow-sm" />
+                              <button type="button" class="px-3 py-2 bg-blue-600 text-white rounded-md" @click="addCuadrillaNumber">Agregar</button>
+                            </div>
+                          </div>
 
               <div v-if="nuevaCategoria.numero_cuadrilla">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -146,40 +148,54 @@
             </div>
 
             <!-- Paso 2: Subcategorías para Cuadrilla Banda -->
-            <div v-if="nuevaCategoria.categoria_principal === 'cuadrilla_banda'" class="space-y-4">
+            <div v-if="esCategoria(nuevaCategoria.categoria_principal, 'banda')" class="space-y-4">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   2. Seleccionar Tipo de Instrumento <span class="text-red-500">*</span>
                 </label>
-                <select
-                  v-model="nuevaCategoria.tipo_instrumento"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  @change="onTipoInstrumentoChange"
-                >
-                  <option value="">Seleccionar tipo...</option>
-                  <option value="Metales">Metales Bronce</option>
-                  <option value="Maderas">Maderas</option>
-                  <option value="Percusión">Percusión</option>
-                </select>
+                <div class="flex items-center space-x-2">
+                  <select
+                    v-model="nuevaCategoria.tipo_instrumento"
+                    class="flex-1 block px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    @change="onTipoInstrumentoChange"
+                  >
+                    <option value="">Seleccionar tipo...</option>
+                    <option v-for="t in tiposInstrumento" :key="t" :value="t">{{ t }}</option>
+                  </select>
+                  <button type="button" class="text-sm text-blue-600 hover:underline" @click="showNewTipo = !showNewTipo">{{ showNewTipo ? 'Cancelar' : 'Agregar tipo' }}</button>
+                </div>
+
+                <div v-if="showNewTipo" class="mt-2 flex space-x-2">
+                  <input type="text" v-model="newTipoValue" placeholder="Nuevo tipo (p.ej. Metal)" class="block px-3 py-2 border border-gray-300 rounded-md shadow-sm" />
+                  <button type="button" class="px-3 py-2 bg-blue-600 text-white rounded-md" @click="addNewTipo">Agregar</button>
+                </div>
               </div>
 
               <div v-if="nuevaCategoria.tipo_instrumento">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   3. Seleccionar Instrumento Específico <span class="text-red-500">*</span>
                 </label>
-                <select
-                  v-model="nuevaCategoria.instrumento_id"
-                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">Seleccionar instrumento...</option>
-                  <option 
-                    v-for="instrumento in instrumentosFiltrados" 
-                    :key="instrumento?.id || ''" 
-                    :value="instrumento?.id || ''"
+                <div class="flex items-center space-x-2">
+                  <select
+                    v-model="nuevaCategoria.instrumento_id"
+                    class="flex-1 block px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   >
-                    {{ instrumento?.nombre || 'Sin nombre' }}
-                  </option>
-                </select>
+                    <option value="">Seleccionar instrumento...</option>
+                    <option 
+                      v-for="instrumento in instrumentosFiltrados" 
+                      :key="instrumento?.id || ''" 
+                      :value="instrumento?.id || ''"
+                    >
+                      {{ instrumento?.nombre || 'Sin nombre' }}
+                    </option>
+                  </select>
+                  <button type="button" class="text-sm text-blue-600 hover:underline" @click="showNewInstrument = !showNewInstrument">{{ showNewInstrument ? 'Cancelar' : 'Agregar instrumento' }}</button>
+                </div>
+
+                <div v-if="showNewInstrument" class="mt-2 flex space-x-2">
+                  <input type="text" v-model="newInstrumentName" placeholder="Nombre instrumento" class="block px-3 py-2 border border-gray-300 rounded-md shadow-sm" />
+                  <button type="button" class="px-3 py-2 bg-blue-600 text-white rounded-md" :disabled="creatingInstrument" @click="createInstrument">{{ creatingInstrument ? 'Creando...' : 'Crear' }}</button>
+                </div>
               </div>
             </div>
 
@@ -205,7 +221,7 @@
                 rows="3"
                 class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Información adicional sobre la asignación..."
-              />
+              ></textarea>
             </div>
           </div>
 
@@ -227,7 +243,9 @@
               Agregar Categoría
             </button>
           </div>
+</div>
     </div>
+  </div>
   </div>
 </template>
 
@@ -239,7 +257,8 @@ interface CategoriaAsignada {
   rol_cuadrilla?: string
   tipo_instrumento?: string
   instrumento_id?: string
-  fecha_asignacion: string
+  tipo?: string
+  fecha_asignacion?: string
   observaciones?: string
   nombre_completo: string
   descripcion?: string
@@ -251,7 +270,7 @@ interface NuevaCategoria {
   rol_cuadrilla?: string
   tipo_instrumento?: string
   instrumento_id?: string
-  fecha_asignacion: string
+  fecha_asignacion?: string
   observaciones?: string
 }
 
@@ -263,6 +282,15 @@ interface Instrumento {
   descripcion?: string
   activo: boolean
 }
+
+interface Categoria {
+  id: string
+  nombre: string
+  descripcion?: string
+  activa?: number
+}
+
+import { ref, computed, watch, onMounted } from 'vue'
 
 // Props
 interface Props {
@@ -281,7 +309,10 @@ const emit = defineEmits<{
 // Estados reactivos
 const categoriasAsignadas = ref<CategoriaAsignada[]>(props.modelValue || [])
 const instrumentos = ref<Instrumento[]>([])
+const categoriasList = ref<Categoria[]>([])
 const loading = ref(false)
+const errors = ref<Record<string, string>>({})
+const successMessage = ref('')
 
 // Nueva categoría en proceso
 const nuevaCategoria = ref<NuevaCategoria>({
@@ -294,7 +325,9 @@ const nuevaCategoria = ref<NuevaCategoria>({
 const nombresCategorias: Record<string, string> = {
   'ninos_jovenes': 'Niños/Jóvenes',
   'aspirantes': 'Aspirantes',
+  'aspirante': 'Aspirantes',
   'hermanos_activos': 'Hermanos Activos',
+  'hermano_activo': 'Hermano Activo',
   'cuadrilla_cantoras': 'Cuadrilla Cantoras',
   'cuadrilla_saumadoras': 'Cuadrilla Saumadoras',
   'cuadrilla_cargadores': 'Cuadrilla Cargadores',
@@ -325,11 +358,13 @@ const instrumentosFiltrados = computed(() => {
 const puedeAgregarCategoria = computed(() => {
   if (!nuevaCategoria.value.categoria_principal) return false
   
-  if (nuevaCategoria.value.categoria_principal === 'cuadrilla_cargadores') {
+  // If categoria_principal is an ID (from DB), detect category by name
+  const categoriaPrincipalVal = nuevaCategoria.value.categoria_principal
+  const categoriaObj = categoriasList.value.find(c => c.id === categoriaPrincipalVal) || null
+  if (categoriaObj && (categoriaObj.nombre || '').toLowerCase().includes('cargador')) {
     return nuevaCategoria.value.numero_cuadrilla && nuevaCategoria.value.rol_cuadrilla
   }
-  
-  if (nuevaCategoria.value.categoria_principal === 'cuadrilla_banda') {
+  if (categoriaObj && (categoriaObj.nombre || '').toLowerCase().includes('banda')) {
     return nuevaCategoria.value.tipo_instrumento && nuevaCategoria.value.instrumento_id
   }
   
@@ -348,6 +383,20 @@ const getInstrumentos = async () => {
     }
   } catch (err: any) {
     console.error('Error al cargar instrumentos:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+const getCategorias = async () => {
+  try {
+    loading.value = true
+    const res = await $fetch('/api/hermanos/categorias') as { success: boolean; data?: any[] }
+    if (res && res.success && Array.isArray(res.data)) {
+      categoriasList.value = res.data
+    }
+  } catch (err: any) {
+    console.error('Error al cargar categorias:', err)
   } finally {
     loading.value = false
   }
@@ -396,7 +445,7 @@ const agregarCategoria = () => {
   const nuevaCategoriaCompleta: CategoriaAsignada = {
     ...nuevaCategoria.value,
     nombre_completo: construirNombreCompleto(nuevaCategoria.value),
-    descripcion: `Asignado el ${formatearFecha(nuevaCategoria.value.fecha_asignacion)}`
+    descripcion: `Asignado el ${formatearFecha(nuevaCategoria.value.fecha_asignacion || '')}`
   }
   
   categoriasAsignadas.value.push(nuevaCategoriaCompleta)
@@ -441,6 +490,162 @@ watch(() => props.modelValue, (newValue) => {
 
 // Inicialización
 onMounted(async () => {
-  await getInstrumentos()
+  await Promise.all([getInstrumentos(), getCategorias()])
+  await loadTiposInstrumento()
 })
+
+// --- Nuevas utilidades para UI dinámica ---
+const customCuadrillas = ref<number[]>([])
+const showAddCuadrilla = ref(false)
+const newCuadrillaNumber = ref<number | null>(null)
+
+// Crear nueva categoría base
+const creatingCategoriaBase = ref(false)
+const newCategoriaBaseName = ref('')
+
+// Crear nueva categoría base (persistir en backend)
+const createCategoriaBase = async () => {
+  const nombre = newCategoriaBaseName.value && newCategoriaBaseName.value.trim()
+  if (!nombre) return
+  creatingCategoriaBase.value = true
+  try {
+    const body = { nombre, descripcion: '', es_categoria_base: true }
+    const res = await $fetch('/api/hermanos/categorias', { method: 'POST', body }) as any
+    if (res && res.success && res.data) {
+      // Insertar al inicio de la lista local y mostrar éxito
+      categoriasList.value.unshift(res.data)
+      newCategoriaBaseName.value = ''
+      successMessage.value = 'Categoría base creada correctamente.'
+      setTimeout(() => { successMessage.value = '' }, 3500)
+    } else {
+      errors.value.general = res?.message || 'No se pudo crear la categoría base.'
+      setTimeout(() => { errors.value.general = '' }, 4000)
+    }
+  } catch (err: any) {
+    console.error('Error creando categoría base:', err)
+    errors.value.general = err?.message || 'Error al crear categoría base.'
+    setTimeout(() => { errors.value.general = '' }, 4000)
+  } finally {
+    creatingCategoriaBase.value = false
+  }
+}
+
+const addCuadrillaNumber = () => {
+  if (!newCuadrillaNumber.value) return
+  if (!customCuadrillas.value.includes(newCuadrillaNumber.value)) {
+    customCuadrillas.value.push(newCuadrillaNumber.value)
+  }
+  nuevaCategoria.value.numero_cuadrilla = newCuadrillaNumber.value
+  newCuadrillaNumber.value = null
+  showAddCuadrilla.value = false
+}
+
+// Tipos de instrumento dinámicos
+const tiposInstrumento = ref<string[]>([])
+const showNewTipo = ref(false)
+const newTipoValue = ref('')
+
+const loadTiposInstrumento = async () => {
+  try {
+    const res = await $fetch('/api/hermanos/categorias/tipos') as { success: boolean; data?: string[] }
+    if (res && res.success && Array.isArray(res.data)) {
+      tiposInstrumento.value = res.data
+    } else {
+      tiposInstrumento.value = ['Metales', 'Maderas', 'Percusión']
+    }
+  } catch (err: any) {
+    console.error('Error cargando tipos de instrumento:', err)
+    tiposInstrumento.value = ['Metales', 'Maderas', 'Percusión']
+  }
+}
+
+// Nota: los tipos vienen del enum DB, no permitimos crear nuevos tipos arbitrarios desde UI
+const addNewTipo = () => {
+  // Mostrar mensaje si intenta crear un tipo nuevo; preferimos que los tipos sean administrados en BD
+  const v = newTipoValue.value && newTipoValue.value.trim()
+  if (!v) return
+  errors.value.general = 'No es posible crear un nuevo tipo de instrumento desde la UI. Contacta al administrador.'
+  setTimeout(() => { errors.value.general = '' }, 4000)
+  newTipoValue.value = ''
+  showNewTipo.value = false
+}
+
+// Crear un nuevo instrumento (persistir en backend)
+const showNewInstrument = ref(false)
+const newInstrumentName = ref('')
+const creatingInstrument = ref(false)
+
+const createInstrument = async () => {
+  if (!newInstrumentName.value || !nuevaCategoria.value.tipo_instrumento) return
+  creatingInstrument.value = true
+  try {
+    // Determinar categoria_id para instrumentos de banda
+    let categoriaIdToUse: string | null = null
+    if (nuevaCategoria.value.categoria_principal) {
+      // If the principal is already an ID, use it directly for banda instruments
+      const principalObj = categoriasList.value.find(c => c.id === nuevaCategoria.value.categoria_principal)
+      if (principalObj && (principalObj.nombre || '').toLowerCase().includes('banda')) {
+        categoriaIdToUse = principalObj.id
+      } else {
+        // Fallback: search DB for banda-related category
+        const found = categoriasList.value.find(c => (c.nombre || '').toLowerCase().includes('banda') && (c.nombre || '').toLowerCase().includes('cuadrilla'))
+        const fallback = categoriasList.value.find(c => (c.nombre || '').toLowerCase().includes('banda'))
+        categoriaIdToUse = found?.id || fallback?.id || null
+      }
+    } else {
+      categoriaIdToUse = categoriasList.value[0]?.id || null
+    }
+
+    if (!categoriaIdToUse) {
+      errors.value.general = 'No se encontró una categoría válida para asociar el instrumento. Por favor crea primero la categoría correspondiente.'
+      creatingInstrument.value = false
+      return
+    }
+
+    const body = {
+      nombre: newInstrumentName.value.trim(),
+      tipo_instrumento: nuevaCategoria.value.tipo_instrumento,
+      categoria_id: categoriaIdToUse,
+      descripcion: ''
+    }
+    const res = await $fetch('/api/hermanos/categorias/instrumentos', { method: 'POST', body }) as any
+    if (res && res.success) {
+      instrumentos.value.push(res.data)
+      nuevaCategoria.value.instrumento_id = res.data.id
+      newInstrumentName.value = ''
+      showNewInstrument.value = false
+      successMessage.value = 'Instrumento creado correctamente.'
+      setTimeout(() => { successMessage.value = '' }, 3000)
+    } else {
+      errors.value.general = res?.message || 'No se pudo crear el instrumento.'
+    }
+  } catch (err: any) {
+    console.error('Error creando instrumento:', err)
+    errors.value.general = err?.message || 'Error al crear instrumento.'
+  } finally {
+    creatingInstrument.value = false
+  }
+}
+
+// Helper: derive operative categories (exclude base categories)
+const categoriasOperativas = computed(() => {
+  // Consider categories with nivel_jerarquia >= 2 or those that look like 'cuadrilla' / 'banda'
+  return categoriasList.value.filter(c => {
+    const nombre = (c.nombre || '').toString().toLowerCase()
+    const nivel = Number((c as any).nivel_jerarquia || 0)
+    if (nivel >= 2) return true
+    if (nombre.includes('cuadrilla') || nombre.includes('banda') || nombre.includes('cargador') || nombre.includes('cantora') || nombre.includes('custodio') || nombre.includes('descalza')) return true
+    return false
+  })
+})
+
+// Utility to test if a selected categoria (id or legacy key) corresponds to a named hint
+const esCategoria = (categoriaVal: string | undefined, hint: string) => {
+  if (!categoriaVal) return false
+  // if categoriaVal looks like an id, try to find object
+  const found = categoriasList.value.find(c => c.id === categoriaVal)
+  if (found) return (found.nombre || '').toLowerCase().includes(hint)
+  // otherwise, support legacy string keys
+  return String(categoriaVal).toLowerCase().includes(hint)
+}
 </script>

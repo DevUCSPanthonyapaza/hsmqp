@@ -18,8 +18,8 @@ export default defineEventHandler(async (event) => {
       FROM colegiado_categorias 
       WHERE activa = 1
       ORDER BY nivel_jerarquia ASC, orden_display ASC
-    `)
-
+  `)
+  
     return {
       success: true,
       data: categorias
