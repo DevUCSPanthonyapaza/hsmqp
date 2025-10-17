@@ -39,7 +39,7 @@
           <h3 class="text-lg font-medium text-gray-900">Información del Egreso</h3>
         </div>
         <div class="p-6">
-          <EgresoForm 
+          <EgresoFormEditar 
             :egreso-id="route.params.idegreso as string"
             modo="edicion"
             @egreso-guardado="handleEgresoGuardado"
@@ -52,6 +52,9 @@
 </template>
 
 <script setup lang="ts">
+// Importar el componente explícitamente
+import EgresoFormEditar from '~/components/egresos/EgresoFormEditar.vue'
+
 const route = useRoute()
 const router = useRouter()
 

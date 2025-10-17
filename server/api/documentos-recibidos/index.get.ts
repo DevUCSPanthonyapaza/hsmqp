@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
     `
     
     // Crear array de parámetros para la consulta de datos
-    const dataParams = [...params, limit.toString(), offset.toString()]
+    const dataParams = [...params, limit, offset]
     
     const rows = await executeQuery(dataQuery, dataParams)
     

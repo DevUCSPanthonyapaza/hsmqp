@@ -143,6 +143,7 @@ export interface CrearEgresoRequest {
   orden_compra?: string
   observaciones?: string
   moneda: TipoMoneda
+  estado?: EstadoEgreso
   // Detalles del egreso
   detalles: CrearDetalleEgresoRequest[]
   // Pagos opcionales
@@ -164,8 +165,9 @@ export interface CrearPagoEgresoRequest {
   observaciones?: string
 }
 
-export interface ActualizarEgresoRequest extends Partial<Omit<CrearEgresoRequest, 'detalles' | 'pagos'>> {
+export interface ActualizarEgresoRequest extends Partial<Omit<CrearEgresoRequest, 'pagos'>> {
   idegreso: string
+  detalles: CrearDetalleEgresoRequest[]
 }
 
 // ============================================

@@ -59,7 +59,7 @@ export default defineEventHandler(async (event) => {
     dataQuery = 'SELECT * ' + baseQuery + ' ORDER BY created_at DESC LIMIT ? OFFSET ?'
     
     // Parámetros para la consulta de datos (incluye limit y offset como strings)
-    dataParams = [...params, limit.toString(), offset.toString()]
+    dataParams = [...params, limit, offset]
     
     // Ejecutar consultas
     const countResult = await executeQuery(countQuery, params)

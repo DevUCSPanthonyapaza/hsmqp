@@ -32,6 +32,8 @@ module.exports = {
         EMAIL_PROVIDER: 'resend',
         EMAIL_FROM: 'sistemas@roomstudio.pe',
         RESEND_API_KEY: 're_Fe7HXesZ_Gt8j8ScKATVDmLs2bgyNigxt',
+        
+        NUXT_PUBLIC_BASE_URL: 'https://hsmaqp.com',
 
         // Configuración de Nitro para producción
         NITRO_PORT: 3001,

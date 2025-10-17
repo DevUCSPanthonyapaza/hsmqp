@@ -131,7 +131,8 @@ export default defineEventHandler(async (event) => {
           subtotal = ?,
           igv = ?,
           total = ?,
-          moneda = ?
+          moneda = ?,
+          estado = ?
         WHERE idegreso = ?
       `
 
@@ -148,6 +149,7 @@ export default defineEventHandler(async (event) => {
         igvTotal,
         totalGeneral,
         body.moneda || 'PEN',
+        body.estado || 'PENDIENTE',
         id
       ])
       

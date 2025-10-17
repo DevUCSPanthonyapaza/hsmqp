@@ -12,7 +12,8 @@ export default defineEventHandler(async (event) => {
       idproveedor, 
       tipo_documento, 
       serie, 
-      numero 
+      numero,
+      estado
     } = query;
 
     // Construir la consulta base con JOIN a proveedor
@@ -71,6 +72,11 @@ export default defineEventHandler(async (event) => {
       params.push(`%${numero}%`);
     }
 
+    if (estado) {
+      baseQuery += ' AND e.estado = ?';
+      params.push(estado);
+    }
+
     // Consulta para contar el total
     const countQuery = `
       SELECT COUNT(*) as total 
@@ -110,6 +116,11 @@ export default defineEventHandler(async (event) => {
     if (numero) {
       countQueryWithFilters += ' AND e.numero LIKE ?';
       countParams.push(`%${numero}%`);
+    }
+
+    if (estado) {
+      countQueryWithFilters += ' AND e.estado = ?';
+      countParams.push(estado);
     }
 
     // Consulta paginada
