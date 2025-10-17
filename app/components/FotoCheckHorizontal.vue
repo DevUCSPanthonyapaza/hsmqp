@@ -108,22 +108,22 @@
                   <div class="text-gray-800">{{ hermano?.telefono || '—' }}</div>
                 </div>
                 <div>
-                  <div class="text-xs text-gray-500 uppercase font-semibold">TIPO</div>
-                  <div class="text-gray-800">{{ hermano?.tipoHermano || '—' }}</div>
+                  <div class="text-xs text-gray-500 uppercase font-semibold">Estado</div>
+                  <div class="text-gray-800">{{ hermano?.estado || '—' }}</div>
                 </div>
               </div>
 
               <!-- Cuadrilla -->
               <div class="text-sm">
-                <div class="text-xs text-gray-500 uppercase font-semibold">CUADRILLA</div>
-                <div class="text-gray-800 font-medium">{{ hermano?.cuadrilla || '—' }}</div>
+                <div class="text-xs text-gray-500 uppercase font-semibold">Tipo de Hermano</div>
+                <div class="text-gray-800 font-medium uppercase">{{ hermano?.categoria_denominacion || '—' }}</div>
               </div>
 
               <!-- Contacto de Emergencia -->
               <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
                 <div class="text-xs font-semibold text-yellow-800 mb-1">CONTACTO DE EMERGENCIA</div>
-                <div class="text-sm text-gray-800">{{ contactoNombre }}</div>
-                <div class="text-sm font-mono text-gray-700">{{ contactoTel }}</div>
+                <div class="text-sm text-gray-800 uppercase">Nombre: {{ contactoNombre }}</div>
+                <div class="text-sm font-mono text-gray-700 uppercase">Celular: {{ contactoTel }}</div>
               </div>
             </div>
 
@@ -422,7 +422,7 @@ const generateAvatarPlaceholder = (name: string = 'Usuario') => {
       </text>
     </svg>
   `
-  return `data:image/svg+xml;base64,${btoa(svg)}`
+  return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`
 }
 
 const displayName = computed(() => {

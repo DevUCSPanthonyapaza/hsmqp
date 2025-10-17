@@ -1,0 +1,811 @@
+<template>
+  <div class="bg-white rounded-lg shadow-lg p-6">
+    <!-- Indicador de pasos -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between">
+        <div 
+          v-for="(paso, index) in pasos" 
+          :key="index"
+          class="flex items-center"
+          :class="{ 'flex-1': index < pasos.length - 1 }"
+        >
+          <!-- Círculo del paso -->
+          <div 
+            class="flex items-center justify-center w-10 h-10 rounded-full border-2 text-sm font-medium transition-all"
+            :class="{
+              'bg-purple-600 border-purple-600 text-white': index <= pasoActual,
+              'bg-gray-200 border-gray-300 text-gray-500': index > pasoActual
+            }"
+          >
+            <svg v-if="index < pasoActual" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+            </svg>
+            <span v-else>{{ index + 1 }}</span>
+          </div>
+          
+          <!-- Línea conectora -->
+          <div 
+            v-if="index < pasos.length - 1"
+            class="flex-1 h-0.5 mx-4 transition-all"
+            :class="{
+              'bg-purple-600': index < pasoActual,
+              'bg-gray-300': index >= pasoActual
+            }"
+          ></div>
+        </div>
+      </div>
+      
+      <!-- Títulos de los pasos -->
+      <div class="flex justify-between mt-3">
+        <div 
+          v-for="(paso, index) in pasos" 
+          :key="index"
+          class="text-xs font-medium text-center transition-colors"
+          :class="{
+            'text-purple-600': index <= pasoActual,
+            'text-gray-500': index > pasoActual
+          }"
+          style="width: calc(100% / 5)"
+        >
+          {{ paso.titulo }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido del paso actual -->
+    <div class="mt-6">
+      <!-- Paso 1: Tipo Documento y Receptor -->
+      <Paso1TipoDocumento
+        v-if="pasoActual === 0"
+        :datos-iniciales="datosVenta.paso1"
+        @siguiente="siguientePaso"
+        @actualizar-datos="actualizarDatosPaso1"
+      />
+
+      <!-- Paso 2: Configuración -->
+      <Paso2Configuracion
+        v-if="pasoActual === 1"
+        :datos-iniciales="datosVenta.paso2"
+        @siguiente="siguientePaso"
+        @anterior="anteriorPaso"
+        @actualizar-datos="actualizarDatosPaso2"
+      />
+
+      <!-- Paso 3: Detalle de Venta -->
+      <Paso3DetalleVenta
+        v-if="pasoActual === 2"
+        :datos-iniciales="datosVenta.paso3"
+        :moneda="datosVenta.paso2.moneda"
+        :tipo-cambio-venta="datosVenta.paso2.tipo_cambio_venta"
+        :hermanos-grupo="hermanosGrupo"
+        @siguiente="siguientePaso"
+        @anterior="anteriorPaso"
+        @actualizar-datos="actualizarDatosPaso3"
+      />
+
+      <!-- Paso 4: Resumen -->
+      <Paso4Resumen
+        v-if="pasoActual === 3"
+        :tipo-documento="tipoDocumentoNombre"
+        :serie="datosVenta.paso1.serie"
+        :numero="datosVenta.paso1.numero"
+        :fecha-emision="datosVenta.paso2.fecha_emision"
+        :metodo-pago="metodoPagoNombre"
+        :tipo-pago="datosVenta.paso2.tipo_pago"
+        :tipo-operacion="datosVenta.paso2.tipo_operacion"
+        :tipo-receptor="datosVenta.paso1.tipo_receptor"
+        :receptor-nombre="receptorNombre"
+        :receptor-documento="receptorDocumento"
+        :hermanos-grupo="hermanosGrupo"
+        :moneda="datosVenta.paso2.moneda"
+        :tipo-cambio-venta="datosVenta.paso2.tipo_cambio_venta"
+        :detalles="datosVenta.paso3.detalles"
+        :subtotal="datosVenta.paso3.subtotal"
+        :igv="datosVenta.paso3.igv"
+        :total="datosVenta.paso3.total"
+        :subtotal-soles="datosVenta.paso3.subtotal_soles"
+        :igv-soles="datosVenta.paso3.igv_soles"
+        :total-soles="datosVenta.paso3.total_soles"
+        :observaciones="datosVenta.paso2.observaciones"
+        @anterior="anteriorPaso"
+        @confirmar="procesarVenta"
+      />
+
+      <!-- Paso 5: Éxito -->
+      <Paso5Exito
+        v-if="pasoActual === 4"
+        :ingreso-id="ingresoCreado?.id"
+        :tipo-documento="tipoDocumentoNombre"
+        :serie="datosVenta.paso1.serie"
+        :numero="datosVenta.paso1.numero"
+        :fecha-emision="datosVenta.paso2.fecha_emision"
+        :total="datosVenta.paso3.total"
+        :moneda="datosVenta.paso2.moneda"
+        :hermanos-actualizados="ingresoCreado?.hermanos_actualizados || 0"
+        @nueva-venta="reiniciar"
+        @ir-ingresos="irAIngresos"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import Paso1TipoDocumento from './Paso1TipoDocumento.vue'
+import Paso2Configuracion from './Paso2Configuracion.vue'
+import Paso3DetalleVenta from './Paso3DetalleVenta.vue'
+import Paso4Resumen from './Paso4Resumen.vue'
+import Paso5Exito from './Paso5Exito.vue'
+
+const emit = defineEmits(['paso-cambiado', 'venta-finalizada', 'cancelar'])
+
+const pasos = [
+  { titulo: 'Documento' },
+  { titulo: 'Configuración' },
+  { titulo: 'Detalle' },
+  { titulo: 'Resumen' },
+  { titulo: 'Finalizado' }
+]
+
+const pasoActual = ref(0)
+const ingresoCreado = ref<any>(null)
+
+const datosVenta = ref({
+  paso1: {
+    tipo_documento_id: '',
+    serie: '',
+    numero: '',
+    tipo_receptor: 'hermano',
+    receptor_id: null,
+    receptor_tipo_documento: 'DNI',
+    receptor_numero_documento: '',
+    receptor_nombre: '',
+    hermanos_ids: [] as string[]
+  },
+  paso2: {
+    fecha_emision: new Date().toISOString().split('T')[0],
+    metodo_pago_id: '',
+    tipo_pago: 'CONTADO',
+    tipo_operacion: 'CUOTA',
+    moneda: 'PEN',
+    tipo_cambio_compra: 0,
+    tipo_cambio_venta: 0,
+    observaciones: ''
+  },
+  paso3: {
+    detalles: [] as any[],
+    subtotal: 0,
+    igv: 0,
+    total: 0,
+    subtotal_soles: 0,
+    igv_soles: 0,
+    total_soles: 0
+  }
+})
+
+// Datos auxiliares
+const tiposDocumento = ref<any[]>([])
+const metodosPago = ref<any[]>([])
+const hermanos = ref<any[]>([])
+
+// Computed
+const hermanosGrupo = computed(() => {
+  if (datosVenta.value.paso1.tipo_receptor === 'grupo' && datosVenta.value.paso1.hermanos_ids.length > 0) {
+    return hermanos.value.filter(h => datosVenta.value.paso1.hermanos_ids.includes(h.id))
+  }
+  return []
+})
+
+const tipoDocumentoNombre = computed(() => {
+  const tipo = tiposDocumento.value.find(t => t.id === datosVenta.value.paso1.tipo_documento_id)
+  return tipo ? `${tipo.codigo} - ${tipo.nombre}` : ''
+})
+
+const metodoPagoNombre = computed(() => {
+  const metodo = metodosPago.value.find(m => m.id === datosVenta.value.paso2.metodo_pago_id)
+  return metodo?.nombre || ''
+})
+
+const receptorNombre = computed(() => {
+  if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
+    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    if (hermano) {
+      return `${hermano.nombres} ${hermano.apellido_paterno} ${hermano.apellido_materno}`
+    }
+  }
+  return datosVenta.value.paso1.receptor_nombre
+})
+
+const receptorDocumento = computed(() => {
+  if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
+    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    if (hermano) {
+      return `${hermano.tipo_documento}: ${hermano.numero_documento}`
+    }
+  }
+  return `${datosVenta.value.paso1.receptor_tipo_documento}: ${datosVenta.value.paso1.receptor_numero_documento}`
+})
+
+// Métodos
+const actualizarDatosPaso1 = async (datos: any) => {
+  datosVenta.value.paso1 = { ...datosVenta.value.paso1, ...datos }
+  
+  // Cargar catálogos si no están cargados
+  if (tiposDocumento.value.length === 0) {
+    await cargarTiposDocumento()
+  }
+  
+  // Cargar hermanos si es necesario
+  if (datos.hermanos_ids && datos.hermanos_ids.length > 0) {
+    await cargarHermanos(datos.hermanos_ids)
+  }
+}
+
+const actualizarDatosPaso2 = async (datos: any) => {
+  datosVenta.value.paso2 = { ...datosVenta.value.paso2, ...datos }
+  
+  // Cargar métodos de pago si no están cargados
+  if (metodosPago.value.length === 0) {
+    await cargarMetodosPago()
+  }
+}
+
+const actualizarDatosPaso3 = (datos: any) => {
+  datosVenta.value.paso3 = { ...datosVenta.value.paso3, ...datos }
+}
+
+const siguientePaso = () => {
+  if (pasoActual.value < pasos.length - 1) {
+    pasoActual.value++
+    emit('paso-cambiado', pasoActual.value)
+  }
+}
+
+const anteriorPaso = () => {
+  if (pasoActual.value > 0) {
+    pasoActual.value--
+    emit('paso-cambiado', pasoActual.value)
+  }
+}
+
+const procesarVenta = async () => {
+  try {
+    // Preparar datos para enviar al backend
+    const ventaData = {
+      // Paso 1
+      tipo_documento_id: datosVenta.value.paso1.tipo_documento_id,
+      serie: datosVenta.value.paso1.serie,
+      numero: datosVenta.value.paso1.numero,
+      tipo_receptor: datosVenta.value.paso1.tipo_receptor,
+      receptor_id: datosVenta.value.paso1.receptor_id,
+      receptor_tipo_documento: datosVenta.value.paso1.receptor_tipo_documento,
+      receptor_numero_documento: datosVenta.value.paso1.receptor_numero_documento,
+      receptor_nombre: datosVenta.value.paso1.receptor_nombre,
+      hermanos_ids: datosVenta.value.paso1.hermanos_ids,
+      
+      // Paso 2
+      fecha_emision: datosVenta.value.paso2.fecha_emision,
+      metodo_pago_id: datosVenta.value.paso2.metodo_pago_id,
+      tipo_pago: datosVenta.value.paso2.tipo_pago,
+      tipo_operacion: datosVenta.value.paso2.tipo_operacion,
+      moneda: datosVenta.value.paso2.moneda,
+      tipo_cambio_compra: datosVenta.value.paso2.tipo_cambio_compra,
+      tipo_cambio_venta: datosVenta.value.paso2.tipo_cambio_venta,
+      observaciones: datosVenta.value.paso2.observaciones,
+      
+      // Paso 3
+      detalles: datosVenta.value.paso3.detalles.map(d => ({
+        concepto_id: d.concepto.id,
+        concepto_nombre: d.concepto.nombre,
+        cantidad: d.cantidad,
+        precio_unitario: d.precio_unitario,
+        descuento: d.descuento || 0,
+        total: d.total,
+        observacion: d.observacion || '',
+        hermanos: d.hermanos?.map((h: any) => h.id) || []
+      })),
+      subtotal: datosVenta.value.paso3.subtotal,
+      igv: datosVenta.value.paso3.igv,
+      total: datosVenta.value.paso3.total
+    }
+
+    const response: any = await $fetch('/api/ingresos', {
+      method: 'POST',
+      body: ventaData
+    })
+
+    if (response.success) {
+      ingresoCreado.value = response.data
+      siguientePaso()
+      emit('venta-finalizada', response.data)
+    } else {
+      throw new Error(response.message || 'Error al procesar la venta')
+    }
+  } catch (error: any) {
+    console.error('Error al procesar venta:', error)
+    alert(error.message || 'Error al procesar la venta. Por favor, intente nuevamente.')
+  }
+}
+
+const cargarTiposDocumento = async () => {
+  try {
+    const response = await $fetch('/api/tipos-documento-ingreso', {
+      query: { estado: 1, limit: 100 }
+    })
+    if (response.success) {
+      tiposDocumento.value = response.data
+    }
+  } catch (error) {
+    console.error('Error al cargar tipos de documento:', error)
+  }
+}
+
+const cargarMetodosPago = async () => {
+  try {
+    const response: any = await $fetch('/api/metodos-pago', {
+      query: { activo: 1 }
+    })
+    if (response.success && response.data) {
+      metodosPago.value = response.data
+    }
+  } catch (error) {
+    console.error('Error al cargar métodos de pago:', error)
+  }
+}
+
+const cargarHermanos = async (ids: string[]) => {
+  try {
+    const response = await $fetch('/api/hermanos/bulk', {
+      method: 'POST',
+      body: { ids }
+    })
+    if (response.success) {
+      hermanos.value = response.data
+    }
+  } catch (error) {
+    console.error('Error al cargar hermanos:', error)
+  }
+}
+
+const reiniciar = () => {
+  pasoActual.value = 0
+  ingresoCreado.value = null
+  datosVenta.value = {
+    paso1: {
+      tipo_documento_id: '',
+      serie: '',
+      numero: '',
+      tipo_receptor: 'hermano',
+      receptor_id: null,
+      receptor_tipo_documento: 'DNI',
+      receptor_numero_documento: '',
+      receptor_nombre: '',
+      hermanos_ids: []
+    },
+    paso2: {
+      fecha_emision: new Date().toISOString().split('T')[0],
+      metodo_pago_id: '',
+      tipo_pago: 'CONTADO',
+      tipo_operacion: 'CUOTA',
+      moneda: 'PEN',
+      tipo_cambio_compra: 0,
+      tipo_cambio_venta: 0,
+      observaciones: ''
+    },
+    paso3: {
+      detalles: [],
+      subtotal: 0,
+      igv: 0,
+      total: 0,
+      subtotal_soles: 0,
+      igv_soles: 0,
+      total_soles: 0
+    }
+  }
+  emit('paso-cambiado', 0)
+}
+
+const irAIngresos = () => {
+  navigateTo('/ingresos')
+}
+</script>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido del paso actual -->
+    <div class="min-h-[400px]">
+      <!-- Paso 1: Documento y Receptor -->
+      <Paso1DocumentoReceptor
+        v-if="pasoActual === 0"
+        :datos-venta="datosVenta"
+        @actualizar="actualizarDatos"
+      />
+      
+      <!-- Paso 2: Fecha y Método de Pago -->
+      <Paso2FechaMetodoPago
+        v-else-if="pasoActual === 1"
+        :datos-venta="datosVenta"
+        @actualizar="actualizarDatos"
+      />
+      
+      <!-- Paso 3: Detalles de Venta -->
+      <Paso3DetallesVenta
+        v-else-if="pasoActual === 2"
+        :datos-venta="datosVenta"
+        @actualizar="actualizarDatos"
+      />
+      
+      <!-- Paso 4: Previsualización -->
+      <Paso4Previsualizacion
+        v-else-if="pasoActual === 3"
+        :datos-venta="datosVenta"
+        @confirmar="finalizarVenta"
+        @regresar="pasoAnterior"
+        @cancelar="cancelar"
+      />
+      
+      <!-- Paso 5: Confirmación de Éxito -->
+      <Paso5Exito
+        v-else-if="pasoActual === 4"
+        :datos-venta="datosVenta"
+        :venta-id="ventaGeneradaId"
+        @nueva-venta="reiniciarVenta"
+        @ir-lista="irAListaVentas"
+      />
+    </div>
+
+    <!-- Botones de navegación -->
+    <div class="flex justify-between pt-6 border-t mt-6">
+      <button
+        v-if="pasoActual > 0"
+        @click="pasoAnterior"
+        type="button"
+        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
+      >
+        Anterior
+      </button>
+      <div v-else></div>
+
+      <div class="flex space-x-3">
+        <button
+          @click="cancelar"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
+        >
+          Cancelar
+        </button>
+        
+        <button
+          v-if="pasoActual < 3"
+          @click="siguientePaso"
+          :disabled="!puedeAvanzar"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Siguiente
+        </button>
+
+        <button
+          v-else-if="pasoActual === 3"
+          @click="finalizarVenta"
+          :disabled="procesando"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span v-if="procesando" class="flex items-center">
+            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+            Procesando...
+          </span>
+          <span v-else>Generar Venta</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import type { DatosVenta } from '~/shared/types/ventas'
+import { useMetodosPago } from '~/composables/useMetodosPago'
+import Paso1DocumentoReceptor from './pasos/Paso1DocumentoReceptor.vue'
+import Paso2FechaMetodoPago from './pasos/Paso2FechaMetodoPago.vue'
+import Paso3DetallesVenta from './pasos/Paso3DetallesVenta.vue'
+import Paso4Previsualizacion from './pasos/Paso4Previsualizacion.vue'
+import Paso5Exito from './pasos/Paso5Exito.vue'
+
+// Tipos
+interface Paso {
+  titulo: string
+  descripcion: string
+}
+
+interface DatosVenta {
+  // Paso 1: Documento y receptor
+  tipoDocumento: string
+  serie: string
+  numero: string
+  tipoReceptor: string // '00' = hermano, '6' = ruc, '1' = dni
+  documentoReceptor: string
+  receptor: any
+  tieneBeneficiario?: boolean
+  codigoBeneficiario?: string
+  beneficiario?: any
+  
+  // Paso 2: Fecha y método de pago
+  fechaEmision: string
+  metodoPago: string
+  tipoOperacion: string // 'grabada' | 'gratuita'
+  
+  // Paso 3: Detalles
+  detalles: any[]
+  subtotal: number
+  igv: number
+  total: number
+  txtID_MONEDA: string
+  tipocambio: number
+  
+  // Paso 4: Previsualización (solo lectura)
+  // Paso 5: Confirmación (solo lectura)
+}
+
+// Props
+interface Props {
+  ventaInicial?: any
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  ventaInicial: () => null
+})
+
+// Emits
+const emit = defineEmits<{
+  'venta-creada': [venta: any]
+  'cancelar': []
+}>()
+
+// Estado reactivo
+const pasoActual = ref(0)
+const procesando = ref(false)
+
+// Composables
+const { metodosPago, obtenerMetodosPago } = useMetodosPago()
+
+const pasos: Paso[] = [
+  {
+    titulo: 'Documento y Receptor',
+    descripcion: 'Selecciona el tipo de documento y el receptor'
+  },
+  {
+    titulo: 'Fecha y Método de Pago',
+    descripcion: 'Configura la fecha de emisión y método de pago'
+  },
+  {
+    titulo: 'Detalles de Venta',
+    descripcion: 'Agrega los conceptos y cantidades'
+  },
+  {
+    titulo: 'Previsualización',
+    descripcion: 'Revisa todos los datos antes de generar'
+  },
+  {
+    titulo: 'Confirmación',
+    descripcion: 'Venta generada exitosamente'
+  }
+]
+
+const datosVenta = ref<DatosVenta>({
+  // Paso 1
+  tipoDocumento: '',
+  serie: '',
+  numero: '',
+  tipoReceptor: '',
+  documentoReceptor: '',
+  receptor: null,
+  tieneBeneficiario: false,
+  codigoBeneficiario: '',
+  beneficiario: null,
+  
+  // Paso 2
+  fechaEmision: new Date().toISOString().split('T')[0] || '',
+  metodoPago: '',
+  tipoOperacion: 'grabada',
+  
+  // Paso 3
+  detalles: [],
+  subtotal: 0,
+  igv: 0,
+  total: 0,
+  txtID_MONEDA: 'PEN',
+  tipocambio: 1
+})
+
+// Computed
+const puedeAvanzar = computed(() => {
+  switch (pasoActual.value) {
+    case 0: // Documento y receptor
+      return datosVenta.value.tipoDocumento && 
+             datosVenta.value.serie && 
+             datosVenta.value.numero && 
+             datosVenta.value.tipoReceptor && 
+             datosVenta.value.documentoReceptor && 
+             datosVenta.value.receptor
+    
+    case 1: // Fecha y método de pago
+      return datosVenta.value.fechaEmision && 
+             datosVenta.value.metodoPago && 
+             datosVenta.value.tipoOperacion
+    
+    case 2: // Detalles
+      return datosVenta.value.detalles.length > 0
+    
+    case 3: // Previsualización
+      return true
+    
+    default:
+      return false
+  }
+})
+
+// Métodos
+const siguientePaso = () => {
+  if (puedeAvanzar.value && pasoActual.value < pasos.length - 1) {
+    pasoActual.value++
+  }
+}
+
+const pasoAnterior = () => {
+  if (pasoActual.value > 0) {
+    pasoActual.value--
+  }
+}
+
+const finalizarVenta = async () => {
+  procesando.value = true
+  
+  try {
+    // Generar ID único para el cliente si no existe
+    const clienteId = datosVenta.value.receptor?.id || `cliente_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+    
+    // Obtener el método de pago seleccionado para extraer nombre y código
+    const metodoPagoSeleccionado = metodosPago.value.find(m => m.codigo === datosVenta.value.metodoPago)
+    
+    // Preparar datos para el API siguiendo el esquema esperado por el backend
+    const ventaData = {
+      // Campos requeridos según el esquema de validación
+      idcliente: clienteId,
+      txtID_TIPO_DOCUMENTO: datosVenta.value.tipoDocumento === 'BOLETA' ? '03' : 
+                           datosVenta.value.tipoDocumento === 'FACTURA' ? '01' : 
+                           datosVenta.value.tipoDocumento === 'NOTA_CREDITO' ? '07' : 
+                           datosVenta.value.tipoDocumento === 'NOTA_DEBITO' ? '08' : '03',
+      txtID_MONEDA: datosVenta.value.txtID_MONEDA,
+      tipocambio: datosVenta.value.tipocambio,
+      txtFECHA_DOCUMENTO: datosVenta.value.fechaEmision,
+      tipo_pago: 'CONTADO',
+      
+      // Datos del receptor para crear cliente si no existe
+      receptor: datosVenta.value.receptor ? {
+        tipo_documento: datosVenta.value.tipoReceptor === '00' ? 'CODIGO' : 
+                       datosVenta.value.tipoReceptor === '6' ? 'RUC' : 'DNI',
+        numero_documento: datosVenta.value.documentoReceptor,
+        nombre_razon_social: datosVenta.value.receptor.nombre,
+        nombre: datosVenta.value.receptor.nombre,
+        direccion: datosVenta.value.receptor.direccion,
+        telefono: datosVenta.value.receptor.telefono,
+        correo: datosVenta.value.receptor.correo || datosVenta.value.receptor.email
+      } : null,
+      
+      // Detalles según el esquema de validación
+      detalles: datosVenta.value.detalles?.map(detalle => ({
+        nombreproducto: detalle.concepto?.nombre || detalle.concepto?.descripcion || 'Producto/Servicio',
+        codigoproducto: detalle.concepto?.codigo || detalle.concepto?.id || `PROD_${Date.now()}`,
+        txtCANTIDAD_ARTICULO: Number(detalle.cantidad),
+        precio: Number(detalle.precioUnitario),
+        descuento: Number(detalle.descuento || 0),
+        unidadmedida: 'UND',
+        tipo: 'GRAVADO'
+      })) || [],
+      
+      // Campos opcionales con valores por defecto
+      idlocal: '1',
+      txtSERIE: datosVenta.value.serie || 'B001',
+      txtNUMERO: datosVenta.value.numero || '001',
+      tipoOperacion: datosVenta.value.tipoOperacion, // Agregar tipo de operación
+      
+      // Nuevos campos para método de pago
+      metodo_pago: metodoPagoSeleccionado?.nombre || null,
+      codigo_metodo_pago: metodoPagoSeleccionado?.codigo || null
+    }
+
+    console.log('Enviando datos de venta:', ventaData)
+
+    const response = await $fetch('/api/ventas', {
+      method: 'POST',
+      body: ventaData
+    })
+
+    console.log('Respuesta del servidor:', response)
+
+    if (response.success) {
+      // Avanzar al paso de confirmación
+      pasoActual.value = 4
+      // El API devuelve la venta completa en response.data, que incluye el idventa
+      ventaGeneradaId.value = response.data?.idventa || undefined
+      console.log('Venta ID asignado:', ventaGeneradaId.value)
+      emit('venta-creada', response.data)
+    } else {
+      throw new Error(response.message || 'Error al crear la venta')
+    }
+  } catch (error: any) {
+    console.error('Error al crear venta:', error)
+    
+    // Mostrar error más detallado
+    let errorMessage = 'Error al crear la venta'
+    if (error.data?.message) {
+      errorMessage = error.data.message
+    } else if (error.message) {
+      errorMessage = error.message
+    }
+    
+    alert(errorMessage)
+  } finally {
+    procesando.value = false
+  }
+}
+
+const cancelar = () => {
+  emit('cancelar')
+}
+
+// Variables adicionales
+const ventaGeneradaId = ref<string | undefined>(undefined)
+
+// Método para actualizar datos desde los componentes hijos
+const actualizarDatos = (nuevosdatos: Partial<DatosVenta>) => {
+  Object.assign(datosVenta.value, nuevosdatos)
+}
+
+// Método para reiniciar la venta
+const reiniciarVenta = () => {
+  pasoActual.value = 0
+  datosVenta.value = {
+    tipoDocumento: '',
+    serie: '',
+    numero: '',
+    tipoReceptor: '',
+    documentoReceptor: '',
+    receptor: null,
+    tieneBeneficiario: false,
+    codigoBeneficiario: '',
+    beneficiario: null,
+    fechaEmision: new Date().toISOString().split('T')[0] || '',
+    metodoPago: '',
+    tipoOperacion: 'grabada',
+    detalles: [],
+    subtotal: 0,
+    igv: 0,
+    total: 0,
+    txtID_MONEDA: 'PEN',
+    tipocambio: 1
+  }
+  ventaGeneradaId.value = undefined
+}
+
+// Método para ir a la lista de ventas
+const irAListaVentas = () => {
+  navigateTo('/ingresos')
+}
+
+// Exponer métodos y datos para uso externo
+defineExpose({
+  datosVenta,
+  pasoActual,
+  siguientePaso,
+  pasoAnterior
+})
+
+// Cargar métodos de pago al inicializar el componente
+onMounted(async () => {
+  await obtenerMetodosPago()
+})
+</script>

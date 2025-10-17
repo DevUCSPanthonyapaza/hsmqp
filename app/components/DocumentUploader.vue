@@ -31,6 +31,7 @@
             Seleccionar archivo
           </label>
 
+          <!-- Archivo seleccionado nuevo -->
           <div v-if="(getDoc(tipo) && getDoc(tipo)!.file) || singleFile" class="flex items-center space-x-2">
             <svg class="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -44,6 +45,21 @@
               <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
+            </button>
+          </div>
+
+          <!-- Documento existente (solo si no hay archivo nuevo seleccionado) -->
+          <div v-else-if="existingFile && existingFile.url" class="flex items-center space-x-2">
+            <svg class="h-4 w-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd" />
+            </svg>
+            <span class="text-sm text-gray-600">{{ existingFile.nombre_archivo || 'Documento existente' }}</span>
+            <button
+              @click="viewExistingFile"
+              type="button"
+              class="text-blue-500 hover:text-blue-700 text-xs"
+            >
+              Ver
             </button>
           </div>
         </div>
@@ -119,9 +135,11 @@ const props = withDefaults(defineProps<{
   tipo?: string
   label?: string
   maxSize?: number
+  existingFile?: any // URL o información del documento existente
 }>(), {
   errors: () => ({}),
-  maxSize: 5 * 1024 * 1024
+  maxSize: 5 * 1024 * 1024,
+  existingFile: undefined
 })
 
 const emit = defineEmits<{
@@ -142,7 +160,8 @@ const documentos = ref<Record<string, DocumentConfig>>({
   matrimonio_civil: { file: null, required: false },
   antecedentes_penales: { file: null, required: false },
   antecedentes_judiciales: { file: null, required: false },
-  antecedentes_policiales: { file: null, required: false }
+  antecedentes_policiales: { file: null, required: false },
+  ficha_registro: { file: null, required: true }
 })
 
 const getDocumentLabel = (tipo: string): string => {
@@ -153,7 +172,8 @@ const getDocumentLabel = (tipo: string): string => {
     matrimonio_civil: 'Certificado de Matrimonio Civil',
     antecedentes_penales: 'Certificado de Antecedentes Penales',
     antecedentes_judiciales: 'Certificado de Antecedentes Judiciales',
-    antecedentes_policiales: 'Certificado de Antecedentes Policiales'
+    antecedentes_policiales: 'Certificado de Antecedentes Policiales',
+    ficha_registro: 'Ficha de Registro del Hermano'
   }
   return labels[tipo] || tipo
 }
@@ -193,6 +213,14 @@ const removeFile = (tipoKey: string) => {
   if (props.tipo) singleFile.value = null
   if (documentos.value[tipoKey]) documentos.value[tipoKey]!.file = null
   emit('update:modelValue', { ...(props as any).modelValue, [tipoKey]: null })
+}
+
+const viewExistingFile = () => {
+  if (props.existingFile && props.existingFile.url) {
+    window.open(props.existingFile.url, '_blank')
+  } else if (props.existingFile && props.existingFile.ruta_archivo) {
+    window.open(props.existingFile.ruta_archivo, '_blank')
+  }
 }
 
 // Helper to safely access the documentos config by possibly-undefined key
