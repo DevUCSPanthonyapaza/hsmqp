@@ -20,10 +20,10 @@ export default defineNuxtConfig({
     }
   },
 
-  devServer: {
-    host: '0.0.0.0',
-    port: 3000
-  },
+  //devServer: {
+  //  host: '0.0.0.0',
+  //  port: 3000
+  //},
 
   // Configuración de rutas para evitar hidratación en páginas autenticadas
   routeRules: {

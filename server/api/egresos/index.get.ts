@@ -12,7 +12,8 @@ export default defineEventHandler(async (event) => {
       idproveedor, 
       tipo_documento, 
       serie, 
-      numero 
+      numero,
+      estado
     } = query;
 
     // Construir la consulta base con JOIN a proveedor
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
         e.igv,
         e.total,
         e.moneda,
+        e.estado,
         p.razon_social as proveedor_nombre,
         p.numero_documento as proveedor_documento
       FROM egreso e
@@ -68,6 +70,11 @@ export default defineEventHandler(async (event) => {
     if (numero) {
       baseQuery += ' AND e.numero LIKE ?';
       params.push(`%${numero}%`);
+    }
+
+    if (estado) {
+      baseQuery += ' AND e.estado = ?';
+      params.push(estado);
     }
 
     // Consulta para contar el total
@@ -111,6 +118,11 @@ export default defineEventHandler(async (event) => {
       countParams.push(`%${numero}%`);
     }
 
+    if (estado) {
+      countQueryWithFilters += ' AND e.estado = ?';
+      countParams.push(estado);
+    }
+
     // Consulta paginada
     const limitNum = Number(limit) || 10;
     const offsetNum = Number(offset) || 0;
@@ -125,6 +137,10 @@ export default defineEventHandler(async (event) => {
     const egresosFormateados = results.map((egreso: any) => ({
       idegreso: egreso.idegreso,
       idproveedor: egreso.idproveedor,
+      proveedor: {
+        razon_social: egreso.proveedor_nombre,
+        numero_documento: egreso.proveedor_documento
+      },
       tipo_documento: egreso.tipo_documento,
       serie: egreso.serie,
       numero: egreso.numero,
@@ -135,10 +151,7 @@ export default defineEventHandler(async (event) => {
       igv: parseFloat(egreso.igv || 0),
       total: parseFloat(egreso.total || 0),
       moneda: egreso.moneda,
-      proveedor: {
-        nombre: egreso.proveedor_nombre,
-        documento: egreso.proveedor_documento
-      }
+      estado: egreso.estado,
     }));
 
     return {

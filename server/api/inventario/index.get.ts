@@ -92,7 +92,7 @@ export default defineEventHandler(async (event) => {
 
     // Ejecutar consultas
     const [inventariosResult, countResult] = await Promise.all([
-      executeQuery(inventariosQuery, [...params, limit.toString(), offset.toString()]),
+      executeQuery(inventariosQuery, [...params, limit, offset]),
       executeQuery(countQuery, params)
     ])
 

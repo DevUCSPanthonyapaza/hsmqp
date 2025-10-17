@@ -136,16 +136,71 @@
         @ir-ingresos="irAIngresos"
       />
     </div>
+
+    <!-- Botones de navegación -->
+    <div v-if="pasoActual < 4" class="flex justify-between pt-6 border-t mt-6">
+      <button
+        v-if="pasoActual > 0"
+        @click="pasoAnterior"
+        type="button"
+        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
+      >
+        Anterior
+      </button>
+      <div v-else></div>
+
+      <div class="flex space-x-3">
+        <button
+          @click="cancelar"
+          :disabled="pasoActual === 3 && procesando"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Cancelar
+        </button>
+        
+        <button
+          v-if="pasoActual < 3"
+          @click="siguientePaso"
+          :disabled="!puedeAvanzar"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Siguiente
+        </button>
+
+        <button
+          v-else-if="pasoActual === 3"
+          @click="finalizarVenta"
+          :disabled="procesando"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span v-if="procesando" class="flex items-center">
+            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+            Procesando...
+          </span>
+          <span v-else>Generar Venta</span>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import Paso1TipoDocumento from './Paso1TipoDocumento.vue'
-import Paso2Configuracion from './Paso2Configuracion.vue'
-import Paso3DetalleVenta from './Paso3DetalleVenta.vue'
-import Paso4Resumen from './Paso4Resumen.vue'
-import Paso5Exito from './Paso5Exito.vue'
+import { ref, computed, onMounted } from 'vue'
+import { useMetodosPago } from '~/composables/useMetodosPago'
+import Paso1DocumentoReceptor from './pasos/Paso1DocumentoReceptor.vue'
+import Paso2FechaMetodoPago from './pasos/Paso2FechaMetodoPago.vue'
+import Paso3DetallesVenta from './pasos/Paso3DetallesVenta.vue'
+import Paso4Previsualizacion from './pasos/Paso4Previsualizacion.vue'
+import Paso5Exito from './pasos/Paso5Exito.vue'
+
+// Tipos
+interface Paso {
+  titulo: string
+  descripcion: string
+}
 
 const emit = defineEmits(['paso-cambiado', 'venta-finalizada', 'cancelar'])
 
@@ -225,14 +280,10 @@ const receptorNombre = computed(() => {
     receptor_nombre_directo: datosVenta.value.paso1.receptor_nombre
   })
   
-  if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
-    console.log('👤 Hermano encontrado:', hermano)
-    if (hermano) {
-      // Usar apellidos (singular) en lugar de apellido_paterno/materno
-      return `${hermano.nombres} ${hermano.apellidos || ''}`
-    }
-  }
+  // Paso 2
+  fechaEmision: new Date().toISOString().split('T')[0] || '',
+  metodoPago: '',
+  tipoOperacion: 'gratuita',
   
   // Fallback al nombre directo
   return datosVenta.value.paso1.receptor_nombre || 'Sin nombre'
@@ -310,13 +361,16 @@ const actualizarDatosPaso3 = (datos: any) => {
 }
 
 const siguientePaso = () => {
-  if (pasoActual.value < pasos.length - 1) {
+  if (pasoActual.value >= 4) return
+  if (puedeAvanzar.value && pasoActual.value < pasos.length - 1) {
     pasoActual.value++
     emit('paso-cambiado', pasoActual.value)
   }
 }
 
-const anteriorPaso = () => {
+const pasoAnterior = () => {
+  // No permitir retroceder en el paso de éxito
+  if (pasoActual.value >= 4) return
   if (pasoActual.value > 0) {
     pasoActual.value--
     emit('paso-cambiado', pasoActual.value)
@@ -382,17 +436,9 @@ const procesarVenta = async () => {
   }
 }
 
-const cargarTiposDocumento = async () => {
-  try {
-    const response = await $fetch('/api/tipos-documento-ingreso', {
-      query: { estado: 1, limit: 100 }
-    })
-    if (response.success) {
-      tiposDocumento.value = response.data
-    }
-  } catch (error) {
-    console.error('Error al cargar tipos de documento:', error)
-  }
+const cancelar = () => {
+  if (pasoActual.value >= 4) return
+  emit('cancelar')
 }
 
 const cargarMetodosPago = async () => {
@@ -426,37 +472,24 @@ const reiniciar = () => {
   pasoActual.value = 0
   ingresoCreado.value = null
   datosVenta.value = {
-    paso1: {
-      tipo_documento_id: '',
-      serie: '',
-      numero: '',
-      tipo_receptor: 'hermano',
-      receptor_id: null,
-      receptor_tipo_documento: 'DNI',
-      receptor_numero_documento: '',
-      receptor_nombre: '',
-      hermanos_ids: []
-    },
-    paso2: {
-      fecha_emision: new Date().toISOString().split('T')[0],
-      metodo_pago_id: '',
-      tipo_pago: 'CONTADO',
-      tipo_operacion: 'CUOTA',
-      moneda: 'PEN',
-      tipo_cambio_compra: 0,
-      tipo_cambio_venta: 0,
-      observaciones: ''
-    },
-    paso3: {
-      detalles: [],
-      subtotal: 0,
-      igv: 0,
-      total: 0,
-      subtotal_soles: 0,
-      igv_soles: 0,
-      total_soles: 0,
-      aplicaIGV: true
-    }
+    tipoDocumento: '',
+    serie: '',
+    numero: '',
+    tipoReceptor: '',
+    documentoReceptor: '',
+    receptor: null,
+    tieneBeneficiario: false,
+    codigoBeneficiario: '',
+    beneficiario: null,
+    fechaEmision: new Date().toISOString().split('T')[0] || '',
+    metodoPago: '',
+    tipoOperacion: 'gratuita',
+    detalles: [],
+    subtotal: 0,
+    igv: 0,
+    total: 0,
+    txtID_MONEDA: 'PEN',
+    tipocambio: 1
   }
   emit('paso-cambiado', 0)
 }

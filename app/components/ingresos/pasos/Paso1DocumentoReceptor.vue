@@ -11,11 +11,12 @@
           </label>
           <select
             v-model="datosLocales.tipoDocumento"
-            @change="actualizarDatos"
+            @change="onCambioTipoDocumento"
             required
             class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="">Seleccionar...</option>
+            <option value="RECIBO">Recibo</option>
             <option value="BOLETA">Boleta de Venta</option>
             <option value="FACTURA">Factura</option>
             <option value="NOTA_CREDITO">Nota de Crédito</option>
@@ -409,6 +410,28 @@ import { ref, computed, watch } from 'vue'
 import type { CrearClienteRequest } from '~/shared/types/ingresos'
 import { TipoCliente } from '~/shared/types/ingresos'
 
+// Tipos auxiliares para beneficiarios y estado local
+interface BeneficiarioBusqueda {
+  id: string | number
+  nombre: string
+  codigo: string
+  direccion?: string
+  telefono?: string
+  correo?: string
+}
+
+interface DatosLocales {
+  tipoDocumento: string
+  serie: string
+  numero: string
+  tipoReceptor: string
+  documentoReceptor: string
+  receptor: any | null
+  tieneBeneficiario: boolean
+  codigoBeneficiario: string
+  beneficiario: BeneficiarioBusqueda | null
+}
+
 // Props
 interface Props {
   datosVenta: any
@@ -422,7 +445,7 @@ const emit = defineEmits<{
 }>()
 
 // Estado reactivo
-const datosLocales = ref({
+const datosLocales = ref<DatosLocales>({
   tipoDocumento: props.datosVenta.tipoDocumento || '',
   serie: props.datosVenta.serie || '',
   numero: props.datosVenta.numero || '',
@@ -437,7 +460,7 @@ const datosLocales = ref({
 const buscando = ref(false)
 const busquedaRealizada = ref(false)
 const resultadosBusqueda = ref<any[]>([])
-const resultadosBeneficiario = ref<any[]>([])
+const resultadosBeneficiario = ref<BeneficiarioBusqueda[]>([])
 const buscandoBeneficiario = ref(false)
 
 // Computed
@@ -464,6 +487,33 @@ const actualizarDatos = () => {
   emit('actualizar', {
     ...datosLocales.value
   })
+}
+
+// Correlativo sugerido al cambiar el tipo de documento
+const onCambioTipoDocumento = async () => {
+  // Limpiar serie y número si no hay tipo
+  if (!datosLocales.value.tipoDocumento) {
+    datosLocales.value.serie = ''
+    datosLocales.value.numero = ''
+    return actualizarDatos()
+  }
+
+  try {
+    const response = await $fetch('/api/ventas/correlativo', {
+      method: 'GET',
+      query: { tipoDocumento: datosLocales.value.tipoDocumento }
+    }) as { success: boolean; data?: any }
+
+    if (response.success && response.data?.sugerido) {
+      const { serie, numero } = response.data.sugerido
+      datosLocales.value.serie = serie || ''
+      datosLocales.value.numero = numero || ''
+    }
+  } catch (error) {
+    console.error('Error al obtener correlativo sugerido:', error)
+  } finally {
+    actualizarDatos()
+  }
 }
 
 const cambiarTipoReceptor = () => {
@@ -586,7 +636,7 @@ const buscarBeneficiario = async () => {
     })
     
     if (response.success && 'data' in response) {
-      resultadosBeneficiario.value = response.data
+      resultadosBeneficiario.value = (response.data || []) as BeneficiarioBusqueda[]
     } else {
       resultadosBeneficiario.value = []
     }
@@ -598,7 +648,7 @@ const buscarBeneficiario = async () => {
   }
 }
 
-const seleccionarBeneficiario = (beneficiario: any) => {
+const seleccionarBeneficiario = (beneficiario: BeneficiarioBusqueda) => {
   datosLocales.value.beneficiario = beneficiario
   resultadosBeneficiario.value = []
   actualizarDatos()

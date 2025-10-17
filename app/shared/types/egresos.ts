@@ -76,6 +76,7 @@ export interface Egreso {
   igv: number
   total: number
   moneda: TipoMoneda
+  estado: EstadoEgreso
 }
 
 export interface DetalleEgreso {
@@ -142,6 +143,7 @@ export interface CrearEgresoRequest {
   orden_compra?: string
   observaciones?: string
   moneda: TipoMoneda
+  estado?: EstadoEgreso
   // Detalles del egreso
   detalles: CrearDetalleEgresoRequest[]
   // Pagos opcionales
@@ -163,8 +165,9 @@ export interface CrearPagoEgresoRequest {
   observaciones?: string
 }
 
-export interface ActualizarEgresoRequest extends Partial<Omit<CrearEgresoRequest, 'detalles' | 'pagos'>> {
+export interface ActualizarEgresoRequest extends Partial<Omit<CrearEgresoRequest, 'pagos'>> {
   idegreso: string
+  detalles: CrearDetalleEgresoRequest[]
 }
 
 // ============================================
@@ -180,8 +183,10 @@ export interface ProveedorResponse {
 export interface ProveedoresResponse {
   success: boolean
   message: string
-  data?: Proveedor[]
-  total?: number
+  data?: {
+    proveedores: Proveedor[]
+    total: number
+  }
 }
 
 export interface ConceptoEgresoResponse {
@@ -260,6 +265,7 @@ export interface FiltrosEgreso {
   serie?: string
   numero?: string
   moneda?: TipoMoneda
+  estado?: EstadoEgreso
   page?: number
   limit?: number
 }

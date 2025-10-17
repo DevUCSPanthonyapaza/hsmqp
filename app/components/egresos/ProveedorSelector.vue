@@ -189,17 +189,17 @@ const buscarProveedores = async () => {
   try {
     // Detectar si es documento (solo dígitos) o razón social
     const esDocumento = /^\d+$/.test(term)
-    const query: any = { limit: 10 }
+    const query: any = { limit: 5 }
     if (esDocumento) {
       query.numero_documento = term
     } else {
-      query.razon_social = term
+      query.busqueda = term
     }
 
     const response = await $fetch('/api/proveedores', { query })
 
     if (response.success) {
-      proveedores.value = (response.data as Proveedor[]) || []
+      proveedores.value = (response.data?.proveedores as Proveedor[]) || []
     } else {
       proveedores.value = []
     }
