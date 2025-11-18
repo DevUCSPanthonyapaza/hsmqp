@@ -26,50 +26,71 @@ export const useAuth = () => {
     }, { immediate: false })
   }
 
-  // Inicializar autenticación
-  const initAuth = async () => {
-    if (!import.meta.client) return
-
-    isInitializing.value = true
-
-    try {
-      const storedToken = localStorage.getItem('auth_token')
-      
-      if (storedToken) {
-        token.value = storedToken
-        await verifyToken()
-      }
-    } catch (error) {
-      console.error('Error initializing auth:', error)
-      user.value = null
-      token.value = null
-    } finally {
-      isInitializing.value = false
-    }
+// En useAuth.ts - AGREGAR ESTE MÉTODO
+const clearExpiredToken = () => {
+  if (!import.meta.client) return
+  
+  const storedToken = localStorage.getItem('auth_token')
+  if (storedToken) {
+    console.log('🧹 Limpiando token expirado')
+    localStorage.removeItem('auth_token')
+    token.value = null
+    user.value = null
   }
+}
 
-  // Verificar token con el servidor
-  const verifyToken = async (): Promise<boolean> => {
-    if (!token.value) return false
+// Y modificar initAuth para usar esta función
+const initAuth = async () => {
+  if (!import.meta.client) return
 
-    try {
-      const response = await $fetch<AuthResponse>('/api/auth/me', {
-        headers: {
-          Authorization: `Bearer ${token.value}`
-        }
-      })
+  isInitializing.value = true
 
-      if (response.success && response.user) {
-        user.value = response.user
-        return true
-      } else {
-        return false
+  try {
+    const storedToken = localStorage.getItem('auth_token')
+    console.log('🔐 Token en localStorage:', storedToken)
+
+    if (storedToken) {
+      token.value = storedToken
+      const isValid = await verifyToken()
+      
+      // Si el token no es válido, limpiarlo
+      if (!isValid) {
+        console.log('❌ Token inválido, limpiando...')
+        clearExpiredToken()
       }
-    } catch (error) {
-      console.error('Error verificando token:', error)
+    } else {
+      console.log('❌ No hay token en localStorage')
+    }
+  } catch (error) {
+    console.error('Error initializing auth:', error)
+    clearExpiredToken() // Limpiar en caso de error
+  } finally {
+    isInitializing.value = false
+  }
+}
+
+const verifyToken = async (): Promise<boolean> => {
+  if (!token.value) return false
+
+  try {
+    console.log('🌐 Llamando a /api/auth/me...') // <-- AGREGAR
+    const response = await $fetch<AuthResponse>('/api/auth/me', {
+      headers: {
+        Authorization: `Bearer ${token.value}`
+      }
+    })
+
+    if (response.success && response.user) {
+      user.value = response.user
+      return true
+    } else {
       return false
     }
+  } catch (error) {
+    console.error('❌ Error verificando token:', error) // <-- AGREGAR
+    return false
   }
+}
 
   // Login
   const login = async (credentials: LoginRequest): Promise<AuthResponse> => {

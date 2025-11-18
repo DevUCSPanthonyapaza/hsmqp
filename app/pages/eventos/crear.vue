@@ -1,146 +1,237 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-background-light dark:bg-background-dark">
     <!-- Header -->
-    <div class="bg-white shadow-sm border-b border-gray-200">
+    <div class="bg-surface-light dark:bg-surface-dark shadow-sm border-b border-gray-200 dark:border-gray-700">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center py-6">
           <div>
-            <h1 class="text-2xl font-bold text-gray-900">Crear Nuevo Evento</h1>
-            <p class="mt-1 text-sm text-gray-500">
-              Completa la información para crear un nuevo evento
+            <h1 class="text-2xl font-bold text-text-light dark:text-text-dark">Crear Nuevo Evento</h1>
+            <p class="mt-1 text-sm text-subtle-light dark:text-subtle-dark">
+              Complete la información del nuevo evento
             </p>
           </div>
-          <NuxtLink
-            to="/eventos"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-            </svg>
-            Volver a Eventos
-          </NuxtLink>
+          <div class="flex gap-3">
+            <NuxtLink
+              to="/eventos"
+              class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-text-light bg-surface-light hover:bg-gray-50 transition-colors"
+            >
+              <span class="material-icons mr-2 text-lg">arrow_back</span>
+              Volver
+            </NuxtLink>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Formulario -->
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="bg-white shadow-sm rounded-lg">
-        <form @submit.prevent="guardarEvento" class="p-6 space-y-6">
-          <!-- Información básica -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Asunto *</label>
-              <input
-                v-model="formulario.asunto"
-                type="text"
-                required
-                maxlength="150"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Título del evento"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Evento *</label>
-              <select
-                v-model="formulario.codigo_tipo_evento"
-                @change="actualizarTipoEvento"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Seleccionar tipo</option>
-                <option v-for="tipo in tiposEventos" :key="tipo.id" :value="tipo.codigo_evento">
-                  {{ tipo.tipo_evento }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Fecha -->
-          <div class="grid grid-cols-1 md:grid-cols-1 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Fecha *</label>
-              <input
-                v-model="formulario.fecha"
-                type="date"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          <!-- Lugar y organizador -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Lugar</label>
-              <input
-                v-model="formulario.lugar"
-                type="text"
-                maxlength="150"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Ubicación del evento"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Organizado por</label>
-              <input
-                v-model="formulario.organizado_por"
-                type="text"
-                maxlength="150"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Nombre del organizador"
-              />
-            </div>
-          </div>
-
-          <!-- Horarios -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Hora de Inicio</label>
-              <input
-                v-model="formulario.inicio"
-                type="time"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Hora de Finalización</label>
-              <input
-                v-model="formulario.finalizado"
-                type="time"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          <!-- Descripción -->
+      <div class="bg-surface-light dark:bg-surface-dark rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <form @submit.prevent="crearEvento" class="space-y-8">
+          <!-- Información Básica -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-            <textarea
-              v-model="formulario.descripcion"
-              rows="4"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Descripción detallada del evento"
-            ></textarea>
+            <h3 class="text-lg font-medium text-text-light dark:text-text-dark mb-4">Información Básica</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Asunto del Evento *
+                </label>
+                <input
+                  v-model="formulario.asunto"
+                  type="text"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                  placeholder="Ej: Conferencia Anual"
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Tipo de Evento *
+                </label>
+                <select
+                  v-model="formulario.tipo_evento_id"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                >
+                  <option value="">Seleccione un tipo</option>
+                  <option v-for="tipo in tiposEventos" :key="tipo.codigo_evento" :value="tipo.codigo_evento">
+                    {{ tipo.tipo_evento }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Descripción
+                </label>
+                <textarea
+                  v-model="formulario.descripcion"
+                  rows="3"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                  placeholder="Descripción detallada del evento..."
+                ></textarea>
+              </div>
+            </div>
           </div>
 
-          <!-- Botones de acción -->
-          <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+          <!-- Fecha y Hora -->
+          <div>
+            <h3 class="text-lg font-medium text-text-light dark:text-text-dark mb-4">Fecha y Hora</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Fecha del Evento *
+                </label>
+                <input
+                  v-model="formulario.fecha"
+                  type="date"
+                  required
+                  :min="fechaMinima"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Hora de Inicio *
+                </label>
+                <input
+                  v-model="formulario.inicio"
+                  type="time"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Hora de Fin
+                </label>
+                <input
+                  v-model="formulario.fin"
+                  type="time"
+                  :min="formulario.inicio"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Ubicación y Responsable -->
+          <div>
+            <h3 class="text-lg font-medium text-text-light dark:text-text-dark mb-4">Ubicación y Responsable</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Lugar/Salón *
+                </label>
+                <select
+                  v-model="formulario.salon_id"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                >
+                  <option value="">Seleccione un salón</option>
+                  <option v-for="salon in salones" :key="salon.id" :value="salon.id">
+                    {{ salon.nombre }} - Capacidad: {{ salon.capacidad }}
+                  </option>
+                </select>
+                <p v-if="salonSeleccionado" class="mt-1 text-sm text-subtle-light dark:text-subtle-dark">
+                  {{ salonSeleccionado.descripcion }}
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                  Responsable *
+                </label>
+                <select
+                  v-model="formulario.responsable_id"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                >
+                  <option value="">Seleccione un responsable</option>
+                  <option v-for="hermano in hermanos" :key="hermano.id" :value="hermano.id">
+                    {{ hermano.nombre_completo }} - {{ hermano.cargo }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Configuraciones Adicionales -->
+          <div>
+            <h3 class="text-lg font-medium text-text-light dark:text-text-dark mb-4">Configuraciones Adicionales</h3>
+            <div class="space-y-4">
+              <div class="flex items-center">
+                <input
+                  v-model="formulario.requiere_asistencia"
+                  type="checkbox"
+                  class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                />
+                <label class="ml-2 text-sm text-text-light dark:text-text-dark">
+                  Requiere registro de asistencia
+                </label>
+              </div>
+
+              <div class="flex items-center">
+                <input
+                  v-model="formulario.es_publico"
+                  type="checkbox"
+                  class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                />
+                <label class="ml-2 text-sm text-text-light dark:text-text-dark">
+                  Evento público (visible para todos los hermanos)
+                </label>
+              </div>
+
+              <div v-if="formulario.requiere_asistencia" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                    Capacidad máxima
+                  </label>
+                  <input
+                    v-model.number="formulario.capacidad_maxima"
+                    type="number"
+                    min="1"
+                    :max="capacidadMaximaSalon"
+                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                    placeholder="Ej: 100"
+                  />
+                  <p v-if="salonSeleccionado" class="mt-1 text-xs text-subtle-light dark:text-subtle-dark">
+                    Capacidad del salón: {{ salonSeleccionado.capacidad }} personas
+                  </p>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-text-light dark:text-text-dark mb-2">
+                    Código de acceso (opcional)
+                  </label>
+                  <input
+                    v-model="formulario.codigo_acceso"
+                    type="text"
+                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-background-light dark:bg-background-dark"
+                    placeholder="Código para registro"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botones de Acción -->
+          <div class="flex justify-end gap-3 pt-6 border-t border-gray-200 d">
             <NuxtLink
               to="/eventos"
-              class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+              class="px-6 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg text-text-light  bg-surface-light hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
             >
               Cancelar
             </NuxtLink>
             <button
               type="submit"
-              :disabled="guardando"
-              class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+              :disabled="cargando || !formularioValido"
+              class="px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg bg-purple-800 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {{ guardando ? 'Guardando...' : 'Crear Evento' }}
+              <span v-if="cargando" class="animate-spin mr-2">⟳</span>
+              {{ cargando ? 'Creando...' : 'Crear Evento' }}
             </button>
           </div>
         </form>
@@ -150,69 +241,142 @@
 </template>
 
 <script setup lang="ts">
-// Middleware de autenticación
 definePageMeta({
   middleware: 'auth'
 })
 
-// Estados reactivos
-const guardando = ref(false)
-const tiposEventos = ref<any[]>([])
+const cargando = ref(false)
+const eventosStore = useEventos()
 
-// Formulario reactivo
-const formulario = ref({
-  codigo_tipo_evento: '',
-  tipo_evento: '',
+// Formulario
+const formulario = reactive({
   asunto: '',
   descripcion: '',
+  tipo_evento_id: '',
   fecha: '',
-  lugar: '',
   inicio: '',
-  finalizado: '',
-  organizado_por: ''
+  fin: '',
+  salon_id: '',
+  responsable_id: '',
+  requiere_asistencia: true,
+  es_publico: true,
+  capacidad_maxima: null as number | null,
+  codigo_acceso: ''
 })
 
-// Actualizar tipo de evento cuando se selecciona
-const actualizarTipoEvento = () => {
-  const tipoSeleccionado = tiposEventos.value.find(tipo => tipo.codigo_evento === formulario.value.codigo_tipo_evento)
-  if (tipoSeleccionado) {
-    formulario.value.tipo_evento = tipoSeleccionado.tipo_evento
+// Datos cargados
+const tiposEventos = ref<any[]>([])
+const salones = ref<any[]>([])
+const hermanos = ref<any[]>([])
+
+// Computed
+const salonSeleccionado = computed(() => {
+  const aux = salones.value.find(s => s.id === formulario.salon_id)
+  formulario.capacidad_maxima = aux?.capacidad || null
+  return aux
+})
+
+const capacidadMaximaSalon = computed(() => {
+  console.log('Calculando capacidad máxima del salón seleccionado...', salonSeleccionado.value)
+  return salonSeleccionado.value?.capacidad || 0
+})
+
+const fechaMinima = computed(() => {
+  return new Date().toISOString().split('T')[0]
+})
+
+const formularioValido = computed(() => {
+  return formulario.asunto &&
+         formulario.tipo_evento_id &&
+         formulario.fecha &&
+         formulario.inicio &&
+         formulario.salon_id &&
+         formulario.responsable_id
+})
+
+// Método simple para mostrar mensajes
+const mostrarMensaje = (mensaje: string, tipo: 'success' | 'error' | 'warning' = 'success') => {
+  if (tipo === 'error') {
+    alert(`❌ ${mensaje}`)
+  } else if (tipo === 'warning') {
+    alert(`⚠️ ${mensaje}`)
+  } else {
+    alert(`✅ ${mensaje}`)
   }
 }
 
-// Cargar tipos de eventos
-const cargarTiposEventos = async () => {
+const cargarDatosIniciales = async () => {
   try {
-    const response = await $fetch('/api/evento-tipos?estado=ACTIVO') as any
-    tiposEventos.value = response.data || []
+    console.log('Cargando datos iniciales...')
+    
+    // Cargar tipos de evento
+    tiposEventos.value = await eventosStore.obtenerTiposEvento()
+    console.log('Tipos de evento cargados:', tiposEventos.value)
+    
+    // Cargar salones
+    salones.value = await eventosStore.obtenerSalones(true)
+    console.log('Salones cargados:', salones.value)
+    
+    // Cargar hermanos
+    hermanos.value = await eventosStore.obtenerHermanos()
+    console.log('Hermanos cargados:', hermanos.value)
+    
   } catch (error) {
-    console.error('Error al cargar tipos de eventos:', error)
+    console.error('Error al cargar datos iniciales:', error)
+    mostrarMensaje('Error al cargar datos del formulario', 'error')
   }
 }
 
-// Guardar evento
-const guardarEvento = async () => {
-  try {
-    guardando.value = true
-    
-    const response = await $fetch('/api/eventos', {
-      method: 'POST',
-      body: formulario.value
-    }) as any
-    
-    if (response?.success) {
-      // Redirigir a la lista de eventos
-      await navigateTo('/eventos')
+const crearEvento = async () => {
+  if (!formularioValido.value) {
+    mostrarMensaje('Por favor complete todos los campos requeridos', 'warning')
+    return
+  }
+
+  // Validar que la hora de fin sea posterior a la de inicio
+  if (formulario.fin && formulario.inicio >= formulario.fin) {
+    mostrarMensaje('La hora de fin debe ser posterior a la hora de inicio', 'warning')
+    return
+  }
+
+  // Validar capacidad
+  if (formulario.requiere_asistencia && formulario.capacidad_maxima) {
+    if (formulario.capacidad_maxima > capacidadMaximaSalon.value) {
+      mostrarMensaje(`La capacidad máxima no puede superar la del salón (${capacidadMaximaSalon.value})`, 'warning')
+      return
     }
-  } catch (error) {
+  }
+
+  cargando.value = true
+  
+  try {
+    console.log('Creando evento con datos:', formulario)
+    
+    // Usar el composable para crear el evento
+    const resultado = await eventosStore.crearEvento(formulario)
+    
+    if (resultado) {
+      mostrarMensaje('Evento creado exitosamente')
+      
+      // Redirigir al listado de eventos
+      await navigateTo('/eventos')
+    } else {
+      throw new Error('No se pudo crear el evento')
+    }
+    
+  } catch (error: any) {
     console.error('Error al crear evento:', error)
+    mostrarMensaje(error.message || 'Error al crear el evento', 'error')
   } finally {
-    guardando.value = false
+    cargando.value = false
   }
 }
 
-// Cargar datos al montar el componente
+// Ciclo de vida
 onMounted(() => {
-  cargarTiposEventos()
+  // Establecer fecha mínima como hoy
+  formulario.fecha = fechaMinima.value
+  // Cargar datos necesarios
+  cargarDatosIniciales()
 })
 </script>

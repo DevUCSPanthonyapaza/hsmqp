@@ -1,80 +1,78 @@
+// utils/database.ts
 import mysql from 'mysql2/promise'
-import { useRuntimeConfig } from '#imports'
 
 let pool: mysql.Pool | null = null
 
-function getPool(): mysql.Pool {
+export function getPool() {
   if (!pool) {
-    const config = useRuntimeConfig()
-
-    console.log('🔍 DEBUG - Creando pool de conexiones:', {
-      dbHost: config.dbHost,
-      dbPort: config.dbPort,
-      dbUser: config.dbUser,
-      dbPassword: config.dbPassword ? '[EXISTE]' : '[VACÍO]',
-      dbName: config.dbName,
-      //socketPath: '/Applications/MAMP/tmp/mysql/mysql.sock'
-    })
-
     pool = mysql.createPool({
-      host: config.dbHost,
-      port: parseInt(config.dbPort),
-      user: config.dbUser,
-      password: config.dbPassword,
-      database: config.dbName,
-      charset: 'utf8mb4',
+      host: process.env.DB_HOST || 'localhost',
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASSWORD || '',
+      database: process.env.DB_NAME || 'hermandad',
       waitForConnections: true,
-      connectionLimit: 10, // Ajusta según tu carga
+      connectionLimit: 15,
       queueLimit: 0,
-      //socketPath: '/Applications/MAMP/tmp/mysql/mysql.sock'
-      //acquireTimeout: 60000, // 60 segundos
-      //timeout: 60000, // 60 segundos
-      //reconnect: true
-    })
-
-    // Manejar eventos del pool
-    pool.on('connection', (connection) => {
-      console.log('🔗 Nueva conexión establecida como id ' + connection.threadId)
-    })
-
-    pool.on('error', (err: any) => {
-      console.error('❌ Error en el pool de conexiones:', err)
-      if (err.code === 'PROTOCOL_CONNECTION_LOST') {
-        console.log('🔄 Reconectando...')
-      }
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0
     })
   }
   return pool
 }
 
-// Mantener la función getConnection para compatibilidad con código existente
-export async function getConnection(): Promise<mysql.PoolConnection> {
-  const poolInstance = getPool()
-  return await poolInstance.getConnection()
+export async function executeQuery<T = any>(query: string, params: any[] = []): Promise<T[]> {
+  try {
+    const pool = getPool()
+    const [rows] = await pool.execute(query, params)
+    return rows as T[]
+  } catch (error) {
+    console.error('Error ejecutando query:', error)
+    throw error
+  }
 }
 
-export async function executeQuery<T = any>(
-  query: string, 
-  params: any[] = []
-): Promise<T[]> {
-  const poolInstance = getPool()
-  const [rows] = await poolInstance.execute(query, params)
-  return rows as T[]
+export async function executeTransaction<T = any>(queries: { query: string; params: any[] }[]): Promise<void> {
+  const connection = await getPool().getConnection()
+  
+  try {
+    await connection.beginTransaction()
+
+    for (const { query, params } of queries) {
+      await connection.execute(query, params)
+    }
+
+    await connection.commit()
+  } catch (error) {
+    await connection.rollback()
+    throw error
+  } finally {
+    connection.release()
+  }
 }
 
-export async function executeQuerySingle<T = any>(
-  query: string, 
-  params: any[] = []
-): Promise<T | null> {
-  const results = await executeQuery<T>(query, params)
-  return results.length > 0 ? results[0] : null
+export async function executeQuerySingle<T = any>(query: string, params: any[] = []): Promise<T | null> {
+  try {
+    const results = await executeQuery<T>(query, params)
+    return results.length > 0 ? results[0] : null
+  } catch (error) {
+    console.error('Error ejecutando query single:', error)
+    throw error
+  }
 }
 
-// Función para cerrar el pool (útil para testing o shutdown)
-export async function closePool(): Promise<void> {
+export async function getConnection() {
+  try {
+    const pool = getPool()
+    return await pool.getConnection()
+  } catch (error) {
+    console.error('Error obteniendo conexión:', error)
+    throw error
+  }
+}
+
+export async function closePool() {
   if (pool) {
     await pool.end()
     pool = null
-    console.log('🔒 Pool de conexiones cerrado')
   }
 }

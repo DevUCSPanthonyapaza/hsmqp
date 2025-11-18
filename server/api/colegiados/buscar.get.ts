@@ -8,39 +8,51 @@ export default defineEventHandler(async (event) => {
     if (!codigo) {
       return {
         success: false,
-        message: 'El código es requerido'
+        message: 'El código es requerido',
+        data: []
       }
     }
 
-    // Buscar colegiados activos por código usando las tablas correctas
+    // Búsqueda dinámica por fragmentos de código o DNI
+    // Solo usa tablas hermandad: colegiado_data, colegiado_asignaciones, colegiado_categorias
     const sql = `
       SELECT DISTINCT
-        ca.id,
-        cd.codigo,
+        cd.colegiado_id as id,
+        cd.codigo as codigo,
         CONCAT(cd.nombres, ' ', cd.apellidos) as nombre,
         cd.dni,
-        ca.email,
+        cd.email,
+        cd.telefono,
         cd.celular,
-        CONCAT_WS(', ', cr.direccion, cr.distrito, cr.provincia, cr.region) as direccion
-      FROM colegiado_auth ca
-      INNER JOIN colegiado_data cd ON ca.id = cd.colegiado_id
-      LEFT JOIN colegiado_residencia cr ON cd.colegiado_id = cr.colegiado_id
-      WHERE cd.codigo LIKE ? AND ca.active = 1
+        cd.estado,
+        GROUP_CONCAT(DISTINCT cc.nombre) as categorias
+      FROM colegiado_data cd
+      LEFT JOIN colegiado_asignaciones ca ON cd.colegiado_id = ca.colegiado_id
+      LEFT JOIN colegiado_categorias cc ON ca.categoria_id = cc.id
+      WHERE (
+        cd.codigo LIKE ? 
+        OR cd.dni LIKE ?
+        OR CONCAT(cd.nombres, ' ', cd.apellidos) LIKE ?
+      )
+      AND cd.estado IN ('activo', 'suspendido')
+      GROUP BY cd.colegiado_id
       ORDER BY cd.codigo
-      LIMIT 10
+      LIMIT 20
     `
 
-    const colegiados = await executeQuery(sql, [`%${codigo}%`])
+    const colegiados = await executeQuery(sql, [`%${codigo}%`, `%${codigo}%`, `%${codigo}%`])
 
     return {
       success: true,
-      data: colegiados
+      data: colegiados,
+      total: colegiados.length
     }
   } catch (error: any) {
     console.error('Error al buscar colegiados:', error)
     return {
       success: false,
-      message: 'Error interno del servidor'
+      message: 'Error interno del servidor',
+      data: []
     }
   }
 })

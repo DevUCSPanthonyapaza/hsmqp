@@ -1,0 +1,57 @@
+
+> dev
+> nuxt dev
+
+[nuxi] Nuxt 4.1.0 with Nitro 2.12.5
+
+  ➜ Local:    http://localhost:3000/
+  ➜ Network:  use --host to expose
+
+  ➜ DevTools: press Shift + Option + D in the browser (v2.6.3)
+
+ℹ Nuxt Icon server bundle mode is set to local
+✔ Nuxt Icon discovered local-installed 1 collections: heroicons
+✔ Vite client built in 65ms
+✔ Vite server built in 68ms
+[nitro] ✔ Nuxt Nitro server built in 6146ms
+ℹ Vite client warmed up in 4ms
+ℹ Vite server warmed up in 292ms
+🔍 DEBUG - Creando pool de conexiones: {
+  dbHost: 'localhost',
+  dbPort: '3306',
+  dbUser: 'hsmaqp',
+  dbPassword: '[EXISTE]',
+  dbName: 'hsmaqp'
+}
+🔗 Nueva conexión establecida como id 73
+WARN  [h3] Implicit event handler conversion is deprecated. Use eventHandler() or fromNodeMiddleware() to define event handlers.  
+     Handler: async (event) => {
+  const path = resolve(process.cwd(), "public", "estados.json");
+  try {
+    const raw = await readFile(path, "utf-8");
+    const data = JSON.parse(raw);
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, message: (err == null ? void 0 : err.message) || "Error reading estados" };
+  }
+}
+WARN  [h3] Implicit event handler conversion is deprecated. Use eventHandler() or fromNodeMiddleware() to define event handlers.  
+     Handler: async (event) => {
+  const body = await readBody(event);
+  const valor = ((body == null ? void 0 : body.valor) || "").toString().trim().toLowerCase();
+  if (!valor) return { success: false, message: "Valor requerido" };
+  const path = resolve(process.cwd(), "public", "estados.json");
+  try {
+    const raw = await readFile(path, "utf-8");
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) throw new Error("Formato inv\xE1lido");
+    if (arr.includes(valor)) return { success: false, message: "Estado ya existe" };
+    arr.push(valor);
+    await writeFile(path, JSON.stringify(arr, null, 2), "utf-8");
+    return { success: true, data: valor };
+  } catch (err) {
+    return { success: false, message: (err == null ? void 0 : err.message) || "Error escribiendo estados" };
+  }
+}
+🔗 Nueva conexión establecida como id 75
+🔗 Nueva conexión establecida como id 74

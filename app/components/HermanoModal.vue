@@ -66,7 +66,6 @@
                     <button @click="downloadQR" class="btn-secondary text-xs py-1 px-2">
                       📥 Descargar QR
                     </button>
-                    <!-- BOTÓN VER QR AGREGADO AQUÍ -->
                     <button @click="showQRModal = true" class="btn-secondary text-xs py-1 px-2">
                       🔍 Ver QR
                     </button>
@@ -76,12 +75,16 @@
                   <div class="w-full space-y-3">
                     <div>
                       <div class="text-xs text-gray-500 uppercase tracking-wide">Código</div>
-                      <div class="font-mono font-bold text-purple-700">{{ hermanoData?.codigo || '—' }}</div>
+                      <div class="font-mono font-bold text-purple-700">{{ hermanoData?.codigo || hermanoData?.codigo_hermano || '—' }}</div>
                     </div>
                     <div>
                       <div class="text-xs text-gray-500 uppercase tracking-wide">DNI</div>
                       <div class="font-semibold">{{ hermanoData?.dni || '—' }}</div>
                     </div>
+                    <div>
+                        <label class="field-label">Estado</label>
+                        <div class="field-value">{{ hermanoData?.estado || 'No especificado' }}</div>
+                      </div>
                   </div>
                 </div>
 
@@ -120,12 +123,12 @@
                         <div class="field-value">{{ edad }}</div>
                       </div>
                       <div>
-                        <label class="field-label">Cuadrilla</label>
-                        <div class="field-value">{{ hermanoData?.cuadrilla || 'No especificado' }}</div>
+                        <label class="field-label">Denominación</label>
+                        <div class="field-value">{{ denominacion || 'No especificado' }}</div>
                       </div>
                       <div>
-                        <label class="field-label">Teléfono</label>
-                        <div class="field-value">{{ hermanoData?.telefono || 'No especificado' }}</div>
+                        <label class="field-label">Cuadrilla</label>
+                        <div class="field-value">{{ hermanoData?.cuadrilla || 'No especificado' }}</div>
                       </div>
                     </div>
 
@@ -138,6 +141,10 @@
                       <div>
                         <label class="field-label">Dirección</label>
                         <div class="field-value">{{ hermanoData?.direccion || 'No especificado' }}</div>
+                      </div>
+                      <div>
+                        <label class="field-label">Teléfono</label>
+                        <div class="field-value">{{ hermanoData?.telefono || hermanoData?.celular || 'No especificado' }}</div>
                       </div>
                     </div>
                   </div>
@@ -155,29 +162,29 @@
                       </svg>
                     </button>
                     <div v-if="openSections.emergencia" class="px-5 pb-4">
-                      <div v-if="hermanoData?.contactoEmergencia" class="grid grid-cols-2 gap-4 text-sm">
+                      <div v-if="hermanoData?.contactoEmergencia || hermanoData?.contacto_emergencia_nombre" class="grid grid-cols-2 gap-4 text-sm">
                         <div>
                           <label class="field-label">Nombre</label>
-                          <div class="field-value">{{ hermanoData.contactoEmergencia.nombre }}</div>
+                          <div class="field-value">{{ hermanoData.contactoEmergencia?.nombre || hermanoData.contacto_emergencia_nombre || 'No especificado' }}</div>
                         </div>
                         <div>
                           <label class="field-label">Teléfono</label>
-                          <div class="field-value">{{ hermanoData.contactoEmergencia.telefono }}</div>
+                          <div class="field-value">{{ hermanoData.contactoEmergencia?.telefono || hermanoData.telefono_emergencia || 'No especificado' }}</div>
                         </div>
                         <div>
                           <label class="field-label">Parentesco</label>
-                          <div class="field-value">{{ hermanoData.contactoEmergencia.parentesco }}</div>
+                          <div class="field-value">{{ hermanoData.contactoEmergencia?.parentesco || hermanoData.parentesco_emergencia || 'No especificado' }}</div>
                         </div>
                         <div>
                           <label class="field-label">Dirección</label>
-                          <div class="field-value">{{ hermanoData.contactoEmergencia.direccion || 'No especificado' }}</div>
+                          <div class="field-value">{{ hermanoData.contactoEmergencia?.direccion || 'No especificado' }}</div>
                         </div>
                       </div>
                       <div v-else class="text-sm text-gray-500 py-2">No hay contacto de emergencia registrado</div>
                     </div>
                   </div>
 
-                  <!-- Información religiosa -->
+                  <!-- Información religiosa CORREGIDA -->
                   <div class="card-modal overflow-hidden">
                     <button @click="toggleSection('religiosa')" class="w-full px-5 py-3 flex items-center justify-between text-left">
                       <h4 class="font-semibold text-gray-700">⛪ Información Religiosa</h4>
@@ -187,38 +194,60 @@
                       </svg>
                     </button>
                     <div v-if="openSections.religiosa" class="px-5 pb-4">
+                      <!-- Sacramentos con documentos -->
                       <div class="grid grid-cols-3 gap-4 mb-4">
                         <div class="text-center">
                           <div class="field-label">Bautizo</div>
-                          <div class="text-2xl mt-1">{{ sacramentoIcon(hermanoData?.informacionReligiosa?.bautizo) }}</div>
+                          <div class="text-2xl mt-1">{{ sacramentoIcon(hasDocumentoReligioso('bautizo')) }}</div>
+                          <div v-if="hasDocumentoReligioso('bautizo')" class="mt-1">
+                            <button @click="viewDocumentoReligioso('bautizo')" class="btn-secondary text-xs py-1 px-2">
+                              👁️ Ver
+                            </button>
+                          </div>
                         </div>
                         <div class="text-center">
                           <div class="field-label">Comunión</div>
-                          <div class="text-2xl mt-1">{{ sacramentoIcon(hermanoData?.informacionReligiosa?.comunion) }}</div>
+                          <div class="text-2xl mt-1">{{ sacramentoIcon(hasDocumentoReligioso('primera_comunion')) }}</div>
+                          <div v-if="hasDocumentoReligioso('primera_comunion')" class="mt-1">
+                            <button @click="viewDocumentoReligioso('primera_comunion')" class="btn-secondary text-xs py-1 px-2">
+                              👁️ Ver
+                            </button>
+                          </div>
                         </div>
                         <div class="text-center">
                           <div class="field-label">Confirmación</div>
-                          <div class="text-2xl mt-1">{{ sacramentoIcon(hermanoData?.informacionReligiosa?.confirmacion) }}</div>
+                          <div class="text-2xl mt-1">{{ sacramentoIcon(hasDocumentoReligioso('confirmacion')) }}</div>
+                          <div v-if="hasDocumentoReligioso('confirmacion')" class="mt-1">
+                            <button @click="viewDocumentoReligioso('confirmacion')" class="btn-secondary text-xs py-1 px-2">
+                              👁️ Ver
+                            </button>
+                          </div>
                         </div>
                       </div>
+                      
+                      <!-- Información adicional -->
                       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div>
+                          <label class="field-label">Participa en Parroquia</label>
+                          <div class="field-value">{{ participaParroquiaText }}</div>
+                        </div>
+                        <div>
                           <label class="field-label">Parroquia</label>
-                          <div class="field-value">{{ hermanoData?.informacionReligiosa?.parroquia || 'No especificado' }}</div>
+                          <div class="field-value">{{ hermanoData?.nombre_parroquia || 'No especificado' }}</div>
                         </div>
                         <div>
-                          <label class="field-label">Grupos</label>
-                          <div class="field-value">{{ hermanoData?.informacionReligiosa?.grupos || 'No especificado' }}</div>
+                          <label class="field-label">Miembro de Comunidad</label>
+                          <div class="field-value">{{ miembroComunidadText }}</div>
                         </div>
-                        <div>
-                          <label class="field-label">Fecha Ingreso</label>
-                          <div class="field-value">{{ hermanoData?.informacionReligiosa?.fechaIngreso || 'No especificado' }}</div>
+                        <div v-if="hermanoData?.nombre_comunidad" class="md:col-span-3">
+                          <label class="field-label">Comunidad</label>
+                          <div class="field-value">{{ hermanoData.nombre_comunidad }}</div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Antecedentes -->
+                  <!-- Antecedentes CORREGIDO -->
                   <div class="card-modal overflow-hidden">
                     <button @click="toggleSection('antecedentes')" class="w-full px-5 py-3 flex items-center justify-between text-left">
                       <h4 class="font-semibold text-gray-700">📄 Antecedentes</h4>
@@ -231,17 +260,49 @@
                       <div class="space-y-3">
                         <div v-if="loadingDocs" class="text-sm text-gray-500 py-2">Cargando documentos...</div>
                         <template v-else>
-                          <div v-for="tipo in ['penales','policiales','laborales']" :key="tipo" 
-                               class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <!-- Antecedentes penales -->
+                          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                             <div class="flex items-center gap-3">
-                              <div class="w-3 h-3 rounded-full" :class="documentosExistentes[tipo] ? 'bg-green-500' : 'bg-gray-300'"></div>
-                              <div class="font-medium capitalize">{{ tipo }}</div>
+                              <div class="w-3 h-3 rounded-full" :class="hasDocumentoAntecedente('antecedentes_penales') ? 'bg-green-500' : 'bg-gray-300'"></div>
+                              <div class="font-medium">Antecedentes Penales</div>
                             </div>
                             <div>
-                              <button v-if="documentosExistentes[tipo]" 
-                                      @click.prevent="viewDocument(tipo)" 
+                              <button v-if="hasDocumentoAntecedente('antecedentes_penales')" 
+                                      @click.prevent="viewDocument('antecedentes_penales')" 
                                       class="btn-secondary text-xs py-1 px-3">
-                                Ver documento
+                                👁️ Ver documento
+                              </button>
+                              <span v-else class="text-sm text-gray-500">No subido</span>
+                            </div>
+                          </div>
+                          
+                          <!-- Antecedentes judiciales -->
+                          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                              <div class="w-3 h-3 rounded-full" :class="hasDocumentoAntecedente('antecedentes_judiciales') ? 'bg-green-500' : 'bg-gray-300'"></div>
+                              <div class="font-medium">Antecedentes Judiciales</div>
+                            </div>
+                            <div>
+                              <button v-if="hasDocumentoAntecedente('antecedentes_judiciales')" 
+                                      @click.prevent="viewDocument('antecedentes_judiciales')" 
+                                      class="btn-secondary text-xs py-1 px-3">
+                                👁️ Ver documento
+                              </button>
+                              <span v-else class="text-sm text-gray-500">No subido</span>
+                            </div>
+                          </div>
+                          
+                          <!-- Antecedentes policiales -->
+                          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                              <div class="w-3 h-3 rounded-full" :class="hasDocumentoAntecedente('antecedentes_policiales') ? 'bg-green-500' : 'bg-gray-300'"></div>
+                              <div class="font-medium">Antecedentes Policiales</div>
+                            </div>
+                            <div>
+                              <button v-if="hasDocumentoAntecedente('antecedentes_policiales')" 
+                                      @click.prevent="viewDocument('antecedentes_policiales')" 
+                                      class="btn-secondary text-xs py-1 px-3">
+                                👁️ Ver documento
                               </button>
                               <span v-else class="text-sm text-gray-500">No subido</span>
                             </div>
@@ -304,7 +365,7 @@
       </div>
     </transition>
 
-    <!-- MODAL DE QR AGREGADO AQUÍ -->
+    <!-- Modal de QR -->
     <transition name="overlay-fade">
       <div v-if="showQRModal" class="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" @click="showQRModal = false">
         <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6" @click.stop>
@@ -340,7 +401,7 @@
             <!-- Información del Hermano -->
             <div class="text-center mb-4">
               <p class="font-semibold text-gray-800">{{ displayName }}</p>
-              <p class="text-sm text-gray-600">{{ hermanoData?.codigo || '—' }}</p>
+              <p class="text-sm text-gray-600">{{ hermanoData?.codigo || hermanoData?.codigo_hermano || '—' }}</p>
             </div>
 
             <!-- Instrucciones -->
@@ -391,7 +452,7 @@ const openSections = ref({
   antecedentes: false
 })
 
-// VARIABLE PARA CONTROLAR EL MODAL DE QR AGREGADA AQUÍ
+// Variables para controlar modales
 const showQRModal = ref(false)
 
 const toggleSection = (section: string) => {
@@ -432,20 +493,42 @@ const edad = computed(() => {
   return `${y} años`
 })
 
-const sacramentoIcon = (v: any) => v === true ? '✅' : v === false ? '❌' : '—'
+// Computed para la denominación
+const denominacion = computed(() => {
+  // Primero intentar desde las categorías del hermano
+  if (hermanoData.value?.categorias && Array.isArray(hermanoData.value.categorias)) {
+    const categoriaConDenominacion = hermanoData.value.categorias.find((cat: any) => cat.denominacion)
+    if (categoriaConDenominacion) {
+      return categoriaConDenominacion.denominacion
+    }
+  }
+  
+  // Si no hay en categorías, buscar en datos directos
+  return hermanoData.value?.denominacion || hermanoData.value?.categoria_denominacion || 'No especificado'
+})
+
+const sacramentoIcon = (v: any) => {
+  if (v === true || v === 1) return '✅'
+  if (v === false || v === 0) return '❌'
+  if (typeof v === 'string' && v.toLowerCase() === 'si') return '✅'
+  if (typeof v === 'string' && v.toLowerCase() === 'no') return '❌'
+  return '—'
+}
 
 const estadoLabel = computed(() => {
   const s = (hermanoData.value?.estado || '').toString().toLowerCase()
   if (s.includes('activo')) return 'ACTIVO'
   if (s.includes('moroso')) return 'MOROSO'
   if (s.includes('pendiente')) return 'PENDIENTE'
+  if (s.includes('habilitado')) return 'HABILITADO'
+  if (s.includes('suspendido')) return 'SUSPENDIDO'
   return hermanoData.value?.estado || '—'
 })
 
 const estadoClass = computed(() => {
   const s = (hermanoData.value?.estado || '').toString().toLowerCase()
-  if (s.includes('activo')) return 'bg-green-100 text-green-800 border border-green-200'
-  if (s.includes('moroso')) return 'bg-red-100 text-red-800 border border-red-200'
+  if (s.includes('activo') || s.includes('habilitado')) return 'bg-green-100 text-green-800 border border-green-200'
+  if (s.includes('moroso') || s.includes('suspendido')) return 'bg-red-100 text-red-800 border border-red-200'
   if (s.includes('pendiente')) return 'bg-yellow-100 text-yellow-800 border border-yellow-200'
   return 'bg-gray-100 text-gray-800 border border-gray-200'
 })
@@ -453,8 +536,8 @@ const estadoClass = computed(() => {
 const estadoIcon = (s: string) => {
   if (!s) return ''
   const st = s.toString().toLowerCase()
-  if (st.includes('activo')) return '🟢'
-  if (st.includes('moroso')) return '🔴'
+  if (st.includes('activo') || st.includes('habilitado')) return '🟢'
+  if (st.includes('moroso') || st.includes('suspendido')) return '🔴'
   if (st.includes('pendiente')) return '🟡'
   return ''
 }
@@ -462,16 +545,16 @@ const estadoIcon = (s: string) => {
 const router = useRouter()
 
 const handleEdit = () => {
-  const id = hermanoData.value?.id
+  const id = hermanoData.value?.id || hermanoData.value?.colegiado_id
   emit('update:open', false)
   emit('close')
   if (id) {
-    router.push(`/editarhermano/${id}`).catch(() => {})
+    router.push(`/hermanos/${id}`).catch(() => {})
   }
 }
 
 const handleViewFotocheck = async () => {
-  const id = hermanoData.value?.id
+  const id = hermanoData.value?.id || hermanoData.value?.colegiado_id
   emit('update:open', false)
   emit('close')
   if (id) {
@@ -487,12 +570,12 @@ const handleViewFotocheck = async () => {
 }
 
 const handleCall = () => {
-  const tel = hermanoData.value?.telefono
+  const tel = hermanoData.value?.telefono || hermanoData.value?.celular
   if (tel) window.open(`tel:${tel}`)
 }
 
 const handleWhatsApp = () => {
-  const tel = hermanoData.value?.telefono
+  const tel = hermanoData.value?.telefono || hermanoData.value?.celular
   if (tel) window.open(`https://wa.me/${tel.replace(/[^0-9]/g,'')}`)
 }
 
@@ -505,6 +588,17 @@ const editObservaciones = () => {
   console.log('Editar observaciones')
 }
 
+const formatDate = (dateString) => {
+  if (!dateString) return null;
+  
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-ES'); // Formato: dd/mm/aaaa
+  } catch (error) {
+    return null;
+  }
+};
+
 // --- Documents & QR integration ---
 const documentosExistentes = ref<any>({})
 const qrDataUrl = ref<string | null>(null)
@@ -513,17 +607,57 @@ const saving = ref(false)
 
 const { exito, error: notifyError } = useNotificaciones()
 
+// ✅ NUEVAS FUNCIONES PARA MANEJAR DOCUMENTOS RELIGIOSOS
+const hasDocumentoReligioso = (tipo: string) => {
+  return !!documentosExistentes.value?.[tipo]
+}
+
+const hasDocumentoAntecedente = (tipo: string) => {
+  return !!documentosExistentes.value?.[tipo]
+}
+
+const viewDocumentoReligioso = (tipo: string) => {
+  viewDocument(tipo)
+}
+
+// ✅ COMPUTED PROPERTIES PARA INFORMACIÓN RELIGIOSA
+const participaParroquiaText = computed(() => {
+  const value = hermanoData.value?.participa_parroquia
+  if (value === 1 || value === true) return 'Sí'
+  if (value === 0 || value === false) return 'No'
+  return 'No especificado'
+})
+
+const miembroComunidadText = computed(() => {
+  const value = hermanoData.value?.miembro_comunidad
+  if (value === 1 || value === true) return 'Sí'
+  if (value === 0 || value === false) return 'No'
+  return 'No especificado'
+})
+
 const loadDocumentos = async () => {
   const id = hermanoData.value?.id || hermanoData.value?.colegiado_id
   if (!id) return
+  
   loadingDocs.value = true
   try {
     // Usar el endpoint correcto de hermanos
     const res = await fetch(`/api/hermanos/${id}/documentos`)
-    if (!res.ok) return
+    if (!res.ok) {
+      console.warn('No se pudieron cargar los documentos')
+      return
+    }
+    
     const json = await res.json()
     if (json && json.success) {
       documentosExistentes.value = json.data || {}
+      console.log('📋 Documentos cargados:', documentosExistentes.value)
+      
+      // Debug: mostrar qué documentos religiosos existen
+      const documentosReligiosos = ['bautizo', 'primera_comunion', 'confirmacion']
+      documentosReligiosos.forEach(tipo => {
+        console.log(`⛪ ${tipo}:`, documentosExistentes.value[tipo] ? '✅ EXISTE' : '❌ NO EXISTE')
+      })
     }
 
     // Generar QR desde el código del hermano
@@ -546,7 +680,11 @@ const loadDocumentos = async () => {
   }
 }
 
-watch(open, (v) => { if (v) loadDocumentos() })
+watch(open, (v) => { 
+  if (v) {
+    loadDocumentos()
+  }
+})
 
 const downloadQR = () => {
   if (!qrDataUrl.value) return
@@ -561,13 +699,20 @@ const downloadQR = () => {
 const viewDocument = (tipo: string) => {
   const doc = documentosExistentes.value?.[tipo]
   if (doc?.ruta_archivo) {
-    const url = doc.ruta_archivo.startsWith('http') ? doc.ruta_archivo : `${window.location.origin}${doc.ruta_archivo}`
+    const url = doc.ruta_archivo.startsWith('http') ? doc.ruta_archivo : `${window.location.origin}/${doc.ruta_archivo}`
+    console.log(`📄 Abriendo documento ${tipo}:`, url)
     window.open(url, '_blank')
+  } else if (doc?.url) {
+    console.log(`📄 Abriendo documento ${tipo}:`, doc.url)
+    window.open(doc.url, '_blank')
+  } else {
+    console.warn(`❌ Documento ${tipo} no disponible`)
+    notifyError('Documento no disponible', `No se puede acceder al documento de ${tipo}`)
   }
 }
 
 const uploadQR = async () => {
-  const id = hermanoData.value?.id
+  const id = hermanoData.value?.id || hermanoData.value?.colegiado_id
   if (!id) return notifyError('Guardar QR', 'ID del colegiado no disponible')
   if (!qrDataUrl.value) return notifyError('Guardar QR', 'No hay QR generado')
 
@@ -579,7 +724,7 @@ const uploadQR = async () => {
     const fd = new FormData()
     fd.append('documento_qr', file)
 
-    const r = await fetch(`/api/colegiados/${id}/documentos`, { method: 'POST', body: fd })
+    const r = await fetch(`/api/hermanos/${id}/documentos`, { method: 'POST', body: fd })
     const json = await r.json()
     if (json && json.success) {
       exito('QR guardado', 'El QR se guardó correctamente en el sistema')
@@ -600,7 +745,8 @@ const viewFichaRegistro = () => {
   if (ficha && ficha.url) {
     window.open(ficha.url, '_blank')
   } else if (ficha && ficha.ruta_archivo) {
-    window.open(ficha.ruta_archivo, '_blank')
+    const url = ficha.ruta_archivo.startsWith('http') ? ficha.ruta_archivo : `${window.location.origin}${ficha.ruta_archivo}`
+    window.open(url, '_blank')
   } else {
     notifyError('Ficha no disponible', 'No se encontró la ficha de registro')
   }
@@ -608,6 +754,7 @@ const viewFichaRegistro = () => {
 </script>
 
 <style scoped>
+/* Tus estilos existentes se mantienen igual */
 .card-modal {
   background: #ffffff;
   border: 1px solid #e5e7eb;

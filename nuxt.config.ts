@@ -4,8 +4,12 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  css: ['~/assets/css/main.css'],
-  ssr: true,
+  css: ['~/assets/css/main.css', 'material-icons/iconfont/material-icons.css'],
+  ssr: false,
+  build: {
+    transpile: ['fabric', 'mysql2']
+  },
+  
   modules: [
     '@nuxt/icon'
   ],
@@ -17,12 +21,31 @@ export default defineNuxtConfig({
       hmr: {
         clientPort: 3000
       }
+    },
+    optimizeDeps: {
+      include: ['fabric']
+    },
+    define: {
+      'process.client': true,
+      'global': 'globalThis'
     }
   },
 
   devServer: {
     host: '0.0.0.0',
     port: 3000
+  },
+
+  // Configuración de Nitro para mysql2
+   nitro: {
+    externals: {
+      external: ['mysql2']
+    },
+    esbuild: {
+      options: {
+        target: 'esnext'
+      }
+    }
   },
 
   // Configuración de rutas para evitar hidratación en páginas autenticadas
@@ -32,6 +55,19 @@ export default defineNuxtConfig({
     '/admin/**': { ssr: false },
     '/fotocheck/**': { ssr: false }  // Desactivar SSR para fotochecks (usa bibliotecas del navegador)
   },
+
+  components: [
+    {
+      path: '~/components',
+      pathPrefix: false, // Esto permite importar sin prefijos
+    },
+    {
+      path: '~/components/secretaria',
+      pathPrefix: false, // Esto permite importar componentes de secretaria directamente
+    },
+    { path: '~/components/ingresos', prefix: 'Ingresos' },
+    { path: '~/components/egresos', prefix: 'Egresos' }
+  ],
 
   runtimeConfig: {
     // Variables privadas del servidor

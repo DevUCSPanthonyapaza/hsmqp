@@ -10,27 +10,10 @@
     </div>
 
     <!-- Mensaje de éxito -->
-    <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Venta Registrada Exitosamente!</h2>
+    <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Ingreso Registrado Exitosamente!</h2>
     <p class="text-gray-600 mb-6">
       El documento ha sido generado y guardado en el sistema
     </p>
-
-    <!-- Ticketera de Recibo -->
-    <div class="max-w-md mx-auto mb-6">
-      <TicketeraRecibo
-        :codigo="codigo"
-        :dni="dni"
-        :nombre="nombre"
-        :direccion="direccion"
-        :tipoDocumento="tipoDocumento || 'RECIBO DE INGRESO'"
-        :serie="serie"
-        :numero="numero"
-        :fecha="fechaEmision"
-        :detalles="formatearDetalles()"
-        :total="total"
-        :aplica-i-g-v="aplicaIGV"
-      />
-    </div>
 
     <!-- Información del documento -->
     <div class="max-w-md mx-auto bg-white border border-gray-200 rounded-lg p-6 mb-6">
@@ -46,6 +29,10 @@
         <div class="flex justify-between">
           <span class="text-gray-600">Fecha:</span>
           <span class="font-medium">{{ formatearFecha(fechaEmision) }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">Receptor:</span>
+          <span class="font-medium text-right">{{ nombre }}</span>
         </div>
         <div class="flex justify-between text-lg font-bold pt-3 border-t border-gray-200">
           <span class="text-gray-900">Total:</span>
@@ -66,6 +53,17 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
         </svg>
         <span>Ver Detalle del Ingreso</span>
+      </button>
+      
+      <button
+        type="button"
+        @click="imprimirComprobante"
+        class="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+        </svg>
+        <span>Imprimir Comprobante</span>
       </button>
     </div>
 
@@ -105,8 +103,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import TicketeraRecibo from './TicketeraRecibo.vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 const emit = defineEmits(['nueva-venta', 'ir-ingresos'])
 
@@ -128,7 +127,6 @@ const props = defineProps({
     type: Number,
     default: 0
   },
-  // Nuevos props para la ticketera
   codigo: {
     type: String,
     default: ''
@@ -144,14 +142,6 @@ const props = defineProps({
   direccion: {
     type: String,
     default: ''
-  },
-  detalles: {
-    type: Array,
-    default: () => []
-  },
-  aplicaIGV: {
-    type: Boolean,
-    default: true
   }
 })
 
@@ -170,22 +160,12 @@ const formatearMoneda = (valor: number | undefined) => {
   return `${simbolos[props.moneda] || 'S/'} ${valor?.toFixed(2) || '0.00'}`
 }
 
-const formatearDetalles = () => {
-  if (!props.detalles || !Array.isArray(props.detalles)) return []
-  
-  return props.detalles.map((detalle: any) => ({
-    concepto: detalle.concepto?.nombre || detalle.concepto_nombre || 'Sin concepto',
-    cantidad: detalle.cantidad || 1,
-    precio: detalle.precio_unitario || detalle.precio || 0,
-    moneda: detalle.moneda || props.moneda,
-    tipoCambio: detalle.tipo_cambio || null,
-    descuento: detalle.descuento || 0,
-    total: detalle.total || (detalle.cantidad * detalle.precio_unitario - (detalle.descuento || 0))
-  }))
+const verDocumento = () => {
+  router.push(`/ingresos/${props.ingresoId}`)
 }
 
-const verDocumento = () => {
-  navigateTo(`/ingresos/${props.ingresoId}`)
+const imprimirComprobante = () => {
+  window.open(`/ingresos/${props.ingresoId}/imprimir`, '_blank')
 }
 
 const nuevaVenta = () => {

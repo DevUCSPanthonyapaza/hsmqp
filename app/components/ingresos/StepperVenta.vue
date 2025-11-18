@@ -60,6 +60,7 @@
         :datos-iniciales="datosVenta.paso1"
         @siguiente="siguientePaso"
         @actualizar-datos="actualizarDatosPaso1"
+        @solicitar-aprobacion="manejarSolicitudAprobacion"
       />
 
       <!-- Paso 2: Configuración -->
@@ -80,37 +81,13 @@
         :hermanos-grupo="hermanosGrupo"
         @siguiente="siguientePaso"
         @anterior="anteriorPaso"
-        @actualizar-datos="actualizarDatosPaso3"
+        @entregar-datos-paso4="recibirDatosPaso4"
       />
 
       <!-- Paso 4: Resumen -->
       <Paso4Resumen
         v-if="pasoActual === 3"
-        :tipo-documento="tipoDocumentoNombre"
-        :serie="datosVenta.paso1.serie"
-        :numero="datosVenta.paso1.numero"
-        :fecha-emision="datosVenta.paso2.fecha_emision"
-        :metodo-pago="metodoPagoNombre"
-        :tipo-pago="datosVenta.paso2.tipo_pago"
-        :tipo-operacion="datosVenta.paso2.tipo_operacion"
-        :tipo-receptor="datosVenta.paso1.tipo_receptor"
-        :receptor-nombre="receptorNombre"
-        :receptor-documento="receptorDocumento"
-        :receptor-tipo-documento="datosVenta.paso1.receptor_tipo_documento"
-        :receptor-codigo="receptorCodigo"
-        :receptor-telefono="receptorTelefono"
-        :receptor-email="receptorEmail"
-        :hermanos-grupo="hermanosGrupo"
-        :moneda="datosVenta.paso2.moneda"
-        :tipo-cambio-venta="datosVenta.paso2.tipo_cambio_venta"
-        :detalles="datosVenta.paso3.detalles"
-        :subtotal="datosVenta.paso3.subtotal"
-        :igv="datosVenta.paso3.igv"
-        :total="datosVenta.paso3.total"
-        :subtotal-soles="datosVenta.paso3.subtotal_soles"
-        :igv-soles="datosVenta.paso3.igv_soles"
-        :total-soles="datosVenta.paso3.total_soles"
-        :observaciones="datosVenta.paso2.observaciones"
+        :datos-iniciales="datosResumen"
         @anterior="anteriorPaso"
         @confirmar="procesarVenta"
       />
@@ -123,15 +100,14 @@
         :serie="datosVenta.paso1.serie"
         :numero="datosVenta.paso1.numero"
         :fecha-emision="datosVenta.paso2.fecha_emision"
-        :total="datosVenta.paso3.total"
+        :total="datosPaso4Recibidos?.total"
         :moneda="datosVenta.paso2.moneda"
         :hermanos-actualizados="ingresoCreado?.hermanos_actualizados || 0"
         :codigo="receptorCodigo"
         :dni="receptorDocumento"
         :nombre="receptorNombre"
         :direccion="receptorDireccion"
-        :detalles="datosVenta.paso3.detalles"
-        :aplica-i-g-v="datosVenta.paso3.aplicaIGV || false"
+        :detalles="datosPaso4Recibidos?.detalles_por_hermano"
         @nueva-venta="reiniciar"
         @ir-ingresos="irAIngresos"
       />
@@ -141,13 +117,16 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import Paso1TipoDocumento from './Paso1TipoDocumento.vue'
 import Paso2Configuracion from './Paso2Configuracion.vue'
 import Paso3DetalleVenta from './Paso3DetalleVenta.vue'
 import Paso4Resumen from './Paso4Resumen.vue'
 import Paso5Exito from './Paso5Exito.vue'
 
-const emit = defineEmits(['paso-cambiado', 'venta-finalizada', 'cancelar'])
+const router = useRouter()
+
+const emit = defineEmits(['paso-cambiado', 'venta-finalizada', 'cancelar', 'solicitar-aprobacion'])
 
 const pasos = [
   { titulo: 'Documento' },
@@ -159,6 +138,8 @@ const pasos = [
 
 const pasoActual = ref(0)
 const ingresoCreado = ref<any>(null)
+const requiereAprobacion = ref(false)
+const datosPaso4Recibidos = ref<any>(null)
 
 const datosVenta = ref({
   paso1: {
@@ -170,7 +151,10 @@ const datosVenta = ref({
     receptor_tipo_documento: 'DNI',
     receptor_numero_documento: '',
     receptor_nombre: '',
-    hermanos_ids: [] as string[]
+    hermanos_ids: [] as string[],
+    hermanos_detalles: [] as any[],
+    requiere_aprobacion: false,
+    justificacion_aprobacion: ''
   },
   paso2: {
     fecha_emision: new Date().toISOString().split('T')[0],
@@ -183,12 +167,11 @@ const datosVenta = ref({
     observaciones: ''
   },
   paso3: {
-    detalles: [] as any[],
+    concepto_general: null as any,
+    detalles_por_hermano: [] as any[],
     subtotal: 0,
-    igv: 0,
     total: 0,
     subtotal_soles: 0,
-    igv_soles: 0,
     total_soles: 0,
     aplicaIGV: true
   }
@@ -199,10 +182,10 @@ const tiposDocumento = ref<any[]>([])
 const metodosPago = ref<any[]>([])
 const hermanos = ref<any[]>([])
 
-// Computed
+// Computed - CORREGIDO para datos coherentes
 const hermanosGrupo = computed(() => {
-  if (datosVenta.value.paso1.tipo_receptor === 'grupo' && datosVenta.value.paso1.hermanos_ids.length > 0) {
-    return hermanos.value.filter(h => datosVenta.value.paso1.hermanos_ids.includes(h.id))
+  if (datosVenta.value.paso1.tipo_receptor === 'grupo') {
+    return datosVenta.value.paso1.hermanos_detalles || []
   }
   return []
 })
@@ -217,49 +200,45 @@ const metodoPagoNombre = computed(() => {
   return metodo?.nombre || ''
 })
 
+// Computed properties para datos del receptor - CORREGIDOS
 const receptorNombre = computed(() => {
-  console.log('🔍 Calculando receptorNombre:', {
-    tipo_receptor: datosVenta.value.paso1.tipo_receptor,
-    receptor_id: datosVenta.value.paso1.receptor_id,
-    hermanos_length: hermanos.value.length,
-    receptor_nombre_directo: datosVenta.value.paso1.receptor_nombre
-  })
-  
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
-    console.log('👤 Hermano encontrado:', hermano)
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
     if (hermano) {
-      // Usar apellidos (singular) en lugar de apellido_paterno/materno
       return `${hermano.nombres} ${hermano.apellidos || ''}`
     }
+  } else if (datosVenta.value.paso1.tipo_receptor === 'grupo') {
+    const cantidad = datosVenta.value.paso1.hermanos_detalles?.length || 0
+    return `Grupo de ${cantidad} hermano(s)`
   }
   
-  // Fallback al nombre directo
   return datosVenta.value.paso1.receptor_nombre || 'Sin nombre'
 })
 
 const receptorDocumento = computed(() => {
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
     if (hermano) {
-      // Usar numero_documento en lugar de tipo_documento + numero_documento
       return hermano.numero_documento || hermano.dni || ''
     }
+  } else if (datosVenta.value.paso1.tipo_receptor === 'grupo') {
+    const primerHermano = datosVenta.value.paso1.hermanos_detalles?.[0]
+    return primerHermano?.numero_documento || 'Varios documentos'
   }
   return datosVenta.value.paso1.receptor_numero_documento || ''
 })
 
 const receptorCodigo = computed(() => {
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
-    return hermano?.codigo || ''
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
+    return hermano?.codigo_hermano || hermano?.codigo || ''
   }
   return ''
 })
 
 const receptorTelefono = computed(() => {
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
     return hermano?.celular || hermano?.telefono || ''
   }
   return ''
@@ -267,7 +246,7 @@ const receptorTelefono = computed(() => {
 
 const receptorEmail = computed(() => {
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
     return hermano?.email || ''
   }
   return ''
@@ -275,24 +254,38 @@ const receptorEmail = computed(() => {
 
 const receptorDireccion = computed(() => {
   if (datosVenta.value.paso1.tipo_receptor === 'hermano') {
-    const hermano = hermanos.value.find(h => h.id === datosVenta.value.paso1.receptor_id)
+    const hermano = datosVenta.value.paso1.hermanos_detalles?.[0]
     return hermano?.direccion || ''
   }
   return ''
 })
 
+// NUEVO: Datos para el resumen
+const datosResumen = computed(() => {
+  return {
+    ...datosVenta.value.paso1,
+    ...datosVenta.value.paso2,
+    ...datosPaso4Recibidos.value,
+    tipo_documento_nombre: tipoDocumentoNombre.value,
+    metodo_pago_nombre: metodoPagoNombre.value,
+    receptor_nombre: receptorNombre.value,
+    receptor_documento: receptorDocumento.value,
+    receptor_codigo: receptorCodigo.value,
+    receptor_telefono: receptorTelefono.value,
+    receptor_email: receptorEmail.value,
+    receptor_direccion: receptorDireccion.value,
+    hermanos_grupo: hermanosGrupo.value
+  }
+})
+
 // Métodos
 const actualizarDatosPaso1 = async (datos: any) => {
   datosVenta.value.paso1 = { ...datosVenta.value.paso1, ...datos }
+  requiereAprobacion.value = datos.requiere_aprobacion || false
   
   // Cargar catálogos si no están cargados
   if (tiposDocumento.value.length === 0) {
     await cargarTiposDocumento()
-  }
-  
-  // Cargar hermanos si es necesario
-  if (datos.hermanos_ids && datos.hermanos_ids.length > 0) {
-    await cargarHermanos(datos.hermanos_ids)
   }
 }
 
@@ -305,7 +298,12 @@ const actualizarDatosPaso2 = async (datos: any) => {
   }
 }
 
-const actualizarDatosPaso3 = (datos: any) => {
+// Método para recibir datos del Paso 3
+const recibirDatosPaso4 = (datos: any) => {
+  console.log('🎯 Stepper - RECIBIENDO datos del Paso 3 para Paso 4:', datos)
+  datosPaso4Recibidos.value = datos
+  
+  // También actualizar datosVenta.paso3
   datosVenta.value.paso3 = { ...datosVenta.value.paso3, ...datos }
 }
 
@@ -323,9 +321,36 @@ const anteriorPaso = () => {
   }
 }
 
+const manejarSolicitudAprobacion = (solicitud: any) => {
+  emit('solicitar-aprobacion', solicitud)
+  reiniciar()
+}
+
 const procesarVenta = async () => {
   try {
-    // Preparar datos para enviar al backend
+    // Si requiere aprobación, enviar solicitud en lugar de procesar venta
+    if (requiereAprobacion.value) {
+      const solicitud = {
+        tipo_documento_id: datosVenta.value.paso1.tipo_documento_id,
+        tipo_receptor: datosVenta.value.paso1.tipo_receptor,
+        receptor_id: datosVenta.value.paso1.receptor_id,
+        receptor_nombre: receptorNombre.value,
+        receptor_documento: receptorDocumento.value,
+        tipo_operacion: datosVenta.value.paso2.tipo_operacion,
+        total: datosPaso4Recibidos.value?.total || datosVenta.value.paso3.total,
+        moneda: datosVenta.value.paso2.moneda,
+        justificacion: datosVenta.value.paso1.justificacion_aprobacion,
+        fecha_solicitud: new Date().toISOString(),
+        hermanos: datosVenta.value.paso1.hermanos_detalles,
+        concepto_general: datosPaso4Recibidos.value?.concepto_general,
+        detalles_por_hermano: datosPaso4Recibidos.value?.detalles_por_hermano
+      }
+      
+      emit('solicitar-aprobacion', solicitud)
+      return
+    }
+
+    // Preparar datos para enviar al backend (venta normal)
     const ventaData = {
       // Paso 1
       tipo_documento_id: datosVenta.value.paso1.tipo_documento_id,
@@ -337,6 +362,7 @@ const procesarVenta = async () => {
       receptor_numero_documento: datosVenta.value.paso1.receptor_numero_documento,
       receptor_nombre: datosVenta.value.paso1.receptor_nombre,
       hermanos_ids: datosVenta.value.paso1.hermanos_ids,
+      hermanos_detalles: datosVenta.value.paso1.hermanos_detalles,
       
       // Paso 2
       fecha_emision: datosVenta.value.paso2.fecha_emision,
@@ -348,21 +374,17 @@ const procesarVenta = async () => {
       tipo_cambio_venta: datosVenta.value.paso2.tipo_cambio_venta,
       observaciones: datosVenta.value.paso2.observaciones,
       
-      // Paso 3
-      detalles: datosVenta.value.paso3.detalles.map(d => ({
-        concepto_id: d.concepto.id,
-        concepto_nombre: d.concepto.nombre,
-        cantidad: d.cantidad,
-        precio_unitario: d.precio_unitario,
-        descuento: d.descuento || 0,
-        total: d.total,
-        observacion: d.observacion || '',
-        hermanos: d.hermanos?.map((h: any) => h.id) || []
-      })),
-      subtotal: datosVenta.value.paso3.subtotal,
-      igv: datosVenta.value.paso3.igv,
-      total: datosVenta.value.paso3.total
+      // Paso 3 - Usar datos recibidos directamente del Paso 3
+      concepto_general: datosPaso4Recibidos.value?.concepto_general,
+      detalles_por_hermano: datosPaso4Recibidos.value?.detalles_por_hermano,
+      subtotal: datosPaso4Recibidos.value?.subtotal,
+      total: datosPaso4Recibidos.value?.total,
+      subtotal_soles: datosPaso4Recibidos.value?.subtotal_soles,
+      total_soles: datosPaso4Recibidos.value?.total_soles,
+      aplicaIGV: datosVenta.value.paso3.aplicaIGV
     }
+
+    console.log('📤 Enviando datos al backend:', ventaData)
 
     const response: any = await $fetch('/api/ingresos', {
       method: 'POST',
@@ -408,23 +430,11 @@ const cargarMetodosPago = async () => {
   }
 }
 
-const cargarHermanos = async (ids: string[]) => {
-  try {
-    const response = await $fetch('/api/hermanos/bulk', {
-      method: 'POST',
-      body: { ids }
-    })
-    if (response.success) {
-      hermanos.value = response.data
-    }
-  } catch (error) {
-    console.error('Error al cargar hermanos:', error)
-  }
-}
-
 const reiniciar = () => {
   pasoActual.value = 0
   ingresoCreado.value = null
+  requiereAprobacion.value = false
+  datosPaso4Recibidos.value = null
   datosVenta.value = {
     paso1: {
       tipo_documento_id: '',
@@ -435,7 +445,10 @@ const reiniciar = () => {
       receptor_tipo_documento: 'DNI',
       receptor_numero_documento: '',
       receptor_nombre: '',
-      hermanos_ids: []
+      hermanos_ids: [],
+      hermanos_detalles: [],
+      requiere_aprobacion: false,
+      justificacion_aprobacion: ''
     },
     paso2: {
       fecha_emision: new Date().toISOString().split('T')[0],
@@ -448,12 +461,11 @@ const reiniciar = () => {
       observaciones: ''
     },
     paso3: {
-      detalles: [],
+      concepto_general: null,
+      detalles_por_hermano: [],
       subtotal: 0,
-      igv: 0,
       total: 0,
       subtotal_soles: 0,
-      igv_soles: 0,
       total_soles: 0,
       aplicaIGV: true
     }
@@ -462,6 +474,6 @@ const reiniciar = () => {
 }
 
 const irAIngresos = () => {
-  navigateTo('/ingresos')
+  router.push('/ingresos')
 }
 </script>

@@ -87,6 +87,20 @@ export const useEgresos = () => {
   const errorPagos = ref<string | null>(null)
 
   // ============================================
+  // ESTADO REACTIVO - SOLICITUDES
+  // ============================================
+  const solicitudes = ref<any[]>([])
+  const solicitudActual = ref<any | null>(null)
+  const loadingSolicitudes = ref(false)
+  const errorSolicitudes = ref<string | null>(null)
+  const paginacionSolicitudes = ref({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 0
+  })
+
+  // ============================================
   // COMPUTED - EGRESOS
   // ============================================
   const totalPaginasEgresos = computed(() => 
@@ -695,6 +709,177 @@ export const useEgresos = () => {
     return map[tipoDocumento] || 'bg-gray-100 text-gray-800'
   }
 
+  const obtenerSiguienteNumeroEgreso = async (tipoDocumento: string) => {
+  try {
+    const response = await $fetch('/api/egresos/siguiente-numero', {
+      query: {
+        tipo_documento: tipoDocumento
+      }
+    })
+
+    if (response.success) {
+      return response.data
+    } else {
+      throw new Error(response.message || 'Error al obtener siguiente número')
+    }
+  } catch (err: any) {
+    throw new Error(err.message || 'Error al obtener siguiente número')
+  }
+}
+
+  // ============================================
+  // MÉTODOS CRUD - SOLICITUDES
+  // ============================================
+  const obtenerSolicitudes = async (filtros?: any) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const query: any = {
+        page: paginacionSolicitudes.value.page,
+        limit: paginacionSolicitudes.value.limit,
+        ...filtros
+      }
+
+      const response = await $fetch('/api/egresos/solicitudes', { query })
+
+      if (response.success) {
+        solicitudes.value = response.data || []
+        paginacionSolicitudes.value.total = response.total || 0
+        paginacionSolicitudes.value.totalPages = response.totalPages || 0
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al obtener solicitudes')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al obtener solicitudes'
+      solicitudes.value = []
+      return []
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
+  const obtenerSolicitud = async (id: string) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const response = await $fetch(`/api/egresos/solicitudes/${id}`)
+
+      if (response.success) {
+        solicitudActual.value = response.data
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al obtener solicitud')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al obtener solicitud'
+      return null
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
+  const crearSolicitud = async (datosSolicitud: any) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const response = await $fetch('/api/egresos/solicitudes', {
+        method: 'POST',
+        body: datosSolicitud
+      })
+
+      if (response.success) {
+        await obtenerSolicitudes()
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al crear solicitud')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al crear solicitud'
+      throw err
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
+  const actualizarSolicitud = async (id: string, datos: any) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const response = await $fetch(`/api/egresos/solicitudes/${id}`, {
+        method: 'PUT',
+        body: datos
+      })
+
+      if (response.success) {
+        await obtenerSolicitudes()
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al actualizar solicitud')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al actualizar solicitud'
+      throw err
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
+  const aprobarSolicitud = async (id: string, aprobadoPor: string) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const response = await $fetch(`/api/egresos/solicitudes/${id}/aprobar`, {
+        method: 'POST',
+        body: { aprobado_por: aprobadoPor }
+      })
+
+      if (response.success) {
+        await obtenerSolicitudes()
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al aprobar solicitud')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al aprobar solicitud'
+      throw err
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
+  const rechazarSolicitud = async (id: string, rechazadoPor: string, motivo: string) => {
+    loadingSolicitudes.value = true
+    errorSolicitudes.value = null
+
+    try {
+      const response = await $fetch(`/api/egresos/solicitudes/${id}/rechazar`, {
+        method: 'POST',
+        body: { 
+          rechazado_por: rechazadoPor,
+          motivo_rechazo: motivo
+        }
+      })
+
+      if (response.success) {
+        await obtenerSolicitudes()
+        return response.data
+      } else {
+        throw new Error(response.message || 'Error al rechazar solicitud')
+      }
+    } catch (err: any) {
+      errorSolicitudes.value = err.message || 'Error al rechazar solicitud'
+      throw err
+    } finally {
+      loadingSolicitudes.value = false
+    }
+  }
+
   // ============================================
   // MÉTODOS DE LIMPIEZA
   // ============================================
@@ -741,6 +926,13 @@ export const useEgresos = () => {
     errorEgresos: readonly(errorEgresos),
     paginacionEgresos: readonly(paginacionEgresos),
     filtrosEgresos: readonly(filtrosEgresos),
+
+    // Estado - Solicitudes
+    solicitudes: readonly(solicitudes),
+    solicitudActual: readonly(solicitudActual),
+    loadingSolicitudes: readonly(loadingSolicitudes),
+    errorSolicitudes: readonly(errorSolicitudes),
+    paginacionSolicitudes: readonly(paginacionSolicitudes),
 
     // Estado - Proveedores
     proveedores: readonly(proveedores),
@@ -790,6 +982,7 @@ export const useEgresos = () => {
     crearEgreso,
     actualizarEgreso,
     eliminarEgreso,
+    obtenerSiguienteNumeroEgreso,
 
     // Métodos CRUD - Proveedores
     obtenerProveedores,
@@ -804,6 +997,14 @@ export const useEgresos = () => {
     // Métodos CRUD - Pagos
     obtenerPagosEgreso,
     crearPagoEgreso,
+
+    // Métodos CRUD - Solicitudes
+    obtenerSolicitudes,
+    obtenerSolicitud,
+    crearSolicitud,
+    actualizarSolicitud,
+    aprobarSolicitud,
+    rechazarSolicitud,
 
     // Métodos de paginación
     irAPaginaEgresos,

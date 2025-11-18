@@ -11,6 +11,7 @@ interface FiltrosVenta {
   numero?: string
   idcliente?: string
   id_beneficiado?: string
+  limit?: number
 }
 
 interface PaginacionVenta {
@@ -52,7 +53,7 @@ export const useVentas = () => {
   )
 
   // Métodos para obtener datos
-  const obtenerVentas = async (nuevosFiltros?: FiltrosVenta, nuevaPaginacion?: Partial<PaginacionVenta>) => {
+  const fetchVentas = async (nuevosFiltros?: FiltrosVenta, nuevaPaginacion?: Partial<PaginacionVenta>) => {
     loading.value = true
     error.value = null
 
@@ -76,18 +77,20 @@ export const useVentas = () => {
         if (value) query[key] = value
       })
 
-      const response = await $fetch('/api/ventas', { query })
+      const response = await $fetch('/api/ingresos', { query })
 
       if (response.success) {
         ventas.value = response.data || []
-        paginacion.value.total = response.total || 0
+        paginacion.value.total = (response as any).total || response.data?.length || 0
+        return response
       } else {
-        throw new Error(response.message || 'Error al obtener ventas')
+        throw new Error((response as any).message || 'Error al obtener ventas')
       }
     } catch (err: any) {
       error.value = err.message || 'Error al obtener ventas'
       ventas.value = []
       paginacion.value.total = 0
+      return { success: false, message: error.value, data: [], total: 0 }
     } finally {
       loading.value = false
     }
@@ -99,16 +102,16 @@ export const useVentas = () => {
     ventaActual.value = null
 
     try {
-      const response = await $fetch(`/api/ventas/${id}`)
+      const response = await $fetch(`/api/ingresos/${id}`)
 
       if (response.success) {
         ventaActual.value = response.data
         return response.data
       } else {
-        throw new Error(response.message || 'Error al obtener la venta')
+        throw new Error(response.message || 'Error al obtener el ingreso')
       }
     } catch (err: any) {
-      error.value = err.message || 'Error al obtener la venta'
+      error.value = err.message || 'Error al obtener el ingreso'
       return null
     } finally {
       loading.value = false
@@ -120,20 +123,20 @@ export const useVentas = () => {
     error.value = null
 
     try {
-      const response = await $fetch('/api/ventas', {
+      const response = await $fetch('/api/ingresos', {
         method: 'POST',
         body: datosVenta
       })
 
       if (response.success) {
-        // Actualizar la lista de ventas
-        await obtenerVentas()
+        // Actualizar la lista de ingresos
+        await fetchVentas()
         return response.data
       } else {
-        throw new Error(response.message || 'Error al crear la venta')
+        throw new Error(response.message || 'Error al crear el ingreso')
       }
     } catch (err: any) {
-      error.value = err.message || 'Error al crear la venta'
+      error.value = err.message || 'Error al crear el ingreso'
       throw err
     } finally {
       loading.value = false
@@ -145,24 +148,24 @@ export const useVentas = () => {
     error.value = null
 
     try {
-      const response = await $fetch(`/api/ventas/${id}`, {
+      const response = await $fetch(`/api/ingresos/${id}`, {
         method: 'PUT' as any,
         body: datosVenta
       })
 
       if (response.success) {
-        // Actualizar la venta actual si es la misma
+        // Actualizar el ingreso actual si es el mismo
         if (ventaActual.value && ventaActual.value.idventa == id) {
           ventaActual.value = response.data
         }
-        // Actualizar la lista de ventas
-        await obtenerVentas()
+        // Actualizar la lista de ingresos
+        await fetchVentas()
         return response.data
       } else {
-        throw new Error(response.message || 'Error al actualizar la venta')
+        throw new Error(response.message || 'Error al actualizar el ingreso')
       }
     } catch (err: any) {
-      error.value = err.message || 'Error al actualizar la venta'
+      error.value = err.message || 'Error al actualizar el ingreso'
       throw err
     } finally {
       loading.value = false
@@ -174,14 +177,14 @@ export const useVentas = () => {
     error.value = null
 
     try {
-      const response = await $fetch(`/api/ventas/${ventaId}/nota-credito`, {
+      const response = await $fetch(`/api/ingresos/${ventaId}/nota-credito`, {
         method: 'POST',
         body: datos
       })
 
       if (response.success) {
-        // Actualizar la lista de ventas
-        await obtenerVentas()
+        // Actualizar la lista de ingresos
+        await fetchVentas()
         return (response as any).data
       } else {
         throw new Error(response.message || 'Error al generar nota de crédito')
@@ -199,14 +202,14 @@ export const useVentas = () => {
     error.value = null
 
     try {
-      const response = await $fetch(`/api/ventas/${ventaId}/nota-debito`, {
+      const response = await $fetch(`/api/ingresos/${ventaId}/nota-debito`, {
         method: 'POST',
         body: datos
       })
 
       if (response.success) {
-        // Actualizar la lista de ventas
-        await obtenerVentas()
+        // Actualizar la lista de ingresos
+        await fetchVentas()
         return (response as any).data
       } else {
         throw new Error(response.message || 'Error al generar nota de débito')
@@ -219,10 +222,47 @@ export const useVentas = () => {
     }
   }
 
+  const fetchVentaById = async (id: string) => {
+    return $fetch(`/api/ingresos/${id}`)
+  }
+
+  const fetchStats = async (filtros?: FiltrosVenta) => {
+  try {
+    const query: any = {}
+    
+    // Solo agregar filtros que tengan valor
+    if (filtros?.fechaInicio) query.fechaInicio = filtros.fechaInicio
+    if (filtros?.fechaFin) query.fechaFin = filtros.fechaFin
+    if (filtros?.tipoDocumento) query.tipoDocumento = filtros.tipoDocumento
+    if (filtros?.estadoPago) query.estadoPago = filtros.estadoPago
+    if (filtros?.cliente) query.cliente = filtros.cliente
+
+    console.log('Enviando filtros a stats:', query)
+    
+    const response = await $fetch('/api/ingresos/stats', { query })
+    return response
+  } catch (error) {
+    console.error('Error fetching stats:', error)
+    return {
+      success: false,
+      data: {
+        totalPagado: 0,
+        totalPagadoDolares: 0,
+        totalPendiente: 0,
+        cuotasOrdinarias: 0,
+        ofrendas: 0,
+        ventas: 0,
+        otrosIngresos: 0,
+        porcentajeCambio: 0
+      }
+    }
+  }
+}
+
   // Métodos de paginación
   const irAPagina = async (pagina: number) => {
     if (pagina >= 1 && pagina <= totalPaginas.value) {
-      await obtenerVentas({}, { page: pagina })
+      await fetchVentas({}, { page: pagina })
     }
   }
 
@@ -240,12 +280,12 @@ export const useVentas = () => {
 
   // Métodos de filtrado
   const aplicarFiltros = async (nuevosFiltros: FiltrosVenta) => {
-    await obtenerVentas(nuevosFiltros, { page: 1 })
+    await fetchVentas(nuevosFiltros, { page: 1 })
   }
 
   const limpiarFiltros = async () => {
     filtros.value = {}
-    await obtenerVentas({}, { page: 1 })
+    await fetchVentas({}, { page: 1 })
   }
 
   // Métodos de utilidad
@@ -319,7 +359,7 @@ export const useVentas = () => {
     totalVentas,
 
     // Métodos CRUD
-    obtenerVentas,
+    fetchVentas,
     obtenerVenta,
     crearVenta,
     actualizarVenta,
@@ -340,6 +380,10 @@ export const useVentas = () => {
     formatearMoneda,
     obtenerColorEstado,
     obtenerColorTipoDocumento,
-    limpiarEstado
+    limpiarEstado,
+
+    // Nueva funcionalidad
+    fetchVentaById,
+    fetchStats
   }
 }

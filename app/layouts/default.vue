@@ -12,29 +12,26 @@
     <ClientOnly>
       <AppHeader 
         v-if="isLoggedIn" 
-        :class="[
-          'transition-all duration-300 ease-in-out',
-          sidebarExpanded ? 'ml-64' : 'ml-16'
-        ]"
+        :sidebar-expanded="sidebarExpanded"
       />
     </ClientOnly>
     
     <!-- Main content -->
     <ClientOnly>
       <main 
+        class="transition-all duration-500 ease-in-out min-h-screen"
         :class="[
-          'transition-all duration-300 ease-in-out',
           isLoggedIn ? 'pt-16' : '',
-          isLoggedIn && sidebarExpanded ? 'ml-64' : isLoggedIn ? 'ml-16' : ''
+          isLoggedIn && sidebarExpanded ? 'ml-72' : isLoggedIn ? 'ml-20' : ''
         ]"
       >
-        <div class="min-h-screen">
+        <div class="min-h-screen ">
           <slot />
         </div>
       </main>
       <template #fallback>
-        <main class="transition-all duration-300 ease-in-out">
-          <div class="min-h-screen">
+        <main class="min-h-screen pt-16">
+          <div class="p-6">
             <slot />
           </div>
         </main>
@@ -44,7 +41,10 @@
 </template>
 
 <script setup lang="ts">
+import { useAuth } from '~/composables/useAuth'
 const { isLoggedIn } = useAuth()
+
+const { isInitializing } = useAuth()
 
 // Estado reactivo para sidebar
 const sidebarExpanded = ref(false)
@@ -54,15 +54,3 @@ const handleSidebarStateChange = (expanded: boolean) => {
   sidebarExpanded.value = expanded
 }
 </script>
-
-<style>
-/* Estilos globales básicos */
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-</style>

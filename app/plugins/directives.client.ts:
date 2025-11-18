@@ -1,0 +1,13 @@
+import type { App } from 'vue'
+
+export default defineNuxtPlugin((nuxtApp) => {
+  nuxtApp.vueApp.directive('tooltip', {
+    mounted(el, binding) {
+      el.setAttribute('title', binding.value)
+      el.style.cursor = 'help'
+    },
+    updated(el, binding) {
+      el.setAttribute('title', binding.value)
+    }
+  })
+})

@@ -1,3 +1,4 @@
+// server/api/eventos/[id]/asistencias.get.ts
 import { executeQuery } from '../../../utils/database'
 
 export default defineEventHandler(async (event) => {
@@ -14,22 +15,33 @@ export default defineEventHandler(async (event) => {
 
     let baseQuery = `
       SELECT 
-        ea.*,
-        cd.nombres,
-        cd.apellidos,
-        cd.dni,
-        cd.email,
-        cd.telefono
+        ea.id,
+        cd.colegiado_id,
+        cd.nombres || ' ' || cd.apellidos as name,
+        COALESCE(ca.nombre, 'Participante') as role,
+        DATE(ea.created_at) as confirmedAt,
+        ea.asistencia,
+        ea.metodo_registro,
+        ea.hora_registro,
+        ea.observaciones
       FROM evento_asistencia ea
       JOIN colegiado_data cd ON ea.id_hermano = cd.colegiado_id
+      LEFT JOIN colegiado_asignaciones coa ON cd.colegiado_id = coa.colegiado_id AND coa.activa = 1
+      LEFT JOIN colegiado_categorias ca ON coa.categoria_id = ca.id
       WHERE ea.id_evento = ?
     `
-    const params = [id]
+    const params: any[] = [id]
+
+    // Filtro por rol
+    if (query.role) {
+      baseQuery += ' AND (ca.nombre LIKE ? OR ? = "all")'
+      params.push(`%${query.role}%`, query.role)
+    }
 
     // Filtro por asistencia
     if (query.asistencia !== undefined) {
       baseQuery += ' AND ea.asistencia = ?'
-      params.push(query.asistencia === 'true' ? '1' : '0')
+      params.push(query.asistencia === 'true' ? 1 : 0)
     }
 
     // Filtro por búsqueda
@@ -49,11 +61,11 @@ export default defineEventHandler(async (event) => {
       data: asistencias
     }
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error al obtener asistencias:', error)
     return {
       success: false,
-      message: 'Error interno del servidor'
+      message: 'Error interno del servidor: ' + error.message
     }
   }
 })

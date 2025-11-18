@@ -1,8 +1,10 @@
 <template>
-  <header class="bg-gradient-to-r from-purple-50 via-purple-100 to-indigo-50 shadow-md border-b border-purple-200/40 fixed top-0 left-0 right-0 z-40 backdrop-blur-sm">
+  <header 
+    class="bg-gradient-to-r from-purple-50 via-purple-100 to-indigo-50 shadow-md border-b border-purple-200/40 fixed top-0 z-40 backdrop-blur-sm transition-all duration-500"
+    :class="sidebarExpanded ? 'left-72' : 'left-20'"
+    :style="{ width: sidebarExpanded ? 'calc(100% - 288px)' : 'calc(100% - 80px)' }"
+  >
     <div class="flex justify-end items-center h-16 px-4 sm:px-6">
-    
-
       <!-- User Menu Modernizado -->
       <div class="flex items-center space-x-3 sm:space-x-4">
         <div class="relative" ref="userMenuRef">
@@ -97,6 +99,26 @@
                   </div>
                 </NuxtLink>
                 
+                <!-- Gestión de Usuarios (solo Superadministrador) -->
+                <NuxtLink 
+                  v-if="user?.role?.name === 'Superadministrador'"
+                  to="/admin/usuarios" 
+                  class="group flex items-center px-4 sm:px-6 py-3 text-sm text-gray-700 hover:bg-purple-50 transition-all duration-200" 
+                  role="menuitem" 
+                  tabindex="-1"
+                  @click="showUserMenu = false"
+                >
+                  <div class="mr-3 sm:mr-4 p-2 rounded-lg bg-indigo-100 group-hover:bg-indigo-200 transition-colors duration-200">
+                    <svg class="h-4 w-4 sm:h-5 sm:w-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-gray-900">Gestión de Usuarios</p>
+                    <p class="text-xs text-gray-500 hidden sm:block">Administrar usuarios y roles</p>
+                  </div>
+                </NuxtLink>
+                
                 <NuxtLink 
                   to="/configuracion" 
                   class="group flex items-center px-4 sm:px-6 py-3 text-sm text-gray-700 hover:bg-purple-50 transition-all duration-200" 
@@ -146,26 +168,34 @@
 </template>
 
 <script setup lang="ts">
+// Props
+interface Props {
+  sidebarExpanded: boolean
+}
+
+const props = defineProps<Props>()
+
+// Composables
 const { user, logout } = useAuth()
 const router = useRouter()
 
 // Estado reactivo para menús
 const showUserMenu = ref(false)
-const userMenuRef = ref(null)
+const userMenuRef = ref<HTMLElement | null>(null)
 
 // Cerrar menú de usuario al hacer clic fuera
-onMounted(() => {
-  const handleClickOutside = (event: Event) => {
-    if (userMenuRef.value && !(userMenuRef.value as HTMLElement).contains(event.target as Node)) {
-      showUserMenu.value = false
-    }
+const handleClickOutside = (event: Event) => {
+  if (userMenuRef.value && !userMenuRef.value.contains(event.target as Node)) {
+    showUserMenu.value = false
   }
-  
+}
+
+onMounted(() => {
   document.addEventListener('click', handleClickOutside)
-  
-  onUnmounted(() => {
-    document.removeEventListener('click', handleClickOutside)
-  })
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
 })
 
 // Funciones

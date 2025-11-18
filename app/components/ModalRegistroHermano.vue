@@ -1,6 +1,7 @@
 <template>
   <div v-if="show" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border-4 border-purple-700">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border-4 border-purple-700"> <!-- Aumenté el ancho a max-w-2xl -->
+      
       <!-- Header con gradiente morado -->
       <div class="bg-gradient-to-r from-purple-800 to-purple-600 py-6 px-6 text-white">
         <div class="flex items-center justify-center space-x-3">
@@ -16,57 +17,72 @@
         </div>
       </div>
 
-      <!-- Contenido -->
+      <!-- Contenido PRINCIPAL con Fotocheck -->
       <div class="p-6">
-        <p class="text-gray-700 text-center mb-6 leading-relaxed">
-          El hermano ha sido registrado correctamente en el sistema de la hermandad.
-        </p>
-        
-        <!-- Tarjeta de información del hermano -->
-        <div class="bg-gradient-to-br from-purple-50 to-white border-2 border-purple-200 rounded-xl p-5 mb-6 shadow-sm">
-          <div class="space-y-4">
-            <!-- Código -->
-            <div class="flex items-center space-x-3">
-              <div class="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                </svg>
-              </div>
-              <div>
-                <p class="text-xs text-purple-500 font-semibold">CÓDIGO</p>
-                <p class="text-lg font-bold text-gray-900">{{ hermanoData.codigo }}</p>
+        <!-- Fotocheck Integrado -->
+        <div class="bg-gradient-to-br from-purple-50 to-white border-2 border-purple-200 rounded-xl p-6 mb-6 shadow-sm">
+          <h4 class="text-lg font-bold text-purple-800 mb-4 text-center">FOTOCHECK GENERADO</h4>
+          
+          <div class="flex items-start gap-6">
+            <!-- Foto del hermano -->
+            <div class="flex-shrink-0">
+              <div class="w-32 h-40 bg-gray-100 border-2 border-purple-300 rounded-lg overflow-hidden flex items-center justify-center">
+                <img 
+                  v-if="fotocheckImage" 
+                  :src="fotocheckImage" 
+                  class="object-cover w-full h-full"
+                  alt="Foto del hermano"
+                />
+                <div v-else class="text-gray-400 text-center p-4">
+                  <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span class="text-xs">Sin foto</span>
+                </div>
               </div>
             </div>
 
-            <!-- Línea divisoria -->
-            <div class="border-t border-purple-100"></div>
-
-            <!-- Nombre -->
-            <div class="flex items-center space-x-3">
-              <div class="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
+            <!-- Información del hermano -->
+            <div class="flex-1 space-y-3">
               <div>
                 <p class="text-xs text-purple-500 font-semibold">NOMBRE COMPLETO</p>
-                <p class="text-lg font-semibold text-gray-900">{{ hermanoData.nombres }} {{ hermanoData.apellidos }}</p>
+                <p class="text-xl font-bold text-gray-900">{{ hermanoData.nombres }} {{ hermanoData.apellidos }}</p>
               </div>
-            </div>
-
-            <!-- Línea divisoria -->
-            <div class="border-t border-purple-100"></div>
-
-            <!-- DNI -->
-            <div class="flex items-center space-x-3">
-              <div class="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+              
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <p class="text-xs text-purple-500 font-semibold">CÓDIGO</p>
+                  <p class="text-lg font-mono font-bold text-gray-900">{{ hermanoData.codigo }}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-purple-500 font-semibold">DOCUMENTO</p>
+                  <p class="text-lg font-mono font-bold text-gray-900">{{ hermanoData.dni }}</p>
+                </div>
               </div>
-              <div>
-                <p class="text-xs text-purple-500 font-semibold">DOCUMENTO</p>
-                <p class="text-lg font-mono font-bold text-gray-900">{{ hermanoData.dni }}</p>
+
+              <div class="pt-2">
+                <p class="text-xs text-purple-500 font-semibold">CÓDIGO QR PARA ASISTENCIA</p>
+                <div class="flex items-center space-x-4 mt-2">
+                  <div class="bg-white p-2 rounded-lg border border-purple-200">
+                    <img 
+                      v-if="fotocheckQr" 
+                      :src="fotocheckQr" 
+                      class="w-20 h-20"
+                      alt="Código QR"
+                    />
+                    <div v-else class="w-20 h-20 bg-gray-100 rounded flex items-center justify-center">
+                      <span class="text-gray-400 text-xs text-center">QR no disponible</span>
+                    </div>
+                  </div>
+                  <div class="text-xs text-gray-600 flex-1">
+                    <p class="font-semibold">Este código QR servirá para:</p>
+                    <ul class="list-disc list-inside mt-1 space-y-1">
+                      <li>Registro de asistencia</li>
+                      <li>Acceso a eventos</li>
+                      <li>Control de participación</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -74,15 +90,15 @@
 
         <!-- Botones de acción -->
         <div class="space-y-3">
-          <!-- Ver Fotocheck -->
+          <!-- Imprimir Fotocheck -->
           <button
-            @click="verFotocheck"
-            class="w-full flex items-center justify-center py-3 px-4 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold rounded-xl shadow-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] group"
+            @click="imprimirFotocheck"
+            class="w-full flex items-center justify-center py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl shadow-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] group"
           >
             <svg class="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
-            Ver Fotocheck
+            Imprimir Fotocheck
           </button>
 
           <div class="grid grid-cols-2 gap-3">
@@ -160,6 +176,8 @@ interface Props {
     apellidos: string
     dni: string
   }
+  fotocheckQr?: string | null  // ← Nueva prop para el QR
+  fotocheckImage?: string | null  // ← Nueva prop para la imagen
 }
 
 interface Emits {
@@ -174,21 +192,129 @@ const router = useRouter()
 
 const verFotocheck = () => {
   if (props.hermanoData && props.hermanoData.id) {
+    console.log('Navegando a fotocheck del hermano con ID:', props.hermanoData.id)
     emit('close')
     router.push(`/fotocheck/${props.hermanoData.id}`)
   }
 }
 
+// En el script de ModalRegistroHermano.vue, agregar:
+const imprimirFotocheck = () => {
+  const w = window.open('', '_blank')
+  if (!w) return
+  
+  const html = `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Fotocheck - ${props.hermanoData.nombres} ${props.hermanoData.apellidos}</title>
+        <style>
+          body { 
+            font-family: Arial, Helvetica, sans-serif; 
+            padding: 20px;
+            background: white;
+          } 
+          .card { 
+            width: 350px; 
+            border: 2px solid #7c3aed; 
+            padding: 16px; 
+            border-radius: 8px; 
+            display: flex; 
+            gap: 16px;
+            background: white;
+          } 
+          .photo { 
+            width: 120px; 
+            height: 160px; 
+            object-fit: cover; 
+            border: 2px solid #a78bfa;
+            border-radius: 4px;
+          } 
+          .info { 
+            flex: 1;
+            font-size: 12px;
+          }
+          .qr { 
+            width: 80px; 
+            height: 80px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #7c3aed;
+          }
+          .header h2 {
+            color: #7c3aed;
+            margin: 0;
+            font-size: 16px;
+          }
+          .field {
+            margin-bottom: 4px;
+          }
+          .field-label {
+            font-weight: bold;
+            color: #7c3aed;
+            font-size: 10px;
+          }
+          .field-value {
+            font-weight: bold;
+            color: #1f2937;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="info">
+            <div class="header">
+              <h2>FOTOCHECK - HERMANDAD</h2>
+            </div>
+            <div class="field">
+              <div class="field-label">NOMBRE COMPLETO</div>
+              <div class="field-value">${props.hermanoData.nombres} ${props.hermanoData.apellidos}</div>
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+              <div>
+                <div class="field">
+                  <div class="field-label">CÓDIGO</div>
+                  <div class="field-value" style="font-family: monospace;">${props.hermanoData.codigo}</div>
+                </div>
+                <div class="field">
+                  <div class="field-label">DOCUMENTO</div>
+                  <div class="field-value" style="font-family: monospace;">${props.hermanoData.dni}</div>
+                </div>
+              </div>
+              ${props.fotocheckQr ? `<div><img src="${props.fotocheckQr}" class="qr"/></div>` : ''}
+            </div>
+          </div>
+          ${props.fotocheckImage ? `<div><img src="${props.fotocheckImage}" class="photo"/></div>` : ''}
+        </div>
+      </body>
+    </html>
+  `
+  
+  w.document.write(html)
+  w.document.close()
+  w.focus()
+  setTimeout(() => { 
+    w.print() 
+    w.close()
+  }, 500)
+}
+
+
 const nuevoRegistro = () => {
   emit('close')
   emit('nuevo-registro')
-  router.push('/hermanos/crear')
 }
 
 const nuevaVenta = () => {
   emit('close')
-  // Navegar a la página de ventas (ajusta la ruta según tu aplicación)
-  router.push('/ventas')
+  // Navegar a la página de ingresos (ajusta la ruta según tu aplicación)
+  router.push('/ingresos/crear')
 }
 
 const verHermanos = () => {

@@ -15,9 +15,9 @@
               Volver a Colegiados
             </button>
             <div>
-              <h1 class="text-2xl font-bold text-gray-900">Editar Colegiado</h1>
-              <p v-if="currentColegiado" class="text-sm text-gray-600 mt-1">
-                {{ formatFullName(currentColegiado) }}
+              <h1 class="text-2xl font-bold text-gray-900">Editar Hermano</h1>
+              <p v-if="currentHermano" class="text-sm text-gray-600 mt-1">
+                {{ formatFullName(currentHermano) }}
               </p>
             </div>
           </div>
@@ -128,45 +128,12 @@
       </div>
 
       <!-- Form -->
-      <div v-else-if="currentColegiado" class="bg-white rounded-lg shadow-sm border">
-        <!-- Step 1: Datos de Acceso -->
+      <div v-else-if="currentHermano" class="bg-white rounded-lg shadow-sm border">
+        <!-- Step 1: Información Personal -->
         <div v-show="currentStep === 0" class="p-6">
           <div class="mb-6">
-            <h2 class="text-lg font-medium text-gray-900">Datos de Acceso</h2>
-            <p class="text-sm text-gray-600 mt-1">Información de autenticación del colegiado</p>
-          </div>
-          
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
-              <input 
-                v-model="formData.email"
-                type="email" 
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="correo@ejemplo.com"
-              >
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Nueva Contraseña</label>
-              <input 
-                v-model="formData.password"
-                type="password"
-                autocomplete="new-password"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Dejar vacío para mantener actual"
-              >
-              <p class="text-xs text-gray-500 mt-1">Solo completar si desea cambiar la contraseña</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2: Información Personal -->
-        <div v-show="currentStep === 1" class="p-6">
-          <div class="mb-6">
             <h2 class="text-lg font-medium text-gray-900">Información Personal</h2>
-            <p class="text-sm text-gray-600 mt-1">Datos personales del colegiado</p>
+            <p class="text-sm text-gray-600 mt-1">Datos personales del hermano</p>
           </div>
           
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -191,11 +158,12 @@
             </div>
             
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">DNI</label>
+              <label class="block text-sm font-medium text-gray-700 mb-2">DNI *</label>
               <input 
                 v-model="formData.dni"
                 type="text" 
                 maxlength="8"
+                required
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
             </div>
@@ -344,58 +312,88 @@
           </div>
         </div>
 
-        <!-- Step 3: Residencia -->
-        <div v-show="currentStep === 2" class="p-6">
+        <!-- Step 2: Contacto -->
+        <div v-show="currentStep === 1" class="p-6">
           <div class="mb-6">
-            <h2 class="text-lg font-medium text-gray-900">Información de Residencia</h2>
-            <p class="text-sm text-gray-600 mt-1">Dirección y ubicación del colegiado</p>
+            <h2 class="text-lg font-medium text-gray-900">Información de Contacto</h2>
+            <p class="text-sm text-gray-600 mt-1">Datos de contacto y dirección</p>
           </div>
           
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+              <input 
+                v-model="formData.email"
+                type="email"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                placeholder="correo@ejemplo.com"
+              >
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+              <input 
+                v-model="formData.telefono"
+                type="tel"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              >
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Celular</label>
+              <input 
+                v-model="formData.celular"
+                type="tel"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              >
+            </div>
+            
+            <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>
               <textarea 
-                v-model="formData.residencia!.direccion"
+                v-model="formData.direccion"
                 rows="3"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Dirección completa"
               ></textarea>
             </div>
-            
+          </div>
+        </div>
+
+        <!-- Step 3: Contacto de Emergencia -->
+        <div v-show="currentStep === 2" class="p-6">
+          <div class="mb-6">
+            <h2 class="text-lg font-medium text-gray-900">Contacto de Emergencia</h2>
+            <p class="text-sm text-gray-600 mt-1">Persona a contactar en caso de emergencia</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-2">Referencia</label>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Nombre Completo</label>
               <input 
-                v-model="formData.residencia!.referencia"
-                type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Punto de referencia"
-              >
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Región</label>
-              <input 
-                v-model="formData.residencia!.region"
+                v-model="formData.contacto_emergencia_nombre"
                 type="text"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
             </div>
             
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Provincia</label>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
               <input 
-                v-model="formData.residencia!.provincia"
-                type="text"
+                v-model="formData.telefono_emergencia"
+                type="tel"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
             </div>
             
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Distrito</label>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Parentesco</label>
               <input 
-                v-model="formData.residencia!.distrito"
+                v-model="formData.parentesco_emergencia"
                 type="text"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Ej: Madre, Padre, Esposo/a, Hermano/a"
               >
             </div>
           </div>
@@ -412,7 +410,7 @@
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-2">Centro de Trabajo</label>
               <input 
-                v-model="formData.trabajo!.centro_trabajo"
+                v-model="formData.centro_trabajo"
                 type="text"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
@@ -421,7 +419,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">Cargo</label>
               <input 
-                v-model="formData.trabajo!.cargo"
+                v-model="formData.cargo_trabajo"
                 type="text"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
@@ -430,7 +428,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">Sector</label>
               <select 
-                v-model="formData.trabajo!.sector"
+                v-model="formData.sector_trabajo"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Seleccionar</option>
@@ -442,54 +440,14 @@
           </div>
         </div>
 
-        <!-- Step 5: Colegiación -->
+        <!-- Step 5: Estados del Hermano -->
         <div v-show="currentStep === 4" class="p-6">
           <div class="mb-6">
-            <h2 class="text-lg font-medium text-gray-900">Información de Colegiación</h2>
-            <p class="text-sm text-gray-600 mt-1">Datos específicos de la colegiación</p>
+            <h2 class="text-lg font-medium text-gray-900">Estados del Hermano</h2>
+            <p class="text-sm text-gray-600 mt-1">Configuración de estados administrativos del hermano</p>
           </div>
           
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Fecha de Colegiación</label>
-              <input 
-                v-model="formData.colegiacion!.fecha_colegiacion"
-                type="date"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">Código de Colegiación</label>
-              <input 
-                v-model="formData.colegiacion!.codigo_colegiacion"
-                type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 6: Estados del Colegiado -->
-        <div v-show="currentStep === 5" class="p-6">
-          <div class="mb-6">
-            <h2 class="text-lg font-medium text-gray-900">Estados del Colegiado</h2>
-            <p class="text-sm text-gray-600 mt-1">Configuración de estados administrativos del colegiado</p>
-          </div>
-          
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="flex items-center">
-              <input 
-                v-model="formData.activo"
-                type="checkbox"
-                id="activo"
-                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-              >
-              <label for="activo" class="ml-2 block text-sm text-gray-900">
-                Colegiado Activo
-              </label>
-            </div>
-            
             <div class="flex items-center">
               <input 
                 v-model="formData.habilitado"
@@ -498,7 +456,19 @@
                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
               >
               <label for="habilitado" class="ml-2 block text-sm text-gray-900">
-                Habilitado para Ejercer
+                Habilitado
+              </label>
+            </div>
+            
+            <div class="flex items-center">
+              <input 
+                v-model="formData.vitalicio"
+                type="checkbox"
+                id="vitalicio"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              >
+              <label for="vitalicio" class="ml-2 block text-sm text-gray-900">
+                Vitalicio
               </label>
             </div>
             
@@ -516,18 +486,6 @@
             
             <div class="flex items-center">
               <input 
-                v-model="formData.vitalicio"
-                type="checkbox"
-                id="vitalicio"
-                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-              >
-              <label for="vitalicio" class="ml-2 block text-sm text-gray-900">
-                Colegiado Vitalicio
-              </label>
-            </div>
-            
-            <div class="flex items-center">
-              <input 
                 v-model="formData.fallecido"
                 type="checkbox"
                 id="fallecido"
@@ -540,12 +498,12 @@
             
             <div class="flex items-center">
               <input 
-                v-model="formData.suspendido"
+                v-model="formData.incorrecto"
                 type="checkbox"
-                id="suspendido"
+                id="incorrecto"
                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
               >
-              <label for="suspendido" class="ml-2 block text-sm text-gray-900">
+              <label for="incorrecto" class="ml-2 block text-sm text-gray-900">
                 Suspendido
               </label>
             </div>
@@ -561,7 +519,7 @@
                 </div>
                 <div class="ml-3">
                   <p class="text-sm text-yellow-800">
-                    <strong>Importante:</strong> Los cambios en los estados del colegiado afectan directamente sus permisos y capacidad para ejercer la profesión.
+                    <strong>Importante:</strong> Los cambios en los estados del hermano afectan directamente sus permisos y capacidades.
                   </p>
                 </div>
               </div>
@@ -630,16 +588,57 @@ definePageMeta({
 // Composables
 const route = useRoute()
 const router = useRouter()
-const { currentColegiado, loading, error, getColegiado, updateColegiado, formatFullName } = useColegiados()
 
-// Función para regresar al buscador manteniendo el estado
-const goBackToSearch = () => {
-  const searchParam = route.query.search as string
-  if (searchParam) {
-    router.push(`/colegiados?search=${encodeURIComponent(searchParam)}`)
-  } else {
-    router.push('/colegiados')
+// Estado para el hermano actual
+const currentHermano = ref<any>(null)
+const loading = ref(false)
+const error = ref<string | null>(null)
+
+// Función para cargar hermano desde la API
+const loadHermano = async (id: string) => {
+  loading.value = true
+  error.value = null
+  try {
+    const response = await $fetch(`/api/hermanos/${id}`)
+    if (response.success && response.data) {
+      currentHermano.value = response.data
+      return response.data
+    } else {
+      error.value = 'No se pudo cargar el hermano'
+      return null
+    }
+  } catch (err: any) {
+    error.value = err.message || 'Error al cargar el hermano'
+    console.error('Error loading hermano:', err)
+    return null
+  } finally {
+    loading.value = false
   }
+}
+
+// Función para actualizar hermano
+const updateHermano = async (id: string, data: any) => {
+  try {
+    const response = await $fetch(`/api/hermanos/${id}`, {
+      method: 'PUT',
+      body: data
+    })
+    return response
+  } catch (err: any) {
+    console.error('Error updating hermano:', err)
+    throw err
+  }
+}
+
+// Función para formatear nombre completo
+const formatFullName = (hermano: any) => {
+  if (!hermano) return ''
+  return `${hermano.nombres || ''} ${hermano.apellidos || ''}`.trim()
+}
+
+// Función para regresar al buscador
+const goBackToSearch = () => {
+  router.push('/hermanos')
 }
 
 // Estado reactivo
@@ -648,13 +647,12 @@ const isSubmitting = ref(false)
 const errors = ref<Record<string, string>>({})
 const successMessage = ref<string | null>(null)
 
-// Pasos del formulario
+// Pasos del formulario - simplificados
 const steps = [
-  { id: 'access', title: 'Datos de Acceso' },
   { id: 'personal', title: 'Información Personal' },
-  { id: 'residence', title: 'Residencia' },
+  { id: 'contact', title: 'Contacto' },
+  { id: 'emergency', title: 'Contacto de Emergencia' },
   { id: 'work', title: 'Información Laboral' },
-  { id: 'collegiation', title: 'Colegiación' },
   { id: 'states', title: 'Estados' }
 ]
 
@@ -665,147 +663,111 @@ const previousStep = () => {
   }
 }
 
-// Datos del formulario
-const formData = ref<ColegiadoFormRequest>({
-  // Datos de acceso
-  email: '',
-  username: '',
-  password: '',
-  
+// Datos del formulario - simplificado para colegiado_data
+const formData = ref<any>({
   // Información personal
   nombres: '',
   apellidos: '',
   dni: '',
+  email: '',
   codigo: '',
-  sexo: undefined,
+  sexo: '',
   fecha_nacimiento: '',
   telefono: '',
   celular: '',
-  grupo_sanguineo: undefined,
-  estado_civil: undefined,
+  grupo_sanguineo: '',
+  estado_civil: '',
+  profesion: '',
+  ocupacion: '',
   licencia_conducir: '',
-  regimen_pension: undefined,
+  regimen_pension: '',
   lugar_nacimiento: '',
   region_nacimiento: '',
   provincia_nacimiento: '',
   distrito_nacimiento: '',
+  direccion: '',
   
-  // Datos anidados
-  residencia: {
-    direccion: '',
-    referencia: '',
-    region: '',
-    provincia: '',
-    distrito: ''
-  },
+  // Contacto de emergencia
+  contacto_emergencia_nombre: '',
+  telefono_emergencia: '',
+  parentesco_emergencia: '',
   
-  trabajo: {
-    centro_trabajo: '',
-    cargo: '',
-    sector: undefined,
-    direccion: '',
-    region: '',
-    provincia: '',
-    distrito: ''
-  },
+  // Información laboral
+  centro_trabajo: '',
+  cargo_trabajo: '',
+  sector_trabajo: '',
   
-  colegiacion: {
-    fecha_colegiacion: new Date(),
-    codigo_colegiacion: ''
-  },
+  // Estados
+  habilitado: false,
+  vitalicio: false,
+  fallecido: false,
+  incorrecto: false,
+  compromiso: false,
   
-  familia: [],
-  estudios: [],
-  deportes: []
+  // Asignaciones
+  cuadrillas: [],
+  categorias: []
 })
 
-// Cargar datos del colegiado
+// Cargar datos del hermano
 onMounted(async () => {
   const id = route.params.id as string
   if (id) {
-    await getColegiado(id)
-    if (currentColegiado.value) {
-      populateForm()
+    const hermanoData = await loadHermano(id)
+    if (hermanoData) {
+      populateForm(hermanoData)
     }
   }
 })
 
 // Poblar formulario con datos existentes
-const populateForm = () => {
-  if (!currentColegiado.value) return
-  
-  const colegiado = currentColegiado.value
-  
-  // Datos de acceso
-  formData.value.email = colegiado.auth.email
-  formData.value.username = colegiado.auth.username
+const populateForm = (hermanoData: any) => {
+  if (!hermanoData) return
   
   // Información personal
-  formData.value.nombres = colegiado.data.nombres
-  formData.value.apellidos = colegiado.data.apellidos
-  formData.value.dni = colegiado.data.dni || ''
-  formData.value.codigo = colegiado.data.codigo || ''
-  formData.value.sexo = colegiado.data.sexo
-  formData.value.fecha_nacimiento = colegiado.data.fecha_nacimiento ? 
-    new Date(colegiado.data.fecha_nacimiento).toISOString().split('T')[0] : ''
-  formData.value.telefono = colegiado.data.telefono || ''
-  formData.value.celular = colegiado.data.celular || ''
-  formData.value.grupo_sanguineo = colegiado.data.grupo_sanguineo
-  formData.value.estado_civil = colegiado.data.estado_civil
-  formData.value.licencia_conducir = colegiado.data.licencia_conducir || ''
-  formData.value.regimen_pension = colegiado.data.regimen_pension
-  formData.value.lugar_nacimiento = colegiado.data.lugar_nacimiento || ''
-  formData.value.region_nacimiento = colegiado.data.region_nacimiento || ''
-  formData.value.provincia_nacimiento = colegiado.data.provincia_nacimiento || ''
-  formData.value.distrito_nacimiento = colegiado.data.distrito_nacimiento || ''
+  formData.value.nombres = hermanoData.nombres || ''
+  formData.value.apellidos = hermanoData.apellidos || ''
+  formData.value.dni = hermanoData.dni || ''
+  formData.value.email = hermanoData.email || ''
+  formData.value.codigo = hermanoData.codigo || ''
+  formData.value.sexo = hermanoData.sexo || ''
+  formData.value.fecha_nacimiento = hermanoData.fecha_nacimiento ? 
+    new Date(hermanoData.fecha_nacimiento).toISOString().split('T')[0] : ''
+  formData.value.telefono = hermanoData.telefono || ''
+  formData.value.celular = hermanoData.celular || ''
+  formData.value.grupo_sanguineo = hermanoData.grupo_sanguineo || ''
+  formData.value.estado_civil = hermanoData.estado_civil || ''
+  formData.value.profesion = hermanoData.profesion || ''
+  formData.value.ocupacion = hermanoData.ocupacion || ''
+  formData.value.lugar_nacimiento = hermanoData.lugar_nacimiento || ''
+  formData.value.region_nacimiento = hermanoData.region_nacimiento || ''
+  formData.value.provincia_nacimiento = hermanoData.provincia_nacimiento || ''
+  formData.value.distrito_nacimiento = hermanoData.distrito_nacimiento || ''
+  formData.value.direccion = hermanoData.direccion || ''
   
-  // Estados del colegiado
-  formData.value.activo = colegiado.auth.active
-  formData.value.habilitado = colegiado.estado?.estado || false
-  formData.value.compromiso = colegiado.estado?.compromiso || false
-  formData.value.vitalicio = colegiado.estado?.vitalicio || false
-  formData.value.fallecido = colegiado.estado?.fallecido || false
-  formData.value.suspendido = false // Este campo no existe en ColegiadoEstado, se puede agregar si es necesario
+  // Contacto de emergencia
+  formData.value.contacto_emergencia_nombre = hermanoData.contacto_emergencia_nombre || ''
+  formData.value.telefono_emergencia = hermanoData.telefono_emergencia || ''
+  formData.value.parentesco_emergencia = hermanoData.parentesco_emergencia || ''
   
-  // Residencia
-  if (colegiado.residencia && formData.value.residencia) {
-    formData.value.residencia.direccion = colegiado.residencia.direccion || ''
-    formData.value.residencia.referencia = colegiado.residencia.referencia || ''
-    formData.value.residencia.region = colegiado.residencia.region || ''
-    formData.value.residencia.provincia = colegiado.residencia.provincia || ''
-    formData.value.residencia.distrito = colegiado.residencia.distrito || ''
+  // Información laboral
+  formData.value.centro_trabajo = hermanoData.centro_trabajo || ''
+  formData.value.cargo_trabajo = hermanoData.cargo_trabajo || ''
+  formData.value.sector_trabajo = hermanoData.sector_trabajo || ''
+  
+  // Estados
+  formData.value.habilitado = hermanoData.habilitado === 1
+  formData.value.vitalicio = hermanoData.vitalicio === 1
+  formData.value.fallecido = hermanoData.fallecido === 1
+  formData.value.incorrecto = hermanoData.suspendido === 1
+  formData.value.compromiso = hermanoData.compromiso === 1
+  
+  // Asignaciones
+  if (hermanoData.cuadrillas && Array.isArray(hermanoData.cuadrillas)) {
+    formData.value.cuadrillas = hermanoData.cuadrillas.map((c: any) => c.id)
   }
-  
-  // Trabajo
-  if (colegiado.trabajo && formData.value.trabajo) {
-    formData.value.trabajo.centro_trabajo = colegiado.trabajo.centro_trabajo || ''
-    formData.value.trabajo.cargo = colegiado.trabajo.cargo || ''
-    formData.value.trabajo.sector = colegiado.trabajo.sector
-    formData.value.trabajo.direccion = colegiado.trabajo.direccion || ''
-    formData.value.trabajo.region = colegiado.trabajo.region || ''
-    formData.value.trabajo.provincia = colegiado.trabajo.provincia || ''
-    formData.value.trabajo.distrito = colegiado.trabajo.distrito || ''
-  }
-  
-  // Colegiación
-  if (colegiado.colegiacion && formData.value.colegiacion) {
-    formData.value.colegiacion.fecha_colegiacion = colegiado.colegiacion.fecha_colegiacion
-    formData.value.colegiacion.codigo_colegiacion = colegiado.colegiacion.codigo_colegiacion
-  }
-  
-  // Familia (crear copia mutable del array readonly)
-  if (colegiado.familia) {
-    formData.value.familia = [...colegiado.familia]
-  }
-  
-  // Estudios
-  if (colegiado.estudios) {
-    formData.value.estudios = [...colegiado.estudios]
-  }
-  
-  // Deportes
-  if (colegiado.deportes) {
-    formData.value.deportes = [...colegiado.deportes]
+  if (hermanoData.categorias && Array.isArray(hermanoData.categorias)) {
+    formData.value.categorias = hermanoData.categorias.map((c: any) => c.id)
   }
 }
 
@@ -814,14 +776,7 @@ const validateStep = (step: number): boolean => {
   errors.value = {}
   
   switch (step) {
-    case 0: // Datos de Acceso
-      if (!formData.value.email) errors.value.email = 'El email es requerido'
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email)) {
-        errors.value.email = 'El formato del email no es válido'
-      }
-      return !!(formData.value.email && Object.keys(errors.value).length === 0)
-      
-    case 1: // Información Personal
+    case 0: // Información Personal
       if (!formData.value.nombres) errors.value.nombres = 'Los nombres son requeridos'
       if (!formData.value.apellidos) errors.value.apellidos = 'Los apellidos son requeridos'
       if (!formData.value.dni) errors.value.dni = 'El DNI es requerido'
@@ -831,20 +786,16 @@ const validateStep = (step: number): boolean => {
       if (!formData.value.codigo) errors.value.codigo = 'El código es requerido'
       return !!(formData.value.nombres && formData.value.apellidos && formData.value.dni && formData.value.codigo && Object.keys(errors.value).length === 0)
       
-    case 2: // Residencia
-      if (!formData.value.residencia?.direccion) errors.value.direccion = 'La dirección es requerida'
-      if (!formData.value.residencia?.region) errors.value.region = 'La región es requerida'
-      if (!formData.value.residencia?.provincia) errors.value.provincia = 'La provincia es requerida'
-      if (!formData.value.residencia?.distrito) errors.value.distrito = 'El distrito es requerido'
-      return !!(formData.value.residencia?.direccion && formData.value.residencia?.region && formData.value.residencia?.provincia && formData.value.residencia?.distrito && Object.keys(errors.value).length === 0)
+    case 1: // Contacto
+      if (!formData.value.email) errors.value.email = 'El email es requerido'
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email)) {
+        errors.value.email = 'El formato del email no es válido'
+      }
+      return !!(formData.value.email && Object.keys(errors.value).length === 0)
       
+    case 2: // Contacto de Emergencia
     case 3: // Información Laboral
-    case 4: // Colegiación
-      if (!formData.value.colegiacion?.fecha_colegiacion) errors.value.fecha_colegiacion = 'La fecha de colegiación es requerida'
-      if (!formData.value.colegiacion?.codigo_colegiacion) errors.value.codigo_colegiacion = 'El código de colegiación es requerido'
-      return !!(formData.value.colegiacion?.fecha_colegiacion && formData.value.colegiacion?.codigo_colegiacion && Object.keys(errors.value).length === 0)
-      
-    case 5: // Estados
+    case 4: // Estados
     default:
       return true
   }
@@ -879,6 +830,7 @@ const handleSubmit = async () => {
   
   if (!allValid) {
     errors.value.general = 'Por favor, complete todos los campos requeridos correctamente'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
   
@@ -888,22 +840,29 @@ const handleSubmit = async () => {
   
   try {
     const id = route.params.id as string
-    await updateColegiado(id, formData.value)
+    const response: any = await updateHermano(id, formData.value)
     
-    successMessage.value = 'Colegiado actualizado exitosamente'
-    setTimeout(() => {
-      router.push('/colegiados')
-    }, 1500)
-  } catch (err) {
-    console.error('Error al actualizar colegiado:', err)
-    errors.value.general = 'Error al actualizar el colegiado. Por favor, inténtelo nuevamente.'
+    if (response.success) {
+      successMessage.value = 'Hermano actualizado exitosamente'
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      setTimeout(() => {
+        router.push('/hermanos')
+      }, 1500)
+    } else {
+      errors.value.general = response.message || 'Error al actualizar el hermano'
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  } catch (err: any) {
+    console.error('Error al actualizar hermano:', err)
+    errors.value.general = err.data?.message || 'Error al actualizar el hermano. Por favor, inténtelo nuevamente.'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   } finally {
     isSubmitting.value = false
   }
 }
 
 const handleCancel = () => {
-  router.push('/colegiados')
+  router.push('/hermanos')
 }
 
 // Validación del formulario

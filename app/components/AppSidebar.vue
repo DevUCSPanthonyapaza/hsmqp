@@ -252,12 +252,28 @@
                       Egresos
                     </NuxtLink>
                   </li>
+                
                   <li>
                     <NuxtLink 
-                      to="/inventarios"
+                      to="/inventory"
                       :class="[
                         'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
-                        $route.path.startsWith('/inventarios') 
+                        $route.path.startsWith('/inventory') 
+                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
+                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                      ]"
+                    >
+                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+                      Kardex
+                    </NuxtLink>
+                  </li>
+
+                  <li>
+                    <NuxtLink 
+                      to="/inventory/goods"
+                      :class="[
+                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
+                        $route.path.startsWith('/inventory/goods') 
                           ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
                           : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
                       ]"
@@ -271,6 +287,103 @@
             </div>
           </li>
 
+          <!-- Secretaría Mejorado -->
+          <li>
+            <div>
+              <button 
+                @click="toggleSubmenu('secretaria')"
+                :class="[
+                  'group flex items-center w-full px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 relative overflow-hidden',
+                  $route.path.startsWith('/secretaria/activos') || $route.path.startsWith('/activos') || $route.path.startsWith('/requerimientos')
+                    ? 'bg-purple-200/60 text-purple-800 shadow-sm' 
+                    : 'text-gray-700 hover:bg-purple-100/50 hover:text-purple-700'
+                ]"
+              >
+                <div v-if="$route.path.startsWith('/secretaria/activos') || $route.path.startsWith('/activos') || $route.path.startsWith('/requerimientos')" class="absolute inset-0 bg-gradient-to-r from-purple-200/30 to-transparent"></div>
+                
+                <div class="flex items-center z-10 flex-1">
+                  <div :class="[
+                    'p-2 rounded-xl mr-3 transition-all duration-300',
+                    $route.path.startsWith('/secretaria/activos') || $route.path.startsWith('/activos') || $route.path.startsWith('/requerimientos')
+                      ? 'bg-purple-300/50' 
+                      : 'bg-purple-100/50 group-hover:bg-purple-200/50'
+                  ]">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <span v-show="isHovered || !autoCollapse" class="flex-1 text-left font-medium">Secretaría</span>
+                  <svg 
+                    v-show="isHovered || !autoCollapse"
+                    class="h-4 w-4 transition-transform duration-300"
+                    :class="openSubmenus.secretaria ? 'rotate-90' : 'rotate-0'"
+                    fill="none" 
+                    stroke="currentColor" 
+                    viewBox="0 0 24 24"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+                
+                <div v-if="$route.path.startsWith('/secretaria/activos') || $route.path.startsWith('/documentos') || $route.path.startsWith('/requerimientos')" class="absolute right-3 w-2 h-2 bg-purple-600 rounded-full"></div>
+              </button>
+              
+              <!-- Submenu Secretaría Mejorado -->
+              <Transition
+                enter-active-class="transition-all duration-300 ease-out"
+                enter-from-class="opacity-0 max-h-0 -translate-y-2"
+                enter-to-class="opacity-100 max-h-96 translate-y-0"
+                leave-active-class="transition-all duration-250 ease-in"
+                leave-from-class="opacity-100 max-h-96 translate-y-0"
+                leave-to-class="opacity-0 max-h-0 -translate-y-2"
+              >
+                <ul v-show="(isHovered || !autoCollapse) && openSubmenus.secretaria" class="mt-2 ml-8 space-y-1 overflow-hidden">
+                  <li>
+                    <NuxtLink 
+                      to="/secretaria/activos"
+                      :class="[
+                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
+                        $route.path.startsWith('/secretaria/activos') 
+                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
+                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                      ]"
+                    >
+                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+                      Gestión documentaria
+                    </NuxtLink>
+                  </li>
+                  <li>
+                    <NuxtLink 
+                      to="/secretaria/activos/nuevo"
+                      :class="[
+                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
+                        $route.path === '/secretaria/buscar' 
+                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
+                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                      ]"
+                    >
+                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+                      Crear nuevo Documento
+                    </NuxtLink>
+                  </li>
+                  <li>
+                    <NuxtLink 
+                      to="/secretaria/PlantillaFlujos"
+                      :class="[
+                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
+                        $route.path === '/secretaria/PlantillaFlujos' 
+                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
+                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                      ]"
+                    >
+                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+                      Configuración
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </Transition>
+            </div>
+          </li>
           <!-- Asistencia Mejorado -->
           <li>
             <div>
@@ -338,16 +451,30 @@
                   </li>
                   <li>
                     <NuxtLink 
-                      to="/asistencias"
+                      to="/eventos/salones"
                       :class="[
                         'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
-                        $route.path === '/asistencias' 
+                        $route.path === '/eventos/salones' 
                           ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
                           : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
                       ]"
                     >
                       <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-                      Asistencias
+                      Gestión de salas
+                    </NuxtLink>
+                  </li>
+                  <li>
+                    <NuxtLink 
+                      to="/eventos/solicitudes"
+                      :class="[
+                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
+                        $route.path === '/eventos/solicitudes' 
+                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
+                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                      ]"
+                    >
+                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+                      Ver Solicitudes
                     </NuxtLink>
                   </li>
                 </ul>
@@ -355,89 +482,7 @@
             </div>
           </li>
 
-          <!-- Secretaría Mejorado -->
-          <li>
-            <div>
-              <button 
-                @click="toggleSubmenu('secretaria')"
-                :class="[
-                  'group flex items-center w-full px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 relative overflow-hidden',
-                  $route.path.startsWith('/documentos') || $route.path.startsWith('/requerimientos')
-                    ? 'bg-purple-200/60 text-purple-800 shadow-sm' 
-                    : 'text-gray-700 hover:bg-purple-100/50 hover:text-purple-700'
-                ]"
-              >
-                <div v-if="$route.path.startsWith('/documentos') || $route.path.startsWith('/requerimientos')" class="absolute inset-0 bg-gradient-to-r from-purple-200/30 to-transparent"></div>
-                
-                <div class="flex items-center z-10 flex-1">
-                  <div :class="[
-                    'p-2 rounded-xl mr-3 transition-all duration-300',
-                    $route.path.startsWith('/documentos') || $route.path.startsWith('/requerimientos')
-                      ? 'bg-purple-300/50' 
-                      : 'bg-purple-100/50 group-hover:bg-purple-200/50'
-                  ]">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                  <span v-show="isHovered || !autoCollapse" class="flex-1 text-left font-medium">Secretaría</span>
-                  <svg 
-                    v-show="isHovered || !autoCollapse"
-                    class="h-4 w-4 transition-transform duration-300"
-                    :class="openSubmenus.secretaria ? 'rotate-90' : 'rotate-0'"
-                    fill="none" 
-                    stroke="currentColor" 
-                    viewBox="0 0 24 24"
-                  >
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-                
-                <div v-if="$route.path.startsWith('/documentos') || $route.path.startsWith('/requerimientos')" class="absolute right-3 w-2 h-2 bg-purple-600 rounded-full"></div>
-              </button>
-              
-              <!-- Submenu Secretaría Mejorado -->
-              <Transition
-                enter-active-class="transition-all duration-300 ease-out"
-                enter-from-class="opacity-0 max-h-0 -translate-y-2"
-                enter-to-class="opacity-100 max-h-96 translate-y-0"
-                leave-active-class="transition-all duration-250 ease-in"
-                leave-from-class="opacity-100 max-h-96 translate-y-0"
-                leave-to-class="opacity-0 max-h-0 -translate-y-2"
-              >
-                <ul v-show="(isHovered || !autoCollapse) && openSubmenus.secretaria" class="mt-2 ml-8 space-y-1 overflow-hidden">
-                  <li>
-                    <NuxtLink 
-                      to="/documentos"
-                      :class="[
-                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
-                        $route.path.startsWith('/documentos') 
-                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
-                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
-                      ]"
-                    >
-                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-                      Documentos
-                    </NuxtLink>
-                  </li>
-                  <li>
-                    <NuxtLink 
-                      to="/requerimientos"
-                      :class="[
-                        'group flex items-center px-4 py-2.5 rounded-lg text-sm transition-all duration-300',
-                        $route.path.startsWith('/requerimientos') 
-                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
-                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
-                      ]"
-                    >
-                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-                      Requerimientos
-                    </NuxtLink>
-                  </li>
-                </ul>
-              </Transition>
-            </div>
-          </li>
+
         </ul>
       </nav>
 
@@ -463,30 +508,16 @@
 // Emits
 const emit = defineEmits<{
   'sidebar-state-change': [expanded: boolean]
-  'update:modelValue': [value: boolean]
 }>()
 
-// Props
-interface Props {
-  modelValue?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: false
-})
-
 // Reactive state
-const isCollapsed = defineModel<boolean>({ default: false })
 const isHovered = ref(false)
 const autoCollapse = ref(true)
 const openSubmenus = ref({
-  certificacion: true,
   hermandad: true,
   asistencia: true,
   tesoreria: true,
-  secretaria: true,
-  sistema: true,
-  reportes: true
+  secretaria: true
 })
 const isMobile = ref(false)
 
@@ -522,7 +553,7 @@ onMounted(() => {
   }
 })
 
-// Funciones (mantenidas igual)
+// Funciones
 const handleMouseEnter = () => {
   if (autoCollapse.value && !isMobile.value) {
     isHovered.value = true
@@ -547,10 +578,6 @@ const toggleAutoCollapse = () => {
   }
 }
 
-const toggleSidebar = () => {
-  isCollapsed.value = !isCollapsed.value
-}
-
 const closeSidebar = () => {
   if (isMobile.value) {
     autoCollapse.value = true
@@ -558,7 +585,7 @@ const closeSidebar = () => {
   }
 }
 
-const toggleSubmenu = (menu: 'certificacion' | 'hermandad' | 'asistencia' | 'tesoreria' | 'secretaria' | 'sistema' | 'reportes') => {
+const toggleSubmenu = (menu: 'hermandad' | 'asistencia' | 'tesoreria' | 'secretaria') => {
   // Los menús ya no se pueden colapsar, siempre están desplegados
   // Esta función se mantiene por compatibilidad pero no hace nada
 }

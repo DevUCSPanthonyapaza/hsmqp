@@ -22,6 +22,41 @@ export enum EstadoEgreso {
   ANULADO = 'ANULADO'
 }
 
+export interface Egreso {
+  id: number
+  documento: string
+  proveedor: string
+  fecha: string
+  categoria: string
+  total: number
+  moneda: string
+  estado: 'Pagado' | 'Pendiente' | 'Vencido'
+  fechaVencimiento?: string
+  descripcion?: string
+}
+
+export interface FiltrosEgresos {
+  fechaInicio?: string
+  fechaFin?: string
+  proveedor?: string
+  serie?: string
+  numero?: string
+  moneda?: string
+  categoria?: string[]
+  estado?: string
+}
+
+export interface EstadisticasEgresos {
+  totalSoles: number
+  totalDolares: number
+  pendientesPorPagar: number
+  facturasPendientes: number
+  ultimoMes: number
+  tendenciaSoles: number
+  tendenciaDolares: number
+  tendenciaUltimoMes: number
+}
+
 export enum MetodoPago {
   EFECTIVO = 'EFECTIVO',
   TRANSFERENCIA = 'TRANSFERENCIA',
@@ -98,8 +133,11 @@ export interface PagoEgreso {
   monto: number
   moneda: TipoMoneda
   metodo_pago: MetodoPago
-  referencia?: string
+  referencia_bancaria?: string  // Cambiado
+  comprobante_numero?: string   // Agregado
+  comprobante_archivo?: string  // Agregado
   observaciones?: string
+  registrado_por?: string       // Agregado
   created_at?: Date
   updated_at?: Date
 }
@@ -142,6 +180,8 @@ export interface CrearEgresoRequest {
   orden_compra?: string
   observaciones?: string
   moneda: TipoMoneda
+  categoria_id?: string | null
+  tipo_gasto?: string | null
   // Detalles del egreso
   detalles: CrearDetalleEgresoRequest[]
   // Pagos opcionales
@@ -159,8 +199,9 @@ export interface CrearPagoEgresoRequest {
   monto: number
   moneda: TipoMoneda
   metodo_pago: MetodoPago
-  referencia?: string
+  referencia_bancaria?: string  // Cambiado de 'referencia' a 'referencia_bancaria'
   observaciones?: string
+  comprobante_numero?: string   // Agregado para coincidir con la BD
 }
 
 export interface ActualizarEgresoRequest extends Partial<Omit<CrearEgresoRequest, 'detalles' | 'pagos'>> {
@@ -195,14 +236,6 @@ export interface ConceptosEgresoResponse {
   message: string
   data?: ConceptoEgreso[]
   total?: number
-}
-
-export interface EgresoCompleto extends Egreso {
-  proveedor: Proveedor
-  detalles: DetalleEgreso[]
-  pagos: PagoEgreso[]
-  total_pagado: number
-  saldo_pendiente: number
 }
 
 export interface EgresoResponse {
@@ -339,6 +372,16 @@ export interface PaginacionConceptoEgreso {
   totalPages: number
 }
 
+export interface EgresoCompleto extends Omit<Egreso, 'subtotal' | 'igv' | 'total'> {
+  subtotal: number
+  igv: number
+  total: number
+  proveedor: Proveedor
+  detalles: DetalleEgreso[]
+  pagos: PagoEgreso[]
+  total_pagado: number
+  saldo_pendiente: number
+}
 // ============================================
 // TIPOS DE DOCUMENTOS PREDEFINIDOS
 // ============================================

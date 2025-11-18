@@ -58,5 +58,53 @@ export function useHermanosApi() {
     }
   }
 
-  return { loading, error, search, getById, getStats }
+  const create = async (hermanoData: any, documentos: File[]) => {
+    loading.value = true
+    error.value = null
+    try {
+      const formData = new FormData()
+      formData.append('hermano_data', JSON.stringify(hermanoData))
+
+      for (const doc of documentos) {
+        formData.append(`documento_${doc.name.split('.')[0]}`, doc)
+      }
+
+      const res = await fetch('/api/hermanos', {
+        method: 'POST',
+        body: formData,
+      })
+      const json = await res.json()
+      if (!json.success) throw new Error(json.message || 'Error al crear hermano')
+      return json
+    } catch (err: any) {
+      error.value = err?.message || String(err)
+      return { success: false, message: error.value }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const update = async (id: string, hermanoData: any) => {
+    loading.value = true
+    error.value = null
+    try {
+      const res = await fetch(`/api/hermanos/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(hermanoData)
+      })
+      const json = await res.json()
+      if (!json.success) throw new Error(json.message || 'Error al actualizar hermano')
+      return json
+    } catch (err: any) {
+      error.value = err?.message || String(err)
+      return { success: false, message: error.value }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { loading, error, search, getById, getStats, create, update }
 }

@@ -5,60 +5,57 @@ export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event) as FiltrosProveedor
 
-    // Construir la consulta base
-    let baseQuery = `
-      SELECT *
-      FROM proveedor
-      WHERE 1=1
-    `
+    // Construir WHERE clause
+    const whereConditions: string[] = []
     const params: any[] = []
 
     // Aplicar filtros
     if (query.tipo_documento) {
-      baseQuery += ' AND tipo_documento = ?'
+      whereConditions.push('tipo_documento = ?')
       params.push(query.tipo_documento)
     }
 
     if (query.numero_documento) {
-      baseQuery += ' AND numero_documento LIKE ?'
+      whereConditions.push('numero_documento LIKE ?')
       params.push(`%${query.numero_documento}%`)
     }
 
     if (query.razon_social) {
-      baseQuery += ' AND razon_social LIKE ?'
+      whereConditions.push('razon_social LIKE ?')
       params.push(`%${query.razon_social}%`)
     }
 
-    // Búsqueda general (se puede implementar como filtro adicional si se necesita)
-    // if (query.search) {
-    //   baseQuery += ` AND (
-    //     razon_social LIKE ? OR 
-    //     numero_documento LIKE ? OR
-    //     nombre_comercial LIKE ?
-    //   )`
-    //   const searchTerm = `%${query.search}%`
-    //   params.push(searchTerm, searchTerm, searchTerm)
-    // }
-
-    // Ordenar por razón social
-    baseQuery += ' ORDER BY razon_social ASC'
+    // Construir el WHERE clause completo
+    const whereClause = whereConditions.length > 0 
+      ? `WHERE ${whereConditions.join(' AND ')}` 
+      : ''
 
     // Aplicar paginación
     const page = parseInt(query.page?.toString() || '1')
     const limit = parseInt(query.limit?.toString() || '10')
     const offset = (page - 1) * limit
 
-    // Consulta para contar el total
-    const countQuery = baseQuery
-      .replace(/SELECT[\s\S]*?FROM/, 'SELECT COUNT(*) as total FROM')
-      .replace(/ORDER BY[\s\S]*$/, '')
+    // **SOLUCIÓN: Usar consultas directas sin parámetros para paginación**
+    const countQuery = `SELECT COUNT(*) as total FROM proveedor ${whereClause}`
+    
+    console.log('Count Query:', countQuery)
+    console.log('Count Params:', params)
     
     const totalResult = await executeQuery(countQuery, params)
     const total = totalResult[0]?.total || 0
 
-    // Consulta con paginación
-    const paginatedQuery = baseQuery + ' LIMIT ? OFFSET ?'
-    const proveedores = await executeQuery(paginatedQuery, [...params, limit, offset])
+    // **SOLUCIÓN: Usar template literals para LIMIT y OFFSET**
+    const mainQuery = `
+      SELECT * 
+      FROM proveedor 
+      ${whereClause}
+      ORDER BY razon_social ASC 
+      LIMIT ${limit} OFFSET ${offset}
+    `
+    
+    console.log('Main Query:', mainQuery)
+    
+    const proveedores = await executeQuery(mainQuery, params)
 
     // Formatear los resultados
     const proveedoresFormateados = proveedores.map((proveedor: any) => ({

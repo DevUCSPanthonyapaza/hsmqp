@@ -87,6 +87,45 @@
         </div>
       </div>
     </div>
+
+    <!-- Botones Flotantes Centrados (Lado Derecho) -->
+    <div class="fixed bottom-8 right-8 z-50 flex flex-col gap-3">
+      <!-- Descargar Ficha de Registro -->
+      <button 
+        @click="descargarFichaRegistro" 
+        class="flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-full shadow-2xl hover:shadow-blue-500/50 hover:scale-105 transform transition-all duration-200 group"
+        title="Descargar Ficha de Registro"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span class="whitespace-nowrap">Descargar Ficha</span>
+      </button>
+
+      <!-- Nuevo Pago -->
+      <button 
+        @click="$router.push({ path: '/ingresos/nuevo', query: { hermano_dni: hermano?.dni } })" 
+        class="flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-green-600 to-green-700 text-white font-semibold rounded-full shadow-2xl hover:shadow-green-500/50 hover:scale-105 transform transition-all duration-200 group"
+        title="Registrar Nuevo Pago"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="whitespace-nowrap">Nuevo Pago</span>
+      </button>
+
+      <!-- Salir -->
+      <button 
+        @click="$router.push('/hermanos')" 
+        class="flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-gray-600 to-gray-700 text-white font-semibold rounded-full shadow-2xl hover:shadow-gray-500/50 hover:scale-105 transform transition-all duration-200 group"
+        title="Volver a Hermanos"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <span class="whitespace-nowrap">Salir</span>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -150,7 +189,8 @@ const load = async () => {
   loading.value = true
   console.debug('fotocheck: loading id=', id)
   try {
-    const res = await fetch(`/api/colegiados/${encodeURIComponent(id)}`)
+    // 🔄 CAMBIO: Usar endpoint de hermanos que usa colegiado_data
+    const res = await fetch(`/api/hermanos/${encodeURIComponent(id)}`)
     if (!res.ok) {
       console.warn('fotocheck: API responded with status', res.status)
       loadMockData()
@@ -159,36 +199,40 @@ const load = async () => {
     const json = await res.json()
     console.debug('fotocheck: api response', json)
     if (json && json.success && json.data) {
-      const payload = json.data
-      const auth = payload.auth || {}
-      const data = payload.data || {}
-      const estado = payload.estado || {}
-      const asign = (payload.asignaciones && payload.asignaciones.length) ? payload.asignaciones[0] : null
-      const contacto = (payload.familia && payload.familia.length) ? payload.familia[0] : null
+      const hermanoData = json.data
 
-      // resolve foto URL absolute if needed
-      const fotoPath = data.pic_user || auth.pic_user || null
+      // Resolver foto URL absoluta si es necesario
+      const fotoPath = hermanoData.pic_user || hermanoData.foto || null
       const fotoUrl = fotoPath && fotoPath.startsWith('/') ? `${window.location.origin}${fotoPath}` : fotoPath
 
-      const ultimaAct = estado?.ultima_fecha_pago ? `${new Date(estado.ultima_fecha_pago).toLocaleDateString('es-ES')}${estado?.concepto ? ' - ' + estado.concepto : ''}` : null
+      // Obtener cuadrilla principal
+      const cuadrillaInfo = hermanoData.cuadrillas && hermanoData.cuadrillas.length > 0 
+        ? { codigo: hermanoData.cuadrillas[0].numero || hermanoData.cuadrillas[0].id, nombre: hermanoData.cuadrillas[0].nombre }
+        : null
 
       hermano.value = {
-        id: auth.id || data.colegiado_id || id,
-        codigo: data.codigo || auth.codigo || null,
-        nombres: data.nombres || auth.nombres || null,
-        apellidos: data.apellidos || auth.apellidos || null,
-        nombre: [data.nombres || auth.nombres, data.apellidos || auth.apellidos].filter(Boolean).join(' '),
-        dni: data.dni || auth.dni || null,
-        telefono: data.telefono || data.celular || auth.telefono || null,
+        id: hermanoData.colegiado_id || hermanoData.id || id,
+        codigo: hermanoData.codigo || '',
+        nombres: hermanoData.nombres || '',
+        apellidos: hermanoData.apellidos || '',
+        nombre: hermanoData.nombre || `${hermanoData.nombres || ''} ${hermanoData.apellidos || ''}`.trim(),
+        dni: hermanoData.dni || '',
+        telefono: hermanoData.telefono || hermanoData.celular || '',
         foto: fotoUrl,
         pic_user: fotoUrl,
-        fechaNacimiento: data.fecha_nacimiento || data.fechaNacimiento || null,
-        estado: (auth.active === 1 || auth.active === true) ? 'activo' : (estado?.estado || auth.estado || null),
-        cuadrilla: asign ? { codigo: asign.cuadrilla_nombre || asign.cuadrilla_id, nombre: asign.cuadrilla_nombre } : null,
-        contactoEmergencia: contacto ? { nombre: contacto.nombre, parentesco: contacto.parentesco, telefono: contacto.telefono } : null,
-        sacramentos: data.informacionReligiosa || data.informacion_religiosa || {},
-        observacion: data.observaciones || payload.observaciones || null,
-        ultimaActividad: ultimaAct
+        fechaNacimiento: hermanoData.fecha_nacimiento || null,
+        estado: hermanoData.habilitado === 1 ? 'activo' : (hermanoData.estado || 'inactivo'),
+        tipo: hermanoData.categorias && hermanoData.categorias.length > 0 ? hermanoData.categorias[0].nombre : 'Hermano Activo',
+        cuadrilla: cuadrillaInfo,
+        categoria_denominacion: hermanoData.categorias && hermanoData.categorias.length > 0 ? hermanoData.categorias[0].denominacion : null,
+        contactoEmergencia: {
+          nombre: hermanoData.contacto_emergencia_nombre || hermanoData.contactoEmergencia?.nombre || 'No especificado',
+          parentesco: hermanoData.parentesco_emergencia || hermanoData.contactoEmergencia?.parentesco || '',
+          telefono: hermanoData.telefono_emergencia || hermanoData.contactoEmergencia?.telefono || 'No especificado'
+        },
+        sacramentos: hermanoData.sacramentos || {},
+        observacion: hermanoData.observaciones || null,
+        ultimaActividad: hermanoData.updated_at ? new Date(hermanoData.updated_at).toLocaleDateString('es-ES') : null
       }
     } else {
       console.warn('fotocheck: API returned no data or unsuccessful; using mock')
@@ -393,6 +437,35 @@ const onDecoded = (text: string) => {
     }
   } catch (error) {
     console.error('onDecoded error', error)
+  }
+}
+
+const descargarFichaRegistro = async () => {
+  try {
+    if (!hermano.value?.id) {
+      alert('No se encontró información del hermano')
+      return
+    }
+
+    // Obtener documentos del hermano
+    const response: any = await $fetch(`/api/hermanos/${hermano.value.id}/documentos`)
+    
+    if (response.success && response.data && response.data.ficha_registro) {
+      const ficha = response.data.ficha_registro
+      const url = ficha.url || ficha.ruta_archivo
+      
+      if (url) {
+        // Abrir en nueva ventana para descargar
+        window.open(url, '_blank')
+      } else {
+        alert('No se encontró la URL de la ficha de registro')
+      }
+    } else {
+      alert('No se encontró la ficha de registro para este hermano')
+    }
+  } catch (error: any) {
+    console.error('Error al descargar ficha:', error)
+    alert('Error al descargar la ficha de registro: ' + (error.message || 'Error desconocido'))
   }
 }
 </script>

@@ -1,5 +1,6 @@
+// api/egresos/create.post.ts
 import { v4 as uuidv4 } from 'uuid'
-import { executeQuery } from '../../utils/database'
+import { executeQuery, executeTransaction } from '../../utils/database'
 import type { CrearEgresoRequest, EgresoResponse } from '~/shared/types/egresos'
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
     // Verificar que el proveedor existe
     const proveedorExistente = await executeQuery(
-      'SELECT id FROM proveedor WHERE id = ? LIMIT 1',
+      'SELECT id, razon_social, numero_documento, tipo_documento FROM proveedor WHERE id = ? LIMIT 1',
       [body.idproveedor]
     )
 
@@ -34,21 +35,18 @@ export default defineEventHandler(async (event) => {
       } as EgresoResponse
     }
 
-    // Verificar que no existe un egreso con la misma serie y número del mismo proveedor
+    // Verificar que no existe un egreso con la misma serie y número
     const egresoExistente = await executeQuery(
-      'SELECT idegreso FROM egreso WHERE idproveedor = ? AND serie = ? AND numero = ? LIMIT 1',
-      [body.idproveedor, body.serie, body.numero]
+      'SELECT idegreso FROM egreso WHERE tipo_documento = ? AND serie = ? AND numero = ? LIMIT 1',
+      [body.tipo_documento, body.serie, body.numero]
     )
 
     if (egresoExistente.length > 0) {
       return {
         success: false,
-        message: 'Ya existe un egreso con la misma serie y número para este proveedor'
+        message: 'Ya existe un egreso con el mismo tipo de documento, serie y número'
       } as EgresoResponse
     }
-
-    // Verificar concepto de egreso si se especifica
-    // Nota: concepto_egreso_id no existe en la BD real, se omite esta validación
 
     // Calcular totales
     let subtotalTotal = 0
@@ -65,35 +63,41 @@ export default defineEventHandler(async (event) => {
 
     // Generar ID único para el egreso
     const idegreso = uuidv4()
-
-    // Iniciar transacción
-    await executeQuery('START TRANSACTION')
+    const proveedor = proveedorExistente[0]
 
     try {
-      // Insertar el egreso principal
+      // Preparar queries para la transacción
+      const transactionQueries = []
+
+      // Query para insertar el egreso principal
       const insertEgresoQuery = `
         INSERT INTO egreso (
           idegreso, idproveedor, tipo_documento, serie, numero, fecha,
-          orden_compra, observaciones, subtotal, igv, total, moneda
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          orden_compra, observaciones, subtotal, igv, total, moneda, categoria, tipo_gasto
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `
 
-      await executeQuery(insertEgresoQuery, [
-        idegreso,
-        body.idproveedor,
-        body.tipo_documento,
-        body.serie,
-        body.numero,
-        body.fecha,
-        body.orden_compra || null,
-        body.observaciones || null,
-        subtotalTotal,
-        igvTotal,
-        totalGeneral,
-        body.moneda || 'PEN'
-      ])
+      transactionQueries.push({
+        query: insertEgresoQuery,
+        params: [
+          idegreso,
+          body.idproveedor,
+          body.tipo_documento,
+          body.serie,
+          body.numero,
+          body.fecha,
+          body.orden_compra || null,
+          body.observaciones || null,
+          subtotalTotal,
+          igvTotal,
+          totalGeneral,
+          body.moneda || 'PEN',
+          body.categoria_id || null,
+          body.tipo_gasto || null
+        ]
+      })
 
-      // Insertar los detalles
+      // Queries para insertar los detalles
       for (const detalle of body.detalles) {
         const iddetalle = uuidv4()
         const subtotalDetalle = detalle.cantidad * detalle.precio
@@ -107,59 +111,79 @@ export default defineEventHandler(async (event) => {
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `
 
-        await executeQuery(insertDetalleQuery, [
-          iddetalle,
-          idegreso,
-          detalle.descripcion,
-          detalle.cantidad,
-          detalle.precio,
-          igvDetalle,
-          subtotalDetalle,
-          totalDetalle
-        ])
+        transactionQueries.push({
+          query: insertDetalleQuery,
+          params: [
+            iddetalle,
+            idegreso,
+            detalle.descripcion,
+            detalle.cantidad,
+            detalle.precio,
+            igvDetalle,
+            subtotalDetalle,
+            totalDetalle
+          ]
+        })
       }
 
-      // Insertar pagos si se proporcionan
+      // Queries para insertar pagos si se proporcionan
       if (body.pagos && body.pagos.length > 0) {
         for (const pago of body.pagos) {
           const idpago = uuidv4()
 
           const insertPagoQuery = `
             INSERT INTO pago_egreso (
-              idpago, idegreso, fecha, monto, moneda, metodo_pago
-            ) VALUES (?, ?, ?, ?, ?, ?)
+              idpago, idegreso, fecha, monto, moneda, metodo_pago, 
+              referencia_bancaria, observaciones, comprobante_numero
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           `
 
-          await executeQuery(insertPagoQuery, [
-            idpago,
-            idegreso,
-            pago.fecha,
-            pago.monto,
-            pago.moneda || body.moneda || 'PEN',
-            pago.metodo_pago
-          ])
+          transactionQueries.push({
+            query: insertPagoQuery,
+            params: [
+              idpago,
+              idegreso,
+              pago.fecha,
+              pago.monto,
+              pago.moneda || body.moneda || 'PEN',
+              pago.metodo_pago,
+              pago.referencia_bancaria || null, // Cambiado de 'referencia' a 'referencia_bancaria'
+              pago.observaciones || null,
+              pago.comprobante_numero || null   // Agregado
+            ]
+          })
         }
-
-        // Actualizar estado del egreso si hay pagos
-        // Nota: El campo estado no existe en la BD real, se omite esta actualización
       }
 
-      // Confirmar transacción
-      await executeQuery('COMMIT')
+      // Ejecutar transacción
+      await executeTransaction(transactionQueries)
 
       // Obtener el egreso completo creado
-      const egresoCreado = await executeQuery(`
-        SELECT 
-          e.*,
-          p.razon_social as proveedor_nombre,
-          p.numero_documento as proveedor_documento
-        FROM egreso e
-        LEFT JOIN proveedor p ON e.idproveedor = p.id
-        WHERE e.idegreso = ?
-      `, [idegreso])
+      const [egresoCreado, detalles, pagos] = await Promise.all([
+        executeQuery(`
+          SELECT e.* 
+          FROM egreso e 
+          WHERE e.idegreso = ?
+        `, [idegreso]),
+        
+        executeQuery(`
+          SELECT * FROM detalle_egreso 
+          WHERE idegreso = ?
+        `, [idegreso]),
+        
+        executeQuery(`
+          SELECT * FROM pago_egreso 
+          WHERE idegreso = ?
+        `, [idegreso])
+      ])
 
       const egreso = egresoCreado[0]
-      const egresoCompleto: any = {
+      
+      // Calcular total pagado
+      const totalPagado = pagos.reduce((sum, pago) => sum + parseFloat(pago.monto), 0)
+      const saldoPendiente = parseFloat(egreso.total) - totalPagado
+
+      const egresoCompleto = {
         idegreso: egreso.idegreso,
         idproveedor: egreso.idproveedor,
         tipo_documento: egreso.tipo_documento,
@@ -173,19 +197,24 @@ export default defineEventHandler(async (event) => {
         total: parseFloat(egreso.total),
         moneda: egreso.moneda,
         proveedor: {
-          id: egreso.idproveedor,
-          razon_social: egreso.proveedor_nombre,
-          numero_documento: egreso.proveedor_documento,
-          tipo_documento: '',
-          nombre_comercial: '',
-          direccion: '',
-          telefono: '',
-          correo: ''
+          id: proveedor.id,
+          razon_social: proveedor.razon_social,
+          numero_documento: proveedor.numero_documento,
+          tipo_documento: proveedor.tipo_documento
         },
-        detalles: [],
-        pagos: [],
-        total_pagado: 0,
-        saldo_pendiente: parseFloat(egreso.total)
+        detalles: detalles.map(d => ({
+          ...d,
+          subtotal: parseFloat(d.subtotal),
+          igv: parseFloat(d.igv),
+          total: parseFloat(d.total),
+          precio: parseFloat(d.precio)
+        })),
+        pagos: pagos.map(p => ({
+          ...p,
+          monto: parseFloat(p.monto)
+        })),
+        total_pagado: totalPagado,
+        saldo_pendiente: saldoPendiente
       }
 
       return {
@@ -195,16 +224,18 @@ export default defineEventHandler(async (event) => {
       } as EgresoResponse
 
     } catch (error) {
-      // Revertir transacción en caso de error
-      await executeQuery('ROLLBACK')
-      throw error
+      console.error('Error en transacción:', error)
+      return {
+        success: false,
+        message: 'Error al crear el egreso: ' + (error instanceof Error ? error.message : 'Error desconocido')
+      } as EgresoResponse
     }
 
   } catch (error) {
     console.error('Error al crear egreso:', error)
     return {
       success: false,
-      message: 'Error interno del servidor'
+      message: 'Error interno del servidor: ' + (error instanceof Error ? error.message : 'Error desconocido')
     } as EgresoResponse
   }
 })

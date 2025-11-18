@@ -1,157 +1,123 @@
+// server/api/egresos.get.ts
 import { executeQuery } from '../../utils/database'
-import type { EgresosResponse, FiltrosEgreso } from '~/shared/types/egresos'
 
 export default defineEventHandler(async (event) => {
   try {
-    const query = getQuery(event);
-    const { 
-      limit = 10, 
-      offset = 0, 
-      fechaInicio, 
-      fechaFin, 
-      idproveedor, 
-      tipo_documento, 
-      serie, 
-      numero 
-    } = query;
+    const queryParams = getQuery(event)
 
-    // Construir la consulta base con JOIN a proveedor
-    let baseQuery = `
+    const {
+      fechaInicio,
+      fechaFin,
+      proveedor,
+      serie,
+      numero,
+      moneda,
+      estado,
+      page = '1',
+      limit = '10'
+    } = queryParams
+
+    // Construir condiciones WHERE
+    const whereConditions = ['e.estado != "anulado"']
+    const params: any[] = []
+
+    if (fechaInicio) {
+      whereConditions.push('e.fecha >= ?')
+      params.push(fechaInicio)
+    }
+    if (fechaFin) {
+      whereConditions.push('e.fecha <= ?')
+      params.push(fechaFin)
+    }
+    if (proveedor) {
+      whereConditions.push('p.razon_social LIKE ?')
+      params.push(`%${proveedor}%`)
+    }
+    if (serie) {
+      whereConditions.push('e.serie LIKE ?')
+      params.push(`%${serie}%`)
+    }
+    if (numero) {
+      whereConditions.push('e.numero LIKE ?')
+      params.push(`%${numero}%`)
+    }
+    if (moneda && moneda !== 'todas') {
+      whereConditions.push('e.moneda = ?')
+      params.push(moneda)
+    }
+    if (estado && estado !== 'todos') {
+      whereConditions.push('e.estado = ?')
+      params.push(estado)
+    }
+
+    const whereSql = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : ''
+
+    console.log('WHERE SQL:', whereSql)
+    console.log('Params:', params)
+
+    // Paginación - convertir a números
+    const pageNum = parseInt(page as string)
+    const limitNum = parseInt(limit as string)
+    const offset = (pageNum - 1) * limitNum
+
+    console.log('Paginación - Page:', pageNum, 'Limit:', limitNum, 'Offset:', offset)
+
+    // SOLUCIÓN: Usar interpolación directa para LIMIT/OFFSET
+    const limitSql = `LIMIT ${limitNum} OFFSET ${offset}`
+
+    // Consulta principal - solo parámetros WHERE
+    const egresos = await executeQuery(`
       SELECT 
-        e.idegreso,
-        e.idproveedor,
-        e.tipo_documento,
+        e.idegreso as id,
+        CONCAT(e.serie, '-', e.numero) as documento,
         e.serie,
         e.numero,
+        e.tipo_documento,
+        p.razon_social as proveedor,
         e.fecha,
-        e.orden_compra,
-        e.observaciones,
-        e.subtotal,
-        e.igv,
+        e.fecha_vencimiento,
         e.total,
         e.moneda,
-        p.razon_social as proveedor_nombre,
-        p.numero_documento as proveedor_documento
+        e.estado,
+        e.tipo_gasto,
+        e.categoria
       FROM egreso e
       LEFT JOIN proveedor p ON e.idproveedor = p.id
-      WHERE 1=1
-    `;
+      ${whereSql}
+      ORDER BY e.fecha DESC
+      ${limitSql}
+    `, params) // ← Solo parámetros WHERE
 
-    // Construir filtros
-    const params = [];
-
-    if (fechaInicio) {
-      baseQuery += ' AND e.fecha >= ?';
-      params.push(fechaInicio);
-    }
-
-    if (fechaFin) {
-      baseQuery += ' AND e.fecha <= ?';
-      params.push(fechaFin);
-    }
-
-    if (idproveedor) {
-      baseQuery += ' AND e.idproveedor = ?';
-      params.push(idproveedor);
-    }
-
-    if (tipo_documento) {
-      baseQuery += ' AND e.tipo_documento = ?';
-      params.push(tipo_documento);
-    }
-
-    if (serie) {
-      baseQuery += ' AND e.serie LIKE ?';
-      params.push(`%${serie}%`);
-    }
-
-    if (numero) {
-      baseQuery += ' AND e.numero LIKE ?';
-      params.push(`%${numero}%`);
-    }
-
-    // Consulta para contar el total
-    const countQuery = `
-      SELECT COUNT(*) as total 
+    // Total para paginación
+    const totalResult = await executeQuery(`
+      SELECT COUNT(*) as total
       FROM egreso e
       LEFT JOIN proveedor p ON e.idproveedor = p.id
-      WHERE 1=1
-    `;
-    
-    let countQueryWithFilters = countQuery;
-    const countParams = [];
+      ${whereSql}
+    `, params)
 
-    if (fechaInicio) {
-      countQueryWithFilters += ' AND e.fecha >= ?';
-      countParams.push(fechaInicio);
-    }
+    const total = totalResult[0]?.total || 0
 
-    if (fechaFin) {
-      countQueryWithFilters += ' AND e.fecha <= ?';
-      countParams.push(fechaFin);
-    }
-
-    if (idproveedor) {
-      countQueryWithFilters += ' AND e.idproveedor = ?';
-      countParams.push(idproveedor);
-    }
-
-    if (tipo_documento) {
-      countQueryWithFilters += ' AND e.tipo_documento = ?';
-      countParams.push(tipo_documento);
-    }
-
-    if (serie) {
-      countQueryWithFilters += ' AND e.serie LIKE ?';
-      countParams.push(`%${serie}%`);
-    }
-
-    if (numero) {
-      countQueryWithFilters += ' AND e.numero LIKE ?';
-      countParams.push(`%${numero}%`);
-    }
-
-    // Consulta paginada
-    const limitNum = Number(limit) || 10;
-    const offsetNum = Number(offset) || 0;
-    const paginatedQuery = baseQuery + ` ORDER BY e.fecha DESC LIMIT ${limitNum} OFFSET ${offsetNum}`;
-    const paginatedParams = [...params];
-
-    // Ejecutar consultas
-    const countResults = await executeQuery(countQueryWithFilters, countParams);
-    const results = await executeQuery(paginatedQuery, paginatedParams);
-
-    // Formatear resultados
-    const egresosFormateados = results.map((egreso: any) => ({
-      idegreso: egreso.idegreso,
-      idproveedor: egreso.idproveedor,
-      tipo_documento: egreso.tipo_documento,
-      serie: egreso.serie,
-      numero: egreso.numero,
-      fecha: egreso.fecha,
-      orden_compra: egreso.orden_compra,
-      observaciones: egreso.observaciones,
-      subtotal: parseFloat(egreso.subtotal || 0),
-      igv: parseFloat(egreso.igv || 0),
-      total: parseFloat(egreso.total || 0),
-      moneda: egreso.moneda,
-      proveedor: {
-        nombre: egreso.proveedor_nombre,
-        documento: egreso.proveedor_documento
-      }
-    }));
-
+    console.log('Total egresos encontrados:', total)
+    console.log('Egresos obtenidos:', egresos.length)
     return {
       success: true,
-      data: egresosFormateados,
-      total: countResults[0]?.total || 0
-    };
-
-  } catch (error) {
-    console.error('Error al obtener egresos:', error);
+      data: {
+        egresos,
+        pagination: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          pages: Math.ceil(total / limitNum)
+        }
+      }
+    }
+  } catch (error: any) {
+    console.error('Error al obtener egresos:', error)
     return {
       success: false,
-      message: 'Error interno del servidor'
-    };
+      message: 'Error interno del servidor',
+      error: error.message
+    }
   }
-});
+})

@@ -56,6 +56,9 @@
           <!-- Conceptos de Ingresos Tab -->
           <ConceptosIngresos v-if="activeTab === 'conceptos'" />
           
+          <!-- Tipos de Documento de Ingreso Tab -->
+          <TiposDocumentoIngresos v-if="activeTab === 'tipos-documento-ingreso'" />
+          
           <!-- Conceptos de Egresos Tab -->
           <ConceptosEgresos v-if="activeTab === 'conceptos-egresos'" />
           
@@ -107,6 +110,7 @@
 import { ref } from 'vue'
 // Importar componentes
 import ConceptosIngresos from '~/components/configuracion/ConceptosIngresos.vue'
+import TiposDocumentoIngresos from '~/components/configuracion/TiposDocumentoIngresos.vue'
 import ConceptosEgresos from '~/components/configuracion/ConceptosEgresos.vue'
 import MetodosPago from '~/components/configuracion/MetodosPago.vue'
 import ConfiguracionSistema from '~/components/configuracion/ConfiguracionSistema.vue'
@@ -132,6 +136,7 @@ const tabGroups = [
     name: 'Finanzas',
     tabs: [
       { id: 'conceptos', name: 'Conceptos de Ingresos' },
+      { id: 'tipos-documento-ingreso', name: 'Tipos de Documento de Ingreso' },
       { id: 'conceptos-egresos', name: 'Conceptos de Egresos' },
       { id: 'tipos-documento-egreso', name: 'Tipos de Documento de Egreso' },
       { id: 'metodos-pago', name: 'Métodos de Pago' },
