@@ -2,7 +2,8 @@ import { ref, computed, readonly } from 'vue'
 import {
   MetodoPago,
   TipoMoneda,
-  TipoConceptoEgreso
+  TipoConceptoEgreso,
+  EstadoEgreso
 } from '~/shared/types/egresos'
 import type {
   Proveedor,
@@ -109,23 +110,22 @@ export const useEgresos = () => {
 
   const hayEgresos = computed(() => egresos.value.length > 0)
 
-  // Comentando funciones que dependen del campo 'estado' que no existe en la BD
-  // const egresosPendientes = computed(() => 
-  //   egresos.value.filter(e => e.estado === EstadoEgreso.PENDIENTE)
-  // )
+  const egresosPendientes = computed(() => 
+    egresos.value.filter(e => e.estado === EstadoEgreso.PENDIENTE)
+  )
 
-  // const egresosPagados = computed(() => 
-  //   egresos.value.filter(e => e.estado === EstadoEgreso.PAGADO)
-  // )
+  const egresosPagados = computed(() => 
+    egresos.value.filter(e => e.estado === EstadoEgreso.PAGADO)
+  )
 
-  // const egresosVencidos = computed(() => {
-  //   const hoy = new Date()
-  //   return egresos.value.filter(e => {
-  //     if (e.estado === EstadoEgreso.PAGADO) return false
-  //     // Aquí podrías agregar lógica de fecha de vencimiento si la tienes
-  //     return false
-  //   })
-  // })
+  const egresosVencidos = computed(() => {
+    const hoy = new Date()
+    return egresos.value.filter(e => {
+      if (e.estado === EstadoEgreso.PAGADO) return false
+      // Aquí podrías agregar lógica de fecha de vencimiento si la tienes
+      return false
+    })
+  })
 
   const totalEgresos = computed(() => 
     egresos.value.reduce((sum, e) => sum + e.total, 0)
@@ -958,9 +958,9 @@ export const useEgresos = () => {
     // Computed - Egresos
     totalPaginasEgresos,
     hayEgresos,
-    // egresosPendientes, // Comentado porque depende del campo 'estado' que no existe
-    // egresosPagados, // Comentado porque depende del campo 'estado' que no existe
-    // egresosVencidos, // Comentado porque depende del campo 'estado' que no existe
+    egresosPendientes,
+    egresosPagados,
+    egresosVencidos,
     totalEgresos,
     totalPagado,
     totalPendiente,

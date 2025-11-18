@@ -148,12 +148,12 @@
         </svg>
         <h3 class="text-lg font-medium text-gray-900 mb-2">No hay egresos</h3>
         <p class="text-gray-600 mb-4">No se encontraron egresos con los filtros aplicados</p>
-        <button
-          @click="$emit('crear-egreso')"
+        <NuxtLink
+          to="/egresos/crear"
           class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
         >
           Crear Primer Egreso
-        </button>
+        </NuxtLink>
       </div>
 
       <!-- Tabla con datos -->
@@ -177,9 +177,11 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Estado
                 </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Saldo
-                </th>
+                <!--
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Saldo
+                  </th>
+                -->
                 <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Acciones
                 </th>
@@ -211,21 +213,23 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
-                    'bg-red-100 text-red-800': egreso.estado === 'PENDIENTE',
-                    'bg-yellow-100 text-yellow-800': egreso.estado === 'PARCIAL',
+                    'bg-yellow-100 text-yellow-800': egreso.estado === 'PENDIENTE',
+                    'bg-blue-100 text-blue-800': egreso.estado === 'PARCIAL',
                     'bg-green-100 text-green-800': egreso.estado === 'PAGADO',
-                    'bg-gray-100 text-gray-800': egreso.estado === 'ANULADO'
+                    'bg-red-100 text-red-800': egreso.estado === 'ANULADO'
                   }">
-                    {{ egreso.estado }}
+                    {{ obtenerTextoEstadoEgreso(egreso.estado) }}
                   </span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {{ egreso.moneda === 'USD' ? '$' : egreso.moneda === 'EUR' ? '€' : 'S/' }} {{ egreso.saldo_pendiente?.toFixed(2) }}
-                </td>
+                <!--
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {{ egreso.moneda === 'USD' ? '$' : egreso.moneda === 'EUR' ? '€' : 'S/' }} {{ egreso.saldo_pendiente?.toFixed(2) }}
+                  </td>
+                -->
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div class="flex justify-end space-x-2">
-                    <button
-                      @click="$emit('ver-egreso', egreso.idegreso)"
+                    <NuxtLink
+                      :to="`/egresos/${egreso.idegreso}`"
                       class="text-blue-600 hover:text-blue-900"
                       title="Ver detalle"
                     >
@@ -233,16 +237,17 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                       </svg>
-                    </button>
-                    <button
-                      @click="$emit('editar-egreso', egreso.idegreso)"
+                    </NuxtLink>
+                    <NuxtLink
+                      :to="`/egresos/editar/${egreso.idegreso}`"
                       class="text-indigo-600 hover:text-indigo-900"
                       title="Editar"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                       </svg>
-                    </button>
+                    </NuxtLink>
+                    <!-- Estado de egreso 
                     <button
                       v-if="egreso.estado !== 'PAGADO' && egreso.estado !== 'ANULADO'"
                       @click="$emit('pagar-egreso', egreso.idegreso)"
@@ -253,6 +258,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
                       </svg>
                     </button>
+                     -->
                   </div>
                 </td>
               </tr>
@@ -338,6 +344,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import type { EgresoCompleto, FiltrosEgreso } from '~/shared/types/egresos'
+import { EstadoEgreso } from '~/shared/types/egresos'
 import { useTiposDocumentoEgreso } from '~/composables/useTiposDocumentoEgreso'
 
 // Emits
@@ -475,6 +482,16 @@ const { tiposDocumento, obtenerTiposDocumento } = useTiposDocumentoEgreso()
 const obtenerTipoDocumento = (tipo: string) => {
   const tipoDoc = tiposDocumento.value.find(t => t.codigo_egreso === tipo)
   return tipoDoc ? tipoDoc.nombre_tipo : tipo
+}
+
+const obtenerTextoEstadoEgreso = (estado: EstadoEgreso) => {
+  const textos = {
+    [EstadoEgreso.PENDIENTE]: 'Pendiente',
+    [EstadoEgreso.PAGADO]: 'Pagado',
+    [EstadoEgreso.PARCIAL]: 'Pago Parcial',
+    [EstadoEgreso.ANULADO]: 'Anulado'
+  }
+  return textos[estado] || 'Desconocido'
 }
 
 // Watchers
