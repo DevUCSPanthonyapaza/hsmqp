@@ -9,7 +9,7 @@
  * - DELETE /api/secretaria/documentos-tipos/[id]      → eliminarDocumentoTipo()
  */
 
-export interface DocumentoTipo {
+export interface SecretariaDocumentoTipo {
   id: number;
   flujo_tipo_id: number;
   nombre: string;
@@ -36,7 +36,7 @@ export interface DocumentoTipo {
   };
 }
 
-export interface CrearDocumentoTipoRequest {
+export interface SecretariaCrearDocumentoTipoRequest {
   flujo_tipo_id: number;
   nombre: string;
   descripcion: string;
@@ -54,7 +54,7 @@ export interface CrearDocumentoTipoRequest {
   activo?: boolean;
 }
 
-export interface ActualizarDocumentoTipoRequest extends Partial<CrearDocumentoTipoRequest> {}
+export interface SecretariaActualizarDocumentoTipoRequest extends Partial<SecretariaCrearDocumentoTipoRequest> {}
 
 export const useSecretariaDocumentosTipos = () => {
   const loading = ref(false);
@@ -86,7 +86,7 @@ export const useSecretariaDocumentosTipos = () => {
     try {
       const { data, error: fetchError } = await useFetch<{
         success: boolean;
-        data: DocumentoTipo;
+        data: SecretariaDocumentoTipo;
         message?: string;
       }>(`/api/secretaria/documentos-tipos/${id}`, {
         method: 'GET'
@@ -110,14 +110,14 @@ export const useSecretariaDocumentosTipos = () => {
    * Crear un nuevo tipo de documento
    * @param documentoData - Datos del tipo de documento a crear
    */
-  const crearDocumentoTipo = async (documentoData: CrearDocumentoTipoRequest) => {
+  const crearDocumentoTipo = async (documentoData: SecretariaCrearDocumentoTipoRequest) => {
     loading.value = true;
     error.value = null;
 
     try {
       const { data, error: fetchError } = await useFetch<{
         success: boolean;
-        data: DocumentoTipo;
+        data: SecretariaDocumentoTipo;
         message?: string;
       }>('/api/secretaria/documentos-tipos', {
         method: 'POST',
@@ -143,14 +143,14 @@ export const useSecretariaDocumentosTipos = () => {
    * @param id - ID del tipo de documento
    * @param documentoData - Datos a actualizar
    */
-  const actualizarDocumentoTipo = async (id: number, documentoData: ActualizarDocumentoTipoRequest) => {
+  const actualizarDocumentoTipo = async (id: number, documentoData: SecretariaActualizarDocumentoTipoRequest) => {
     loading.value = true;
     error.value = null;
 
     try {
       const { data, error: fetchError } = await useFetch<{
         success: boolean;
-        data: DocumentoTipo;
+        data: SecretariaDocumentoTipo;
         message?: string;
       }>(`/api/secretaria/documentos-tipos/${id}`, {
         method: 'PUT',

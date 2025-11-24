@@ -1,7 +1,7 @@
 import type { InventoryGood, InventoryMovement, MovementType, MovementFormData } from '~/types/inventory'
 
 // Estado global del inventario
-export const useInventory = () => {
+export const useInventario = () => {
   const goods = ref<InventoryGood[]>([
     {
       id: '1',

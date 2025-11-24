@@ -87,14 +87,12 @@ const props = withDefaults(defineProps<Props>(), {
   aplicaIGV: true
 })
 
-// Función helper para conversión segura
 const toNumber = (val: any): number => {
   if (val === undefined || val === null) return 0
   const num = typeof val === 'string' ? parseFloat(val) : val
   return isNaN(num) ? 0 : num
 }
 
-// ✅ Asegurar que total sea número
 const totalNumerico = computed(() => toNumber(props.total))
 
 const formatearFecha = (fecha: string) => {
@@ -103,7 +101,6 @@ const formatearFecha = (fecha: string) => {
   return `${dia}/${mes}/${año}`
 }
 
-// ✅ Función corregida que acepta cualquier tipo
 const formatearNumero = (numero: any): string => {
   const num = toNumber(numero)
   return num.toFixed(2)

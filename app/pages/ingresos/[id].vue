@@ -363,7 +363,7 @@
           <div class="bg-white rounded-xl shadow-sm p-6 border border-purple-100">
             <h2 class="text-lg font-bold text-gray-900 mb-4 text-center">Vista Previa del Ticket</h2>
             <div ref="ticketeraContainer" class="flex justify-center">
-              <IngresosTicketeraRecibo
+              <IngresosTicketeraReciboDetallada
                 v-if="ingreso"
                 :codigo="ingreso.receptor?.codigo || ''"
                 :dni="ingreso.receptor?.numero_documento || ''"
