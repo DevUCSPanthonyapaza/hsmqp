@@ -1,3 +1,4 @@
+//server/api/ingresos/index.get.ts
 import { executeQuery } from '../../utils/database'
 
 export default defineEventHandler(async (event) => {
@@ -56,6 +57,7 @@ export default defineEventHandler(async (event) => {
       FROM ingreso i
       LEFT JOIN tipo_documento_ingreso tdi ON i.tipo_documento_id = tdi.id
       ${whereClause}
+      AND i.estado != 'ANULADO'
       ORDER BY i.fecha_emision DESC
       LIMIT ${limit} OFFSET ${offset}
     `

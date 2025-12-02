@@ -40,7 +40,7 @@
         
         <!-- Botón para Solicitudes Pendientes -->
         <NuxtLink 
-          to="/egresos/solicitudes"
+          to="/ingresos/solicitudes"
           class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center w-full sm:w-auto transition-colors"
         >
           <span class="mr-2">📝</span>
@@ -468,7 +468,7 @@
                   >
                     👁️
                   </button>
-          
+
                   <button 
                     v-if="egreso.estado === 'pendiente'"
                     @click="pagarEgreso(egreso.id)"
@@ -477,12 +477,35 @@
                   >
                     💳
                   </button>
+                  
+                  <!-- Botón de eliminar/anular -->
                   <button 
-                    @click="eliminarEgreso(egreso.id)"
+                    v-if="egreso.estado !== 'anulado'"
+                    @click="eliminarEgreso(egreso.id, false)"
                     class="text-red-600 hover:text-red-900 transition-colors"
-                    title="Eliminar"
+                    title="Anular egreso"
                   >
                     🗑️
+                  </button>
+                  
+                  <!-- Botón de restaurar para egresos anulados -->
+                  <button 
+                    v-if="egreso.estado === 'anulado'"
+                    @click="restaurarEgreso(egreso.id)"
+                    class="text-green-600 hover:text-green-900 transition-colors"
+                    title="Restaurar egreso"
+                  >
+                    🔄
+                  </button>
+                  
+                  <!-- Eliminación física (solo para administradores o casos específicos) -->
+                  <button 
+                    v-if="egreso.estado === 'anulado'"
+                    @click="eliminarEgreso(egreso.id, true)"
+                    class="text-red-800 hover:text-red-900 transition-colors"
+                    title="Eliminar permanentemente"
+                  >
+                    ⚡
                   </button>
                 </div>
               </td>
@@ -801,8 +824,29 @@ const toggleCategoria = (categoriaId: string) => {
 
 const aplicarFiltros = async () => {
   paginacion.value.paginaActual = 1
-  await cargarEgresos(1)
-  await cargarEstadisticas()
+  
+  // Preparar parámetros para ambas llamadas
+  const params: any = {
+    page: paginacion.value.paginaActual.toString(),
+    limit: '10'
+  }
+
+  // Solo agregar filtros si tienen valor
+  if (filtros.value.fechaInicio) params.fechaInicio = filtros.value.fechaInicio
+  if (filtros.value.fechaFin) params.fechaFin = filtros.value.fechaFin
+  if (filtros.value.proveedor) params.proveedor = filtros.value.proveedor
+  if (filtros.value.serie) params.serie = filtros.value.serie
+  if (filtros.value.numero) params.numero = filtros.value.numero
+  if (filtros.value.moneda !== 'todas') params.moneda = filtros.value.moneda
+  if (filtros.value.estado !== 'todos') params.estado = filtros.value.estado
+
+  // Agregar categorías seleccionadas
+  if (categoriasSeleccionadas.value.length > 0) {
+    params.categorias = categoriasSeleccionadas.value
+  }
+
+  await cargarEgresos(1, params)
+  await cargarEstadisticas(params)
 }
 
 const formatFecha = (fecha: string) => {
@@ -824,7 +868,8 @@ const getEstadoClasses = (estado: string) => {
     pagado: 'bg-green-100 text-green-800',
     aprobado: 'bg-blue-100 text-blue-800',
     rechazado: 'bg-red-100 text-red-800',
-    vencido: 'bg-gray-100 text-gray-800'
+    vencido: 'bg-gray-100 text-gray-800',
+    anulado: 'bg-gray-300 text-gray-600 line-through'
   }
   return classes[estado as keyof typeof classes] || 'bg-gray-100 text-gray-800'
 }
@@ -835,31 +880,24 @@ const getEstadoTexto = (estado: string) => {
     pagado: 'Pagado',
     aprobado: 'Aprobado',
     rechazado: 'Rechazado',
-    vencido: 'Vencido'
+    vencido: 'Vencido',
+    anulado: 'Anulado'
   }
   return textos[estado as keyof typeof textos] || estado
 }
 
-const cargarEgresos = async (pagina: number = paginacion.value.paginaActual) => {
+const cargarEgresos = async (pagina: number = paginacion.value.paginaActual, customParams: any = {}) => {
   try {
     loading.value = true
     error.value = null
     
-    console.log('🔄 Cargando egresos...', { pagina })
+    console.log('🔄 Cargando egresos...', { pagina, customParams })
 
     const queryParams: any = {
       page: pagina.toString(),
-      limit: '10'
+      limit: '10',
+      ...customParams
     }
-
-    // Solo agregar filtros si tienen valor
-    if (filtros.value.fechaInicio) queryParams.fechaInicio = filtros.value.fechaInicio
-    if (filtros.value.fechaFin) queryParams.fechaFin = filtros.value.fechaFin
-    if (filtros.value.proveedor) queryParams.proveedor = filtros.value.proveedor
-    if (filtros.value.serie) queryParams.serie = filtros.value.serie
-    if (filtros.value.numero) queryParams.numero = filtros.value.numero
-    if (filtros.value.moneda !== 'todas') queryParams.moneda = filtros.value.moneda
-    if (filtros.value.estado !== 'todos') queryParams.estado = filtros.value.estado
 
     console.log('📤 Parámetros de consulta:', queryParams)
 
@@ -894,19 +932,22 @@ const cargarEgresos = async (pagina: number = paginacion.value.paginaActual) => 
   }
 }
 
-const cargarEstadisticas = async () => {
+// Corrige la función cargarEstadisticas para que acepte parámetros
+const cargarEstadisticas = async (customParams: any = {}) => {
   try {
     loading.value = true
     error.value = null
     
-    const response: any = await $fetch('/api/egresos/stats')
+    const response: any = await $fetch('/api/egresos/stats', {
+      query: customParams
+    })
     
     if (!response.success) {
       throw new Error(response.message || 'Error en la respuesta del servidor')
     }
     
     const data = response.data
-    
+    console.log('✅ Estadísticas cargadas:', data)
     // Formatear montos
     const formatMoneda = (monto: number, moneda: string) => {
       const formatter = new Intl.NumberFormat('es-PE', {
@@ -919,9 +960,9 @@ const cargarEstadisticas = async () => {
 
     // Actualizar stats
     stats.value = {
-      totalEgresosMes: formatMoneda(data.ultimoMes.totalSoles, 'PEN'),
-      totalEgresosUSD: formatMoneda(data.ultimoMes.totalDolares, 'USD'),
-      totalEgresosEUR: formatMoneda(data.ultimoMes.totalEuros, 'EUR'),
+      totalEgresosMes: formatMoneda(data.totales.totalSoles, 'PEN'),
+      totalEgresosUSD: formatMoneda(data.totales.totalDolares, 'USD'),
+      totalEgresosEUR: formatMoneda(data.totales.totalEuros, 'EUR'),
       variacionMes: data.ultimoMes.variacionPorcentaje,
       pendientesPago: formatMoneda(data.pendientes.monto, 'PEN'),
       pendientesUSD: formatMoneda(data.pendientes.montoDolares, 'USD'),
@@ -983,9 +1024,75 @@ const pagarEgreso = (id: number) => {
   // Lógica de pago
 }
 
-const eliminarEgreso = (id: number) => {
-  console.log('Eliminar egreso:', id)
-  // Confirmar y eliminar
+const eliminarEgreso = async (id: number, eliminacionFisica: boolean = false) => {
+  try {
+    const mensajeConfirmacion = eliminacionFisica 
+      ? '¿Estás seguro de que deseas eliminar PERMANENTEMENTE este egreso? Esta acción NO se puede deshacer.'
+      : '¿Estás seguro de que deseas anular este egreso? Podrás restaurarlo más tarde si es necesario.';
+    
+    const confirmar = confirm(mensajeConfirmacion);
+    
+    if (!confirmar) {
+      return;
+    }
+
+    console.log(`🗑️ ${eliminacionFisica ? 'Eliminando' : 'Anulando'} egreso:`, id);
+
+    const response: any = await $fetch(`/api/egresos/${id}${eliminacionFisica ? '?tipo=fisica' : ''}`, {
+      method: 'DELETE'
+    });
+
+    if (response.success) {
+      const mensajeExito = eliminacionFisica 
+        ? 'Egreso eliminado permanentemente'
+        : 'Egreso anulado exitosamente';
+      
+      mostrarNotificacion('success', mensajeExito);
+      
+      // Recargar los datos
+      await cargarEgresos(paginacion.value.paginaActual);
+      await cargarEstadisticas();
+    } else {
+      throw new Error(response.message || `Error al ${eliminacionFisica ? 'eliminar' : 'anular'} el egreso`);
+    }
+
+  } catch (err: any) {
+    console.error('❌ Error al procesar egreso:', err);
+    const mensajeError = err.data?.message || err.message || 'Error al procesar el egreso';
+    mostrarNotificacion('error', mensajeError);
+  }
+}
+
+// Función para restaurar egresos anulados
+const restaurarEgreso = async (id: number) => {
+  try {
+    const confirmar = confirm('¿Estás seguro de que deseas restaurar este egreso?');
+    
+    if (!confirmar) {
+      return;
+    }
+
+    console.log('🔄 Restaurando egreso:', id);
+
+    const response: any = await $fetch(`/api/egresos/${id}/restore`, {
+      method: 'POST'
+    });
+
+    if (response.success) {
+      mostrarNotificacion('success', response.message || 'Egreso restaurado exitosamente');
+      
+      // Recargar los datos
+      await cargarEgresos(paginacion.value.paginaActual);
+      await cargarEstadisticas();
+    } else {
+      throw new Error(response.message || 'Error al restaurar el egreso');
+    }
+
+  } catch (err: any) {
+    console.error('❌ Error al restaurar egreso:', err);
+    const mensajeError = err.data?.message || err.message || 'Error al restaurar el egreso';
+    mostrarNotificacion('error', mensajeError);
+  }
 }
 
 const confirmarExportacion = () => {
@@ -1264,13 +1371,33 @@ const exportarCSV = () => {
 }
 
 const mostrarNotificacion = (tipo: 'success' | 'error', mensaje: string) => {
-  // Puedes reemplazar esto con tu sistema de notificaciones preferido
-  console.log(`${tipo.toUpperCase()}: ${mensaje}`)
+  // Crear elemento de notificación
+  const notification = document.createElement('div')
+  notification.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg border-l-4 transform transition-all duration-300 ${
+    tipo === 'success' 
+      ? 'bg-green-50 border-green-500 text-green-800' 
+      : 'bg-red-50 border-red-500 text-red-800'
+  }`
   
-  // Notificación simple con alert (puedes mejorar esto)
-  if (process.dev) {
-    alert(`${tipo === 'success' ? '✅' : '❌'} ${mensaje}`)
-  }
+  notification.innerHTML = `
+    <div class="flex items-center">
+      <span class="text-lg mr-3">${tipo === 'success' ? '✅' : '❌'}</span>
+      <span class="font-medium">${mensaje}</span>
+      <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-gray-500 hover:text-gray-700">
+        ×
+      </button>
+    </div>
+  `
+  
+  // Agregar al DOM
+  document.body.appendChild(notification)
+  
+  // Auto-eliminar después de 5 segundos
+  setTimeout(() => {
+    if (notification.parentElement) {
+      notification.remove()
+    }
+  }, 5000)
 }
 
 const paginaAnterior = async () => {

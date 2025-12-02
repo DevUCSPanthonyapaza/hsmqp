@@ -12,38 +12,6 @@
             Volver al Dashboard
           </button>
         </div>
-
-        <!-- Selector de Usuario -->
-        <div class="flex items-center gap-4">
-          <div class="mr-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Usuario Actual:</label>
-            <select 
-              v-model="usuarioActual"
-              @change="onUsuarioChange"
-              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors min-w-48"
-            >
-              <option value="">Seleccionar usuario...</option>
-              <option 
-                v-for="usuario in usuariosDisponibles" 
-                :key="usuario.id" 
-                :value="usuario"
-              >
-                {{ usuario.nombre }} ({{ usuario.rol.nombre }})
-              </option>
-            </select>
-          </div>
-          
-          <!-- Muestra información del usuario seleccionado -->
-          <div v-if="usuarioActual" class="flex items-center gap-3 bg-white rounded-lg p-2 border">
-            <div class="w-8 h-8 bg-gradient-to-r from-purple-600 to-orange-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-              {{ obtenerIniciales(usuarioActual.nombre) }}
-            </div>
-            <div class="text-sm">
-              <div class="font-medium text-gray-900">{{ usuarioActual.nombre }}</div>
-              <div class="text-gray-600 capitalize">{{ usuarioActual.rol.nombre }}</div>
-            </div>
-          </div>
-        </div>
         
         <div class="flex justify-between items-start">
           <div>
@@ -67,6 +35,13 @@
           </div>
           
           <div class="flex gap-3">
+            <button 
+  @click="editarCaso"
+  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium flex items-center gap-2"
+>
+  <PencilIcon class="w-4 h-4" />
+  Editar Caso
+</button>
             <button 
               v-if="caso.estado === 'investigacion' && tienePermisoFiscalizador"
               @click="aplicarSancion"
@@ -460,8 +435,8 @@
                     <BellIcon class="w-4 h-4" />
                   </div>
                   <div>
-                    <div class="font-semibold">Notificar al Hermano</div>
-                    <div class="text-sm opacity-75">Enviar comunicación formal</div>
+                    <div class="font-semibold">Notificar al Mayordomo</div>
+                    <div class="text-sm opacity-75">Notificar comunicación formal</div>
                   </div>
                 </div>
               </button>
@@ -736,8 +711,11 @@ import {
   ArchiveBoxIcon,
   PhoneIcon,
   EnvelopeIcon,
+  PencilIcon,
   ArrowUpTrayIcon
 } from '@heroicons/vue/24/outline'
+
+const { user: usuario123, hasRole } = useAuth()
 
 // Composables y router
 const fiscalizacion = useFiscalizacion()
@@ -764,6 +742,16 @@ const archivoSeleccionado = ref<File | null>(null)
 const subiendoEvidencia = ref(false)
 const agregandoSeguimiento = ref(false)
 const enviandoNotificacion = ref(false)
+
+// En las computed properties, agrega:
+const puedeEditarCaso = computed(() => {
+  return tienePermisoFiscalizador.value || esMayordomo.value
+})
+
+// En los métodos, agrega:
+const editarCaso = () => {
+  navigateTo(`/fiscalizacion/casos/${casoId.value}/editar`)
+}
 
 // Datos del formulario
 const nuevoSeguimiento = reactive({
@@ -856,7 +844,7 @@ const cargarCaso = async () => {
     cargando.value = true
     error.value = ''
     const response = await fiscalizacion.obtenerCasoPorId(casoId.value)
-    
+    console.log ('Caso cargado: ', response)
     if (response.success) {
       caso.value = response.data
     } else {
@@ -933,67 +921,27 @@ const generarReporte = async () => {
   }
 }
 
-const generarPDFDirecto = async () => {
-  try {
-    generandoReporte.value = true
-    
-    const reportData = {
-      caso: caso.value,
-      usuario: usuarioActual.value,
-      fechaGeneracion: new Date().toISOString()
-    }
-    
-    const pdfBlob = await reporteGenerator.generarReportePDF(reportData)
-    
-    const filename = `reporte-caso-${caso.value.titulo.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.pdf`
-    
-    reporteGenerator.descargarPDF(pdfBlob, filename)
-    
-    // Registrar en base de datos
-    await fiscalizacion.generarReporteCaso(casoId.value, 'pdf')
-    
-    // Generar notificación automática
-    await generarNotificacionAutomatica(
-      'Reporte Generado', 
-      `Se ha generado un reporte del caso por ${usuarioActual.value?.nombre}`
-    )
-    
-    alert('Reporte generado y descargado exitosamente')
-    
-  } catch (error: any) {
-    alert(`Error al generar PDF: ${error.message}`)
-  } finally {
-    generandoReporte.value = false
-  }
-}
-
 const descargarPDFDesdeVistaPrevia = async () => {
   try {
     generandoReporte.value = true
+    console.log('🔄 Iniciando generación de reporte...')
     
-    // Opción 1: Generar desde HTML (captura la vista previa)
-    await reporteGenerator.generarReporteHTML(
-      'reporte-content',
-      `reporte-caso-${caso.value.titulo.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.pdf`
-    )
+    // Generar PDF directamente
+    const resultado = await fiscalizacion.generarReporteCaso(casoId.value, 'pdf')
     
-    // Opción 2: O usar el método directo
-    // await generarPDFDirecto()
-    
-    // Registrar en base de datos
-    await fiscalizacion.generarReporteCaso(casoId.value, 'pdf')
-    
-    // Generar notificación automática
-    await generarNotificacionAutomatica(
-      'Reporte Generado', 
-      `Se ha generado un reporte del caso por ${usuarioActual.value?.nombre}`
-    )
-    
-    mostrarVistaPrevia.value = false
-    alert('Reporte descargado exitosamente')
+    if (resultado.success) {
+      // Generar notificación automática
+      await generarNotificacionAutomatica(
+        'Reporte Generado', 
+        `Se ha generado un reporte del caso por ${usuarioActual.value?.nombre}`
+      )
+      
+      console.log('✅ Reporte generado y notificación enviada')
+    }
     
   } catch (error: any) {
-    alert(`Error al descargar PDF: ${error.message}`)
+    console.error('❌ Error al generar reporte:', error)
+    alert(`Error al generar reporte: ${error.message}`)
   } finally {
     generandoReporte.value = false
   }
@@ -1207,23 +1155,47 @@ const navigateTo = (path: string) => {
   router.push(path)
 }
 
-// Cargar usuarios disponibles
 const cargarUsuariosDisponibles = async () => {
   try {
-    cargandoUsuarios.value = true
-    usuariosDisponibles.value = await fiscalizacion.obtenerUsuariosActivos()
-    // Si hay usuarios, seleccionar el primero por defecto
-    if (usuariosDisponibles.value.length > 0 && !usuarioActual.value) {
-      usuarioActual.value = usuariosDisponibles.value[0]
+    cargandoUsuarios.value = true;
+    //usuariosDisponibles.value = await obtenerUsuariosActivos()
+    // ✅ USAR SOLO EL USUARIO DEL COMPOSABLE, NO CARGAR LISTA
+    if (usuario123.value) {
+      usuarioActual.value = mapearUsuario(usuario123.value);
+    } else {
+      console.warn('⚠️ No hay usuario autenticado');
+      // Opcional: redirigir al login
+      // await router.push('/login');
     }
+    
   } catch (error) {
-    console.error('Error cargando usuarios:', error)
-    // Para pruebas, crear usuarios de ejemplo
-    usuariosDisponibles.value = []
+    console.error('Error cargando usuario:', error);
+    // Para desarrollo, crear usuario de ejemplo basado en auth
+    if (usuario123.value) {
+      usuarioActual.value = mapearUsuario(usuario123.value);
+    }
   } finally {
-    cargandoUsuarios.value = false
+    cargandoUsuarios.value = false;
   }
-}
+};
+
+// En tu componente, agrega esta función
+const mapearUsuario = (usuarioFromAuth) => {
+  if (!usuarioFromAuth) return null;
+  
+  return {
+    id: usuarioFromAuth.id,
+    nombre: usuarioFromAuth.name || usuarioFromAuth.nombre || usuarioFromAuth.username,
+    email: usuarioFromAuth.email,
+    username: usuarioFromAuth.username,
+    rol: {
+      id: usuarioFromAuth.role?.id || usuarioFromAuth.role_id,
+      nombre: usuarioFromAuth.role?.name || usuarioFromAuth.role_name
+    },
+    // Mantener datos originales por si acaso
+    _original: usuarioFromAuth
+  };
+};
 
 const onUsuarioChange = () => {
   // Recargar el caso para actualizar permisos y vistas

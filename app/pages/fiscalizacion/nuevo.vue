@@ -687,7 +687,7 @@ const crearCaso = async () => {
       created_by: usuario.value?.id,
       archivos: archivosSeleccionados.value
     }
-
+    console.log('Datos del caso a crear:', datosCaso)
     const response = await fiscalizacion.crearCaso(datosCaso)
     
     if (response.success) {
@@ -695,7 +695,23 @@ const crearCaso = async () => {
       
       // 2. Subir archivos si hay
       if (archivosSeleccionados.value.length > 0) {
-        await fiscalizacion.subirArchivosCaso(casoId, archivosSeleccionados.value)
+        console.log('📎 Subiendo evidencias para el caso ID:', casoId)
+        
+        for (const archivo of archivosSeleccionados.value) {
+          try {
+            await fiscalizacion.subirEvidenciaCaso(
+              casoId,
+              archivo,
+              `Evidencia inicial del caso: ${archivo.name}`,
+              'documento',
+              usuario.value?.id
+            )
+            console.log(`✅ Evidencia subida: ${archivo.name}`)
+          } catch (error) {
+            console.error(`❌ Error subiendo ${archivo.name}:`, error)
+            // Continuar con los demás archivos aunque falle uno
+          }
+        }
       }
       
       // 3. Navegar al detalle del caso

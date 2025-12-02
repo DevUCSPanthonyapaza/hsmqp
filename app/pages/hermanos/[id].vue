@@ -1432,6 +1432,7 @@ const getExistingDocument = (tipo: string): Documento | null => {
 }
 
 const hasDocument = (tipo: string): boolean => {
+  console.log('Verificando documento para tipo:', tipo, existingDocuments.value[tipo], documentos.value[tipo])
   return !!existingDocuments.value[tipo] || !!documentos.value[tipo]
 }
 

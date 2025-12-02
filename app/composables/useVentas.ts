@@ -172,6 +172,44 @@ export const useVentas = () => {
     }
   }
 
+  const eliminarVenta = async (id: string | number, motivo?: string) => {
+  loading.value = true
+  error.value = null
+
+  try {
+    const response = await $fetch(`/api/ingresos/${id}`, {
+      method: 'DELETE',
+      body: { motivo: motivo || 'Eliminación por usuario' }
+    })
+
+    if (response.success) {
+      // Remover de la lista local
+      const index = ventas.value.findIndex(v => v.idventa == id)
+      if (index !== -1) {
+        ventas.value.splice(index, 1)
+      }
+      
+      // Si es el ingreso actual, limpiarlo
+      if (ventaActual.value && ventaActual.value.idventa == id) {
+        ventaActual.value = null
+      }
+      
+      return response
+    } else {
+      throw new Error(response.message || 'Error al eliminar el ingreso')
+    }
+  } catch (err: any) {
+    error.value = err.message || 'Error al eliminar el ingreso'
+    throw err
+  } finally {
+    loading.value = false
+  }
+}
+
+const anularVenta = async (id: string | number, motivo: string) => {
+  return eliminarVenta(id, motivo)
+}
+
   const generarNotaCredito = async (ventaId: string | number, datos: any) => {
     loading.value = true
     error.value = null
@@ -363,6 +401,8 @@ export const useVentas = () => {
     obtenerVenta,
     crearVenta,
     actualizarVenta,
+    eliminarVenta,
+    anularVenta,
     generarNotaCredito,
     generarNotaDebito,
 

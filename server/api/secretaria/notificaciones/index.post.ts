@@ -4,7 +4,7 @@ import { executeQuery } from '../../../utils/database'
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
-
+    console.log('Cuerpo de la solicitud de notificación:', body)
     const {
       destinatario_id,
       destinatario_email,
@@ -18,7 +18,18 @@ export default defineEventHandler(async (event) => {
       es_notificacion_importante = false,
       documento_id = null
     } = body
-
+    console.log('Datos extraídos:', {
+      destinatario_id,
+      destinatario_email,
+      tipo,
+      titulo,
+      mensaje,
+      url_accion,
+      prioridad,
+      metadata,
+      es_notificacion_importante,
+      documento_id
+    })
     // Validaciones
     if (!destinatario_id || !tipo || !titulo || !mensaje) {
       return createError({

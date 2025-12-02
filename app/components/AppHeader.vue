@@ -1,12 +1,28 @@
 <template>
   <header 
-    class="bg-gradient-to-r from-purple-50 via-purple-100 to-indigo-50 shadow-md border-b border-purple-200/40 fixed top-0 z-40 backdrop-blur-sm transition-all duration-500"
-    :class="sidebarExpanded ? 'left-72' : 'left-20'"
-    :style="{ width: sidebarExpanded ? 'calc(100% - 288px)' : 'calc(100% - 80px)' }"
+    class="bg-gradient-to-r from-purple-50 via-purple-100 to-indigo-50 shadow-md border-b border-purple-200/40 fixed top-0 z-30 backdrop-blur-sm transition-all duration-300"
+    :class="[
+      sidebarExpanded ? 'lg:left-72 lg:w-[calc(100%-288px)]' : 'lg:left-20 lg:w-[calc(100%-80px)]',
+      'left-0 w-full' // Comportamiento móvil por defecto
+    ]"
   >
-    <div class="flex justify-end items-center h-16 px-4 sm:px-6">
-      <!-- User Menu Modernizado -->
-      <div class="flex items-center space-x-3 sm:space-x-4">
+    <div class="flex items-center justify-between h-16 px-4 sm:px-6 w-full">
+      <!-- Sección izquierda: Botón menú móvil -->
+      <div class="flex items-center flex-shrink-0">
+        <!-- Menu Button for Mobile -->
+        <button 
+          v-if="isMobile"
+          @click="toggleSidebar"
+          class="p-2 rounded-lg bg-white/80 backdrop-blur-sm border border-purple-200/50 hover:bg-white transition-all duration-300 lg:hidden mr-4"
+        >
+          <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sección derecha: User Menu - SIEMPRE PEGADO A LA DERECHA -->
+      <div class="flex items-center justify-end flex-shrink-0">
         <div class="relative" ref="userMenuRef">
           <button 
             @click="showUserMenu = !showUserMenu"
@@ -52,7 +68,7 @@
           >
             <div 
               v-show="showUserMenu"
-              class="origin-top-right absolute right-0 mt-3 w-80 rounded-2xl shadow-2xl py-3 bg-white/95 backdrop-blur-xl ring-1 ring-white/20 focus:outline-none z-50 overflow-hidden" 
+              class="origin-top-right absolute right-0 mt-2 w-80 rounded-2xl shadow-2xl py-3 bg-white/95 backdrop-blur-xl ring-1 ring-white/20 focus:outline-none z-50 overflow-hidden" 
               role="menu" 
               aria-orientation="vertical" 
               aria-labelledby="user-menu-button" 
@@ -175,13 +191,27 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// Emits
+const emit = defineEmits<{
+  'toggle-sidebar': []
+}>()
+
 // Composables
 const { user, logout } = useAuth()
 const router = useRouter()
+const route = useRoute()
 
 // Estado reactivo para menús
 const showUserMenu = ref(false)
 const userMenuRef = ref<HTMLElement | null>(null)
+const isMobile = ref(false)
+
+// Detectar si es móvil
+const checkMobile = () => {
+  if (process.client) {
+    isMobile.value = window.innerWidth < 1024
+  }
+}
 
 // Cerrar menú de usuario al hacer clic fuera
 const handleClickOutside = (event: Event) => {
@@ -191,11 +221,18 @@ const handleClickOutside = (event: Event) => {
 }
 
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
+  if (process.client) {
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    document.addEventListener('click', handleClickOutside)
+  }
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
+  if (process.client) {
+    window.removeEventListener('resize', checkMobile)
+    document.removeEventListener('click', handleClickOutside)
+  }
 })
 
 // Funciones
@@ -210,10 +247,26 @@ const getUserInitials = (): string => {
     .slice(0, 2)
 }
 
+const getPageTitle = (): string => {
+  const routeName = route.name?.toString() || ''
+  const titles: Record<string, string> = {
+    'index': 'Dashboard',
+    'dashboard': 'Dashboard',
+    'profile': 'Mi Perfil',
+    'admin-usuarios': 'Gestión de Usuarios',
+    'configuracion': 'Configuración'
+  }
+  return titles[routeName] || 'Sistema de Asistencia'
+}
+
 const handleLogout = async () => {
   showUserMenu.value = false
   await logout()
   await router.push('/login')
+}
+
+const toggleSidebar = () => {
+  emit('toggle-sidebar')
 }
 </script>
 

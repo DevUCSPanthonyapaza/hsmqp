@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
 
     // Actualizar contador de sanciones en el caso
     await executeQuery(
-      'UPDATE fiscalizacion_casos SET total_sanciones = total_sanciones + 1, updated_at = NOW() WHERE id = ?',
+      "UPDATE fiscalizacion_casos SET estado = 'sancionado', total_sanciones = total_sanciones + 1, updated_at = NOW() WHERE id = ?",
       [id]
     )
 

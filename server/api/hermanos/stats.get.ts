@@ -13,12 +13,12 @@ export default defineEventHandler(async (event) => {
     // Habilitados y suspendidos (basado en colegiado_estado)
     const estadosRes: any = await executeQuerySingle(`
       SELECT 
-        SUM(CASE WHEN ce.habilitado = 1 THEN 1 ELSE 0 END) AS habilitados,
-        SUM(CASE WHEN ce.incorrecto = 1 THEN 1 ELSE 0 END) AS suspendidos,
-        SUM(CASE WHEN ce.vitalicio = 1 THEN 1 ELSE 0 END) AS vitalicios,
-        SUM(CASE WHEN ce.fallecido = 1 THEN 1 ELSE 0 END) AS fallecidos
+        SUM(CASE WHEN ce.codigo = 'HABILITADO' THEN 1 ELSE 0 END) AS habilitados,
+        SUM(CASE WHEN ce.codigo = 'SUSPENDIDO' THEN 1 ELSE 0 END) AS suspendidos,
+        SUM(CASE WHEN ce.codigo = 'EXPULSADO' THEN 1 ELSE 0 END) AS vitalicios,
+        SUM(CASE WHEN ce.codigo = 'FALLECIDO' THEN 1 ELSE 0 END) AS fallecidos
       FROM colegiado_data cd
-      LEFT JOIN colegiado_estado ce ON ce.colegiado_id = cd.colegiado_id
+      LEFT JOIN estados ce ON ce.id = cd.estado__id;
     `)
 
     // Morosos: sin ultima_fecha_pago o hace > 365 dias
@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
         SELECT 1 FROM colegiado_asignaciones a
         JOIN colegiado_categorias cc ON a.categoria_id = cc.id
         WHERE a.colegiado_id = cd.colegiado_id 
-        AND UPPER(cc.nombre) LIKE '%HERMANO ACTIVO%'
+        AND UPPER(cc.nombre) LIKE '%Hermanos Activos%'
         AND a.activa = 1
       )
     `)

@@ -11,10 +11,10 @@ export default defineEventHandler(async (event) => {
         id, hermano_nombre, fecha_solicitud, tipo_sancion, dias_pendientes
       FROM v_fiscalizacion_revocaciones_pendientes
       ORDER BY fecha_solicitud ASC
-      LIMIT ?
+      LIMIT ${parseInt(limit as string)}
     `
 
-    const revocaciones = await executeQuery(query, [parseInt(limit as string)])
+    const revocaciones = await executeQuery(query)
 
     return {
       success: true,

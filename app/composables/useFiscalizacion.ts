@@ -3,7 +3,8 @@ export const useFiscalizacion = () => {
   const api = $fetch.create({
     baseURL: '/api/fiscalizacion',
   })
-
+  const loading = ref(false);
+  const error = ref<Error | null>(null);
   // =============================================
   // ESTADÍSTICAS Y DASHBOARD
   // =============================================
@@ -43,6 +44,7 @@ export const useFiscalizacion = () => {
         method: 'GET',
         params: filtros
       })
+      console.log('Casos obtenidos:', response)
       return response
     } catch (error) {
       console.error('Error al obtener casos:', error)
@@ -76,6 +78,35 @@ export const useFiscalizacion = () => {
     }
   }
 
+    /**
+   * Eliminar un documento (soft delete)
+   */
+  const eliminarCaso = async (id: string) => {
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const response = await $fetch<{
+        success: boolean;
+        message?: string;
+      }>(`/api/fiscalizacion/casos/${id}/elim-caso`, {
+        method: 'DELETE'
+      });
+
+      if (!response.success) {
+        throw new Error(response.message || 'Error al eliminar caso');
+      }
+
+      return response;
+    } catch (err) {
+      error.value = err as Error;
+      console.error('Error en eliminarCaso:', err);
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  };
+
   const aplicarSancion = async (casoId, datosSancion) => {
     try {
       const response = await api(`/casos/${casoId}/sancion`, {
@@ -88,7 +119,53 @@ export const useFiscalizacion = () => {
       throw error
     }
   }
-  
+
+const generarReporteCaso = async (casoId: string, formato = 'pdf') => {
+  try {
+    console.log(`📤 Solicitando generación de reporte para caso: ${casoId}, formato: ${formato}`)
+    
+    const response = await $fetch(`/api/fiscalizacion/casos/${casoId}/generar-reporte`, {
+      method: 'POST',
+      body: {
+        formato,
+        fecha_generacion: new Date().toISOString()
+      },
+      responseType: formato === 'pdf' ? 'blob' : 'json'
+    })
+
+    console.log('✅ Respuesta recibida del servidor')
+
+    // Si es PDF, manejar la descarga del blob
+    if (formato === 'pdf' && response instanceof Blob) {
+      console.log('📥 Descargando PDF...')
+      const url = window.URL.createObjectURL(response)
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `reporte-caso-${casoId}-${Date.now()}.pdf`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+      console.log('✅ PDF descargado exitosamente')
+      
+      return { 
+        success: true, 
+        message: 'PDF descargado exitosamente',
+        tipo: 'pdf'
+      }
+    }
+
+    // Si es HTML, devolver el contenido
+    return {
+      success: true,
+      data: response,
+      tipo: 'html'
+    }
+  } catch (error: any) {
+    console.error('❌ Error al generar reporte del caso:', error)
+    throw error
+  }
+}
 
   // =============================================
   // BÚSQUEDA DE HERMANOS
@@ -115,26 +192,26 @@ export const useFiscalizacion = () => {
   // =============================================
 
   const obtenerUsuariosActivos = async () => {
-  try {
-    const response = await $fetch<{
-      success: boolean;
-      data: any[];
-      total: number;
-      message?: string;
-    }>('/api/secretaria/usuarios/activos', {
-      method: 'GET'
-    });
+    try {
+      const response = await $fetch<{
+        success: boolean;
+        data: any[];
+        total: number;
+        message?: string;
+      }>('/api/secretaria/usuarios/activos', {
+        method: 'GET'
+      })
 
-    if (!response.success) {
-      throw new Error(response.message || 'Error al obtener usuarios');
+      if (!response.success) {
+        throw new Error(response.message || 'Error al obtener usuarios')
+      }
+
+      return response.data
+    } catch (err) {
+      console.error('Error en obtenerUsuariosActivos:', err)
+      throw err
     }
-
-    return response.data;
-  } catch (err) {
-    console.error('Error en obtenerUsuariosActivos:', err);
-    throw err;
   }
-};
 
   // =============================================
   // SUBIDA DE ARCHIVOS
@@ -165,51 +242,51 @@ export const useFiscalizacion = () => {
   // =============================================
 
   const agregarSeguimientoCaso = async (casoId, datosSeguimiento) => {
-  try {
-    const response = await api(`/casos/${casoId}`, {
-      method: 'POST',
-      body: {
-        tipo: 'seguimiento',
-        datos: datosSeguimiento
-      }
-    })
-    return response
-  } catch (error) {
-    console.error('Error al agregar seguimiento:', error)
-    throw error
-  }
+    try {
+      const response = await api(`/casos/${casoId}`, {
+        method: 'POST',
+        body: {
+          tipo: 'seguimiento',
+          datos: datosSeguimiento
+        }
+      })
+      return response
+    } catch (error) {
+      console.error('Error al agregar seguimiento:', error)
+      throw error
+    }
   }
 
   const agregarNotificacionCaso = async (casoId, datosNotificacion) => {
-  try {
-    const response = await api(`/casos/${casoId}`, {
-      method: 'POST',
-      body: {
-        tipo: 'notificacion',
-        datos: datosNotificacion
-      }
-    })
-    return response
-  } catch (error) {
-    console.error('Error al agregar notificación:', error)
-    throw error
-  }
+    try {
+      const response = await api(`/casos/${casoId}`, {
+        method: 'POST',
+        body: {
+          tipo: 'notificacion',
+          datos: datosNotificacion
+        }
+      })
+      return response
+    } catch (error) {
+      console.error('Error al agregar notificación:', error)
+      throw error
+    }
   }
 
   const archivarCaso = async (casoId, datosArchivo) => {
-  try {
-    const response = await api(`/casos/${casoId}`, {
-      method: 'POST',
-      body: {
-        tipo: 'archivar',
-        datos: datosArchivo
-      }
-    })
-    return response
-  } catch (error) {
-    console.error('Error al archivar caso:', error)
-    throw error
-  }
+    try {
+      const response = await api(`/casos/${casoId}`, {
+        method: 'POST',
+        body: {
+          tipo: 'archivar',
+          datos: datosArchivo
+        }
+      })
+      return response
+    } catch (error) {
+      console.error('Error al archivar caso:', error)
+      throw error
+    }
   }
 
   const subirEvidenciaCaso = async (
@@ -265,59 +342,59 @@ export const useFiscalizacion = () => {
     }
   }
 
-const descargarEvidenciaCaso = async (evidencia: any) => {
-  try {
-    console.log('⬇️ Iniciando descarga de evidencia:', evidencia.id)
-    
-    // Usar el endpoint CORRECTO de descarga
-    const response = await $fetch(`/api/fiscalizacion/casos/evidencias/${evidencia.id}/download`, {
-      method: 'GET',
-      responseType: 'blob'
-    })
-    
-    console.log('✅ Respuesta recibida, creando blob...')
-    
-    // Crear blob correctamente
-    const blob = new Blob([response], { 
-      type: evidencia.tipo_mime || 'application/octet-stream' 
-    })
-    
-    // Crear URL para descarga
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    
-    // Usar el nombre original del archivo
-    const fileName = evidencia.nombre_original || evidencia.nombre_archivo || 'evidencia'
-    link.setAttribute('download', fileName)
-    link.style.display = 'none'
-    
-    document.body.appendChild(link)
-    link.click()
-    
-    // Limpiar después de un tiempo
-    setTimeout(() => {
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      console.log('🧹 Recursos liberados')
-    }, 100)
-    
-    return { success: true }
-  } catch (error: any) {
-    console.error('❌ Error al descargar evidencia:', error)
-    
-    // Fallback: intentar descarga directa si hay ruta_archivo
-    if (evidencia.ruta_archivo) {
-      console.log('🔄 Intentando descarga directa...')
-      window.open(evidencia.ruta_archivo, '_blank')
+  const descargarEvidenciaCaso = async (evidencia: any) => {
+    try {
+      console.log('⬇️ Iniciando descarga de evidencia:', evidencia.id)
+      
+      // Usar el endpoint CORRECTO de descarga
+      const response = await $fetch(`/api/fiscalizacion/casos/evidencias/${evidencia.id}/download`, {
+        method: 'GET',
+        responseType: 'blob'
+      })
+      
+      console.log('✅ Respuesta recibida, creando blob...')
+      
+      // Crear blob correctamente
+      const blob = new Blob([response], { 
+        type: evidencia.tipo_mime || 'application/octet-stream' 
+      })
+      
+      // Crear URL para descarga
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      
+      // Usar el nombre original del archivo
+      const fileName = evidencia.nombre_original || evidencia.nombre_archivo || 'evidencia'
+      link.setAttribute('download', fileName)
+      link.style.display = 'none'
+      
+      document.body.appendChild(link)
+      link.click()
+      
+      // Limpiar después de un tiempo
+      setTimeout(() => {
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+        console.log('🧹 Recursos liberados')
+      }, 100)
+      
       return { success: true }
+    } catch (error: any) {
+      console.error('❌ Error al descargar evidencia:', error)
+      
+      // Fallback: intentar descarga directa si hay ruta_archivo
+      if (evidencia.ruta_archivo) {
+        console.log('🔄 Intentando descarga directa...')
+        window.open(evidencia.ruta_archivo, '_blank')
+        return { success: true }
+      }
+      
+      // Mostrar error al usuario
+      alert(`Error al descargar el archivo: ${error.message}`)
+      throw new Error(`Error al descargar evidencia: ${error.message}`)
     }
-    
-    // Mostrar error al usuario
-    alert(`Error al descargar el archivo: ${error.message}`)
-    throw new Error(`Error al descargar evidencia: ${error.message}`)
   }
-}
 
   // =============================================
   // SANCIONES
@@ -497,6 +574,8 @@ const descargarEvidenciaCaso = async (evidencia: any) => {
     obtenerCasoPorId,
     crearCaso,
     aplicarSancion,
+    generarReporteCaso,
+    eliminarCaso,
 
     // Búsqueda de Hermanos
     buscarHermanos,

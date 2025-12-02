@@ -1,6 +1,6 @@
 /**
  * GET /api/secretaria/documentos
- * Listar documentos/procesos con filtros y paginación
+ * Listar documentos/procesos con filtros y paginación OPCIONAL
  */
 
 import { executeQuery } from '../../../utils/database'
@@ -19,10 +19,21 @@ export default defineEventHandler(async (event) => {
       fecha_hasta,
       folio,
       page = '1',
-      limit = '20',
+      limit = '1000', // Límite por defecto más alto para dashboard
       incluir_detalles
     } = query
-
+    console.log('🔢 Parámetros extraídos:', {
+      estado,
+      prioridad,
+      documento_tipo_id,
+      fecha_desde,
+      fecha_hasta,
+      folio,
+      page,
+      limit,
+      incluir_detalles
+    })
+    
     const pageNum = parseInt(page as string)
     const limitNum = parseInt(limit as string)
     const offset = (pageNum - 1) * limitNum
@@ -30,7 +41,8 @@ export default defineEventHandler(async (event) => {
     // CONSTRUIR CONSULTA BASE
     let whereConditions = []
     let params = []
-
+    whereConditions.push('1 = ?')
+    params.push(1)
     if (estado) {
       whereConditions.push('d.estado = ?')
       params.push(estado)
@@ -86,7 +98,7 @@ export default defineEventHandler(async (event) => {
     const total = countResult && countResult.length > 0 && countResult[0].total ? countResult[0].total : 0
     console.log('🔢 Total documentos:', total)
 
-    // 2. CONSULTA PRINCIPAL - CON PAGINACIÓN (LIMIT y OFFSET como valores directos)
+    // 2. CONSULTA PRINCIPAL - CON PAGINACIÓN OPCIONAL
     const selectSql = `
       SELECT 
         d.id,
@@ -111,8 +123,9 @@ export default defineEventHandler(async (event) => {
         u.name as usuario_asignado,
         fp.nombre as paso_actual
       ${baseSql}
+      AND d.estado != 'eliminado'
       ORDER BY d.created_at DESC 
-      LIMIT ${limitNum} OFFSET ${offset}
+      ${limitNum < 1000 ? `LIMIT ${limitNum} OFFSET ${offset}` : ''}
     `
 
     console.log('📊 SQL Principal:', selectSql)

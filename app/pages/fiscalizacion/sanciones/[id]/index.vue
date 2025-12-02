@@ -41,13 +41,13 @@
               <ArrowPathIcon class="w-4 h-4" />
               Gestionar Revocación
             </button>
-            <button 
+           <!--  <button 
               @click="generarReporteSancion"
               class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium flex items-center gap-2"
             >
               <DocumentChartBarIcon class="w-4 h-4" />
               Generar Reporte
-            </button>
+            </button>-->
           </div>
         </div>
       </div>
@@ -547,12 +547,12 @@
                       <BellIcon class="w-4 h-4" />
                     </div>
                     <div>
-                      <div class="font-semibold">{{ notificando ? 'Notificando...' : 'Notificar al Hermano' }}</div>
+                      <div class="font-semibold">{{ notificando ? 'Notificando...' : 'Notificar al Mayordomo' }}</div>
                       <div class="text-sm opacity-75">Enviar recordatorio</div>
                     </div>
                   </div>
                 </button>
-                
+                <!--
                 <button 
                   @click="generarReporteSancion"
                   class="w-full px-4 py-3 bg-red-50 text-red-700 rounded-xl hover:bg-red-100 border border-red-200 text-left transition-all font-medium"
@@ -567,7 +567,7 @@
                     </div>
                   </div>
                 </button>
-                
+                -->
                 <button 
                   v-if="sancion.estado === 'vigente' && puedeGestionar"
                   @click="levantarSancion"
@@ -786,6 +786,8 @@ const notificando = ref(false)
 const levantandoSancion = ref(false)
 const archivoRevocacion = ref<File | null>(null)
 
+const { user: usuario123 } = useAuth()
+
 // Usuario actual (simulado - en producción esto vendría de auth store)
 const usuarioActual = ref({
   id: '1',
@@ -826,7 +828,7 @@ const sancion = ref<any>({
 const { user: usuario, hasRole } = useAuth()
 
 // Computed
-const puedeGestionar = computed(() => usuarioActual.value.rol === 'fiscalizador')
+const puedeGestionar = computed(() => usuarioActual.value.rol === 'Fiscalizador')
 const esHermano = computed(() => usuarioActual.value.rol === 'hermano')
 const revocacionPendiente = computed(() => 
   sancion.value.revocaciones?.find((r: any) => r.estado === 'pendiente')
@@ -966,7 +968,8 @@ const evaluarRevocacionAPI = async (datosEvaluacion: any) => {
 const levantarSancionAPI = async (datosLevantamiento: any) => {
   try {
     // Simular llamada a API
-    const response = await $fetch('/api/fiscalizacion/sanciones/levantar', {
+    console.log('Datos para levantar sanción API:', datosLevantamiento)
+    const response = await $fetch(`/api/fiscalizacion/sanciones/${datosLevantamiento.sancion_id}/levantar`, {
       method: 'POST',
       body: datosLevantamiento
     })
@@ -1216,9 +1219,9 @@ const levantarSancion = async () => {
     const datosLevantamiento = {
       sancion_id: sancion.value.id,
       motivo: 'Levantamiento anticipado por el fiscalizador',
-      levantado_por: usuarioActual.value.colegiado_id
+      levantado_por: usuarioActual.value.id
     }
-
+    console.log('Datos para levantar sanción:', usuarioActual.value, datosLevantamiento)
     const response = await levantarSancionAPI(datosLevantamiento)
     
     if (response.success) {
@@ -1241,10 +1244,23 @@ const navigateTo = (path: string) => {
   router.push(path)
 }
 
+const cargarUsuarioActual = () => {
+  // En producción, esto vendría de la store de autenticación
+  usuarioActual.value = {
+    id: usuario123.value.id,
+    nombre: usuario123.value.name,
+    rol: usuario123?.value?.role?.name,
+    email: usuario123.value.email,
+    colegiado_id: usuario123.value.id || ''
+  }
+  console.log('Usuario actual después de cargar:', usuarioActual.value)
+}
+
 // Lifecycle
 onMounted(async () => {
   await cargarSancion()
   await cargarHistorial()
+  cargarUsuarioActual()
 })
 </script>
 

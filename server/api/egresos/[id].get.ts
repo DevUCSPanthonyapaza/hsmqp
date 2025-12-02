@@ -1,3 +1,4 @@
+//server/api/egresos/[id].get.ts
 import { executeQuery } from '../../utils/database'
 import type { EgresoResponse } from '~/shared/types/egresos'
 

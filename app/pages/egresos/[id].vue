@@ -61,12 +61,32 @@
 
               <button
                 @click="imprimirComprobante"
-                class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center shadow-sm"
+                :disabled="imprimiendo"
+                class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg v-if="!imprimiendo" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                 </svg>
-                Imprimir
+                <svg v-if="imprimiendo" class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                {{ imprimiendo ? 'Imprimiendo...' : 'Imprimir Ticket' }}
+              </button>
+
+              <button
+                @click="descargarPDF"
+                :disabled="generandoPDF"
+                class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg v-if="!generandoPDF" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <svg v-if="generandoPDF" class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                {{ generandoPDF ? 'Generando...' : 'Descargar PDF' }}
               </button>
             </template>
 
@@ -1074,6 +1094,8 @@
 </template>
 
 <script lang="ts" setup>
+import { useTicketeraEngine } from '~/composables/useTicketeraEngine'
+
 // Configuración de ruta
 const route = useRoute()
 const id = route.params.id as string
@@ -1088,6 +1110,8 @@ const datosOriginales = ref<any>(null)
 const datosBackup = ref<any>(null)
 const mostrarModalPago = ref(false)
 const guardandoPago = ref(false)
+const imprimiendo = ref(false)
+const generandoPDF = ref(false)
 
 // Tabs
 const tabs = [
@@ -1137,6 +1161,15 @@ const nuevoPago = ref({
   referencia_bancaria: '',
   observaciones: ''
 })
+
+// Usar el engine de ticketera
+const ticketeraEngine = useTicketeraEngine()
+const { 
+  descargarPDF: descargarPDFEngine,
+  generarTextoTermica,
+  formatearNumero: formatearNumeroEngine,
+  getSimboloMoneda: getSimboloMonedaEngine
+} = ticketeraEngine
 
 // Computed
 const totalPagado = computed(() => {
@@ -1521,20 +1554,171 @@ const recalcularTotales = () => {
   // Los computed se actualizan automáticamente
 }
 
-// Resto de métodos helpers
-// Métodos helpers - agregar validaciones
-const getSimboloMoneda = (moneda: string) => {
-  switch (moneda) {
-    case 'PEN': return 'S/'
-    case 'USD': return '$'
-    case 'EUR': return '€'
-    default: return moneda
+// Métodos para imprimir y descargar
+const prepararDatosTicketera = () => {
+  if (!egreso.value) return null
+
+  const d = egreso.value
+  
+  return {
+    // Información del documento
+    tipoDocumento: d.tipo_documento?.toUpperCase() || 'FACTURA',
+    serie: d.serie || '',
+    numero: d.numero || '',
+    fechaEmision: d.fecha || '',
+    
+    // Información del proveedor
+    proveedorNombre: d.proveedor?.razon_social || 'PROVEEDOR NO ESPECIFICADO',
+    proveedorDocumento: d.proveedor?.numero_documento || '',
+    
+    // Clasificación del gasto
+    tipoGasto: d.tipo_gasto || '',
+    categoria: d.categoria || '',
+    
+    // Información de pago
+    metodoPago: 'EFECTIVO', // Por defecto, se puede ajustar según pagos registrados
+    moneda: d.moneda || 'PEN',
+    
+    // Detalles del gasto
+    detalles: (d.detalles || []).map((detalle: any) => ({
+      concepto: detalle.descripcion || 'Concepto no especificado',
+      cantidad: detalle.cantidad || 1,
+      precio: detalle.precio || 0,
+      total: (detalle.cantidad || 1) * (detalle.precio || 0)
+    })),
+    
+    // Totales
+    total: d.total || 0,
+    totalSoles: d.total || 0,
+    
+    // Configuración de impuestos
+    aplicaIGV: true,
+    
+    // Información adicional
+    descripcion: d.observaciones || '',
+    ordenCompra: d.orden_compra || '',
+    
+    // Empresa (datos fijos)
+    empresa: 'HERMANDAD DEL SEÑOR DE LOS MILAGROS'
   }
+}
+
+const imprimirComprobante = async () => {
+  if (!egreso.value || imprimiendo.value) return
+
+  imprimiendo.value = true
+  error.value = ''
+
+  try {
+    const datosTicketera = prepararDatosTicketera()
+    
+    if (!datosTicketera) {
+      error.value = 'No se pudieron preparar los datos para imprimir'
+      imprimiendo.value = false
+      return
+    }
+
+    // Generar texto térmico con comandos ESC/POS
+    const textoTermico = generarTextoTermica('egreso', datosTicketera)
+    
+    // Crear un blob con el texto térmico
+    const blob = new Blob([textoTermico], { 
+      type: 'text/plain;charset=utf-8' 
+    })
+    
+    // Crear una URL para el blob
+    const url = URL.createObjectURL(blob)
+    
+    // Intentar imprimir directamente si el navegador lo soporta
+    if (window.navigator && 'usb' in navigator) {
+      // Para navegadores modernos con API de impresión
+      try {
+        const printWindow = window.open(url, '_blank', 'width=400,height=600')
+        if (printWindow) {
+          printWindow.onload = () => {
+            printWindow.print()
+            printWindow.onafterprint = () => {
+              printWindow.close()
+              URL.revokeObjectURL(url)
+            }
+          }
+        } else {
+          // Si no se puede abrir ventana, descargar archivo
+          descargarArchivoTxt(textoTermico, `ticket-egreso-${datosTicketera.serie}-${datosTicketera.numero}.txt`)
+        }
+      } catch (err) {
+        console.warn('No se pudo abrir ventana de impresión:', err)
+        // Método alternativo: descargar archivo
+        descargarArchivoTxt(textoTermico, `ticket-egreso-${datosTicketera.serie}-${datosTicketera.numero}.txt`)
+      }
+    } else {
+      // Método alternativo para navegadores sin API de impresión
+      descargarArchivoTxt(textoTermico, `ticket-egreso-${datosTicketera.serie}-${datosTicketera.numero}.txt`)
+    }
+    
+  } catch (err: any) {
+    console.error('Error al imprimir:', err)
+    error.value = 'Error al imprimir el ticket. Por favor, intenta descargar el archivo .txt y ábrelo con tu impresora térmica.'
+  } finally {
+    imprimiendo.value = false
+  }
+}
+
+const descargarPDF = async () => {
+  if (!egreso.value || generandoPDF.value) return
+
+  generandoPDF.value = true
+  error.value = ''
+
+  try {
+    const datosTicketera = prepararDatosTicketera()
+    
+    if (!datosTicketera) {
+      error.value = 'No se pudieron preparar los datos para el PDF'
+      generandoPDF.value = false
+      return
+    }
+
+    await descargarPDFEngine(
+      'egreso', 
+      datosTicketera, 
+      `ticket-egreso-${datosTicketera.serie}-${datosTicketera.numero}.pdf`,
+      {
+        ancho: 80,
+        tamanioFuente: 8,
+        incluirQR: true,
+        textoPie: 'Comprobante de egreso generado electrónicamente'
+      }
+    )
+  } catch (err: any) {
+    console.error('Error al descargar el PDF:', err)
+    error.value = 'Error al descargar el PDF. Por favor, intenta nuevamente.'
+  } finally {
+    generandoPDF.value = false
+  }
+}
+
+// Helper para descargar archivo .txt
+const descargarArchivoTxt = (contenido: string, nombreArchivo: string) => {
+  const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nombreArchivo
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+// Resto de métodos helpers
+const getSimboloMoneda = (moneda: string) => {
+  return getSimboloMonedaEngine(moneda)
 }
 
 const formatNumber = (value: any) => {
   const num = Number(value);
-  return isNaN(num) ? '0.00' : num.toFixed(2);
+  return isNaN(num) ? '0.00' : formatearNumeroEngine(num)
 }
 
 const formatFecha = (fecha: string) => {
@@ -1606,10 +1790,6 @@ const getColorEvento = (tipo: string) => {
     case 'edicion': return 'bg-yellow-500'
     default: return 'bg-gray-500'
   }
-}
-
-const imprimirComprobante = () => {
-  window.print()
 }
 
 // Inicialización

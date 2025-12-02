@@ -371,8 +371,27 @@
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                     </svg>
-                    Ver
                   </NuxtLink>
+
+                  <NuxtLink
+                    v-if="venta.estado !== 'ANULADO'"
+                    :to="`/ingresos/${venta.idventa}`"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                  </NuxtLink>
+
+                  <button
+                    v-if="venta.estado !== 'ANULADO'"
+                    @click="mostrarModalEliminar(venta)"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -448,6 +467,57 @@
           </div>
         </div>
       </div>
+
+      <!-- Modal de confirmación para eliminar -->
+    <div v-if="mostrarModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-lg max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+              <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+              </svg>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+          </div>
+          
+          <p class="text-gray-600 mb-4">
+            ¿Está seguro que desea anular el ingreso 
+            <span class="font-semibold">{{ ventaSeleccionada?.txtSERIE }}-{{ ventaSeleccionada?.txtNUMERO }}</span>?
+            Esta acción no se puede deshacer.
+          </p>
+
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Motivo de la anulación</label>
+            <textarea
+              v-model="motivoEliminacion"
+              placeholder="Ingrese el motivo de la anulación..."
+              rows="3"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+            ></textarea>
+          </div>
+
+          <div class="flex justify-end gap-3">
+            <button
+              @click="cerrarModal"
+              class="px-4 py-2 text-gray-700 font-medium rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              @click="confirmarEliminacion"
+              :disabled="!motivoEliminacion.trim() || eliminando"
+              class="px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            >
+              <svg v-if="eliminando" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v4m0 12v4m8-10h-4M6 12H2"></path>
+              </svg>
+              {{ eliminando ? 'Eliminando...' : 'Confirmar Eliminación' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
     </div>
   </div>
 </template>
@@ -459,10 +529,59 @@ import { useRouter } from 'vue-router'
 import { debounce } from '~/utils/debounce'
 import { useExport } from '~/composables/useExport'
 
-const { fetchVentas, fetchStats } = useVentas()
+const { fetchVentas, fetchStats, eliminarVenta, anularVenta } = useVentas()
 const router = useRouter()
 const { exportToExcel, exportToPDF } = useExport()
 const mostrarOpcionesExport = ref(false)
+
+// Estado para el modal de eliminación
+const mostrarModal = ref(false)
+const ventaSeleccionada = ref<any>(null)
+const motivoEliminacion = ref('')
+const eliminando = ref(false)
+
+// Métodos para eliminar
+const mostrarModalEliminar = (venta: any) => {
+  ventaSeleccionada.value = venta
+  motivoEliminacion.value = ''
+  mostrarModal.value = true
+}
+
+const cerrarModal = () => {
+  mostrarModal.value = false
+  ventaSeleccionada.value = null
+  motivoEliminacion.value = ''
+  eliminando.value = false
+}
+
+const confirmarEliminacion = async () => {
+  if (!ventaSeleccionada.value || !motivoEliminacion.value.trim()) return
+
+  eliminando.value = true
+
+  try {
+    const resultado = await eliminarVenta(
+      ventaSeleccionada.value.idventa, 
+      motivoEliminacion.value.trim()
+    )
+
+    if (resultado.success) {
+      // Mostrar mensaje de éxito
+      alert('Ingreso anulado correctamente')
+      cerrarModal()
+      
+      // Recargar los datos
+      await aplicarFiltrosAutomaticos()
+    } else {
+      throw new Error(resultado.message)
+    }
+  } catch (error: any) {
+    console.error('Error al eliminar ingreso:', error)
+    alert(`Error al eliminar el ingreso: ${error.message}`)
+  } finally {
+    eliminando.value = false
+  }
+}
 // Método de exportación
 // Define the variable
 const exportando = ref(false)

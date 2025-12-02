@@ -78,7 +78,7 @@
       </form>
 
       <div class="footer">
-        <p>Hecho por ©D&T Agencia.</p>
+        <p>Hecho por GOBY Agencia Digital.</p>
         <p>©2025 Hermandad Señor de los Milagros - Todos los derechos reservados</p>
         <p>Soporte Técnico - 947 375 986</p>
       </div>
@@ -114,7 +114,28 @@ const handleLogin = async () => {
     
     if (response.success) {
       await nextTick()
-      await router.push('/dashboard')
+      
+      // Redirección basada en el rol del usuario
+      const userRole = response.user?.role?.name
+      
+      switch (userRole) {
+        case 'Superadministrador':
+        case 'Mayordomo':
+          await router.push('/dashboard')
+          break
+        case 'Tesorero':
+          await router.push('/ingresos')
+          break
+        case 'Secretaria':
+          await router.push('/secretaria/activos')
+          break
+        case 'Fiscalizador':
+          await router.push('/fiscalizacion')
+          break
+        default:
+          // Por defecto ir al dashboard
+          await router.push('/dashboard')
+      }
     } else {
       error.value = response.message
     }

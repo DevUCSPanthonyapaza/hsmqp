@@ -28,10 +28,10 @@ export default defineEventHandler(async (event) => {
       )`)
       params.push(like, like, like, like, like)
     }
-
+    console.log('Search Term:', searchTerm, 'Estado:', estado, 'CategoriaId:', categoriaId, 'CuadrillaId:', cuadrillaId, 'Page:', page, 'Limit:', limit)
     // Filtrado por estado (de la tabla estados)
     if (estado && estado !== 'todos' && estado !== '') {
-      whereParts.push('cd.estado_id = ?')
+      whereParts.push('cd.estado__id = ?')
       params.push(estado)
     }
 
@@ -99,6 +99,7 @@ export default defineEventHandler(async (event) => {
       FROM colegiado_data cd
       LEFT JOIN colegiado_estado ce ON ce.colegiado_id = cd.colegiado_id
       ${whereSql}
+      AND cd.estado_actual != 'eliminado'
       ORDER BY cd.created_at DESC, cd.nombres ASC, cd.apellidos ASC
       LIMIT ${limit} OFFSET ${offset}
     `

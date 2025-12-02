@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
 
     // Obtener información de la revocación
     const revocacionQuery = `
-      SELECT fr.*, fs.hermano_id, fs.estado as sancion_estado
+      SELECT fr.*, fs.hermano_id, fs.estado as sancion_estado, fs.caso_id
       FROM fiscalizacion_revocaciones fr
       INNER JOIN fiscalizacion_sanciones fs ON fr.sancion_id = fs.id
       WHERE fr.id = ? AND fr.estado = 'pendiente'
@@ -46,6 +46,8 @@ export default defineEventHandler(async (event) => {
 
     const revocacion = revocacionResult[0]
     const fechaEvaluacion = new Date().toISOString().split('T')[0]
+
+
 
     // Actualizar revocación
     const updateRevocacionQuery = `
@@ -65,6 +67,11 @@ export default defineEventHandler(async (event) => {
       await executeQuery(
         'UPDATE fiscalizacion_sanciones SET estado = "revocada", updated_at = NOW() WHERE id = ?',
         [revocacion.sancion_id]
+      )
+
+      await executeQuery(
+        'UPDATE fiscalizacion_casos SET estado = "resuelto", updated_at = NOW() WHERE id = ?',
+        [revocacion.caso_id]
       )
 
       // Registrar en historial

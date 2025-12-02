@@ -1,10 +1,11 @@
+//server/api/ingresos/[id].put.ts
 import { executeQuery } from '../../utils/database'
 
 export default defineEventHandler(async (event) => {
   try {
     const id = getRouterParam(event, 'id')
     const body = await readBody(event)
-
+    console.log('Cuerpo recibido para actualización:', body)
     if (!id) {
       return { success: false, message: 'ID no proporcionado' }
     }

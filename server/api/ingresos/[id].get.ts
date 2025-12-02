@@ -1,3 +1,4 @@
+//server/api/ingresos/[id].get.ts
 import { executeQuerySingle, executeQuery } from '../../utils/database'
 
 export default defineEventHandler(async (event) => {

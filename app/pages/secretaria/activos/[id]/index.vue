@@ -1,58 +1,41 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-orange-50">
     <!-- Header Principal -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-4">
-          <div class="flex items-center gap-4">
-            <button 
-              @click="$router.push('/secretaria/activos')"
-              class="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-              </svg>
-            </button>
-            <div>
-              <h1 class="text-2xl font-bold text-gray-900">Detalle del Proceso</h1>
-              <p class="text-gray-600 text-sm">Seguimiento y gestión del trámite</p>
-            </div>
-          </div>
-          
-          <!-- Selector de Usuario -->
-          <div class="flex items-center gap-4">
-            <div class="mr-4">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Usuario Actual:</label>
-              <select 
-                v-model="usuarioActual"
-                @change="onUsuarioChange"
-                class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors min-w-48"
-              >
-                <option value="">Seleccionar usuario...</option>
-                <option 
-                  v-for="usuario in usuariosDisponibles" 
-                  :key="usuario.id" 
-                  :value="usuario"
-                >
-                  {{ usuario.nombre }} ({{ usuario.rol.nombre }})
-                </option>
-              </select>
-            </div>
-            
-            <!-- Muestra información del usuario seleccionado -->
-            <div v-if="usuarioActual" class="flex items-center gap-3 bg-white rounded-lg p-2 border">
-              <div class="w-8 h-8 bg-gradient-to-r from-purple-600 to-orange-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                {{ obtenerIniciales(usuarioActual.nombre) }}
-              </div>
-              <div class="text-sm">
-                <div class="font-medium text-gray-900">{{ usuarioActual.nombre }}</div>
-                <div class="text-gray-600 capitalize">{{ usuarioActual.rol.nombre }}</div>
-              </div>
-            </div>
-          </div>
+<!-- En la sección del header (línea ~15) -->
+<header class="bg-white shadow-sm border-b border-gray-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center py-4">
+      <div class="flex items-center gap-4">
+        <button 
+          @click="$router.push('/secretaria/activos')"
+          class="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+          </svg>
+        </button>
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">Detalle del Proceso</h1>
+          <p class="text-gray-600 text-sm">Seguimiento y gestión del trámite</p>
         </div>
       </div>
-    </header>
+      
+      <!-- BOTÓN EDITAR AÑADIDO AQUÍ -->
+      <div class="flex items-center gap-3">
+        <button
+          v-if="puedeEditar"
+          @click="editarDocumento"
+          class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          Editar Documento
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <!-- Loading State -->
@@ -208,459 +191,469 @@
               </div>
             </div>
 
-            <!-- Gestión por Pasos -->
-            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-              <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-bold text-gray-900">📋 Gestión por Pasos</h3>
-                <div class="flex items-center gap-3">
-                  <span class="text-sm text-gray-600">Rol: <strong>{{ rolUsuarioSeleccionado }}</strong></span>
-                  <button 
-                    @click="toggleTodosLosPasos"
-                    class="text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
+            <!-- NUEVO DISEÑO: Gestión por Pasos con Pestañas -->
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+              <div class="border-b border-gray-200">
+                <div class="flex justify-between items-center px-6 py-4">
+                  <h3 class="text-xl font-bold text-gray-900">📋 Gestión por Pasos</h3>
+                  <div class="flex items-center gap-3">
+                    <span class="text-sm text-gray-600">Rol: <strong>{{ rolUsuarioSeleccionado }}</strong></span>
+                    <button 
+                      @click="generarReporte"
+                      class="text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                      </svg>
+                      Generar Reporte
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Pestañas de Pasos -->
+                <div class="flex overflow-x-auto px-6 scrollbar-hide">
+                  <div 
+                    v-for="(paso, index) in pasosConAnexos"
+                    :key="paso.id"
+                    @click="cambiarPestana(paso.id)"
+                    class="flex items-center gap-2 px-4 py-3 border-b-2 transition-all duration-300 cursor-pointer whitespace-nowrap"
+                    :class="[
+                      pestanaActiva === paso.id 
+                        ? getClasePestanaActiva(paso.estado)
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ]"
                   >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path v-if="todosPasosExpandidos" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                      <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                    {{ todosPasosExpandidos ? 'Ocultar Todos' : 'Expandir Todos' }}
-                  </button>
-                  <button 
-                    @click="generarReporte"
-                    class="text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    Generar Reporte
-                  </button>
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                         :class="getClaseNumeroPaso(paso.estado)">
+                      {{ index + 1 }}
+                    </div>
+                    <span class="font-medium text-sm">{{ paso.nombre }}</span>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium"
+                          :class="getClaseEstadoPasoLabel(paso.estado)">
+                      {{ getEstadoPasoLabel(paso.estado) }}
+                    </span>
+                    
+                    <!-- Indicadores de estado -->
+                    <div v-if="tieneSolicitudPendiente(paso)" class="flex gap-1">
+                      <span v-if="paso.solicitud_revision" class="w-2 h-2 bg-blue-500 rounded-full animate-pulse" title="Revisión solicitada"></span>
+                      <span v-if="paso.solicitud_aprobacion" class="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Aprobación solicitada"></span>
+                    </div>
+                    
+                    <div v-if="paso.comentarios && paso.comentarios.length > 0" 
+                         class="w-2 h-2 bg-purple-500 rounded-full" title="Tiene comentarios"></div>
+                    
+                    <div v-if="paso.documentos && paso.documentos.length > 0" 
+                         class="w-2 h-2 bg-orange-500 rounded-full" title="Tiene documentos"></div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Pasos del Documento -->
-              <div class="space-y-4">
-                <div
-                  v-for="(paso, index) in pasosConAnexos"
-                  :key="paso.id"
-                  class="border-2 rounded-xl transition-all duration-300"
-                  :class="[getClaseEstadoPaso(paso.estado), getClaseBordePaso(paso)]"
-                >
+              <!-- Contenido de la Pestaña Activa -->
+              <div v-if="pasoActivo" class="p-6">
+                <!-- Header del Paso Activo -->
+                <div class="flex items-start justify-between mb-6">
+                  <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
+                         :class="getClaseNumeroPaso(pasoActivo.estado)">
+                      {{ obtenerNumeroPaso(pasoActivo.id) }}
+                    </div>
+                    <div>
+                      <h4 class="text-xl font-bold text-gray-900">{{ pasoActivo.nombre }}</h4>
+                      <p class="text-gray-600 mt-1">{{ pasoActivo.descripcion }}</p>
+                      <div class="flex items-center gap-4 mt-2 text-sm text-gray-500">
+                        <span>Responsable: {{ pasoActivo.responsable }}</span>
+                        <span v-if="pasoActivo.fechaInicio">• Iniciado: {{ formatearFecha(pasoActivo.fechaInicio) }}</span>
+                        <span v-if="pasoActivo.fechaCompletado">• Completado: {{ formatearFecha(pasoActivo.fechaCompletado) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Indicadores de Estado -->
+                  <div class="flex flex-col items-end gap-2">
+                    <span class="px-3 py-1 rounded-full text-sm font-medium"
+                          :class="getClaseEstadoPasoLabel(pasoActivo.estado)">
+                      {{ getEstadoConSolicitud(pasoActivo) }}
+                    </span>
+                    
+                    <!-- Información de Solicitud -->
+                    <div v-if="tieneSolicitudPendiente(pasoActivo) && pasoActivo.estado === 'en_revision'" 
+                         class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded">
+                      <span v-if="pasoActivo.solicitud_revision">
+                        📋 Revisión solicitada por {{ pasoActivo.solicitud_revision.solicitado_por }}
+                      </span>
+                      <span v-else-if="pasoActivo.solicitud_aprobacion">
+                        ✅ Aprobación solicitada por {{ pasoActivo.solicitud_aprobacion.solicitado_por }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-                  <!-- En el header del paso - actualiza el estado -->
-                  <div class="flex items-start gap-4 p-4 cursor-pointer hover:bg-opacity-80 transition-colors"
-                      @click="togglePaso(paso.id)">
-                    <div class="flex items-center gap-3 flex-1">
-                      <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white flex-shrink-0 relative"
-                          :class="getClaseNumeroPaso(paso.estado)">
-                        {{ index + 1 }}
-                        <!-- Indicador de solicitud en el número -->
-                        <div v-if="getIconoSolicitud(paso)" class="absolute -top-1 -right-1 text-xs bg-white rounded-full p-0.5">
-                          {{ getIconoSolicitud(paso) }}
+                <!-- Guía para Mayordomo -->
+                <div v-if="rolUsuarioSeleccionado === 'mayordomo' && tieneSolicitudPendiente(pasoActivo)" 
+                     class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                  <h5 class="font-semibold text-blue-800 mb-2">Guía de Revisión</h5>
+                  <ul class="text-sm text-blue-700 space-y-1 list-disc list-inside">
+                    <li v-if="pasoActivo.solicitud_revision">Verificar que toda la documentación esté completa</li>
+                    <li v-if="pasoActivo.solicitud_aprobacion">Validar que cumple con los requisitos establecidos</li>
+                    <li>Revisar documentos adjuntos en este paso</li>
+                    <li>Verificar comentarios anteriores</li>
+                    <li>Confirmar que no hay observaciones pendientes</li>
+                  </ul>
+                </div>
+
+                <!-- Contenido en Dos Columnas -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <!-- Columna Izquierda: Comentarios -->
+                  <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                      <h5 class="font-semibold text-gray-900 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                        Comentarios
+                        <span v-if="pasoActivo.comentarios" class="text-sm text-gray-500">
+                          ({{ pasoActivo.comentarios.length }})
+                        </span>
+                      </h5>
+                    </div>
+
+                    <!-- Historial de Comentarios -->
+                    <div class="space-y-3 max-h-96 overflow-y-auto">
+                      <div
+                        v-for="comentario in pasoActivo.comentarios"
+                        :key="comentario.id"
+                        class="p-4 rounded-lg border transition-all duration-300"
+                        :class="getClaseComentario(comentario.tipo)"
+                      >
+                        <div class="flex justify-between items-start mb-2">
+                          <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+                                 :class="getClaseAvatarComentario(comentario.tipo)">
+                              {{ obtenerIniciales(comentario.usuario) }}
+                            </div>
+                            <span class="font-medium text-sm" :class="getClaseTextoComentario(comentario.tipo)">
+                              {{ comentario.usuario }}
+                              <span class="text-xs font-normal ml-1" :class="getClaseBadgeComentario(comentario.tipo)">
+                                {{ getTipoComentarioLabel(comentario.tipo) }}
+                              </span>
+                            </span>
+                          </div>
+                          <span class="text-xs" :class="getClaseFechaComentario(comentario.tipo)">
+                            {{ formatearFechaRelativa(comentario.fecha) }}
+                          </span>
+                        </div>
+                        <p class="text-sm" :class="getClaseTextoComentario(comentario.tipo)">
+                          {{ comentario.texto }}
+                        </p>
+                        
+                        <!-- Botón para levantar observación -->
+                        <div v-if="comentario.tipo === 'observacion' && rolUsuarioSeleccionado === 'secretaria' && pasoActivo.estado === 'observado'" 
+                             class="mt-3 pt-2 border-t border-yellow-200">
+                          <button
+                            @click="levantarObservacionDesdeComentario(pasoActivo, comentario)"
+                            class="px-3 py-1 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium flex items-center gap-1"
+                          >
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Levantar Observación
+                          </button>
                         </div>
                       </div>
                       
-                      <div class="flex-1">
-                        <div class="flex justify-between items-start mb-1">
-                          <h4 class="font-semibold text-gray-900 text-lg">{{ paso.nombre }}</h4>
-                          <div class="flex items-center gap-2">
-                            <span class="px-3 py-1 rounded-full text-xs font-medium"
-                                  :class="getClaseEstadoPasoLabel(paso.estado)"
-                                  :title="getEstadoConSolicitud(paso)">
-                              {{ getEstadoConSolicitud(paso) }}
-                            </span>
-                            <svg class="w-4 h-4 text-gray-500 transition-transform duration-300"
-                                :class="{ 'rotate-180': pasosExpandidos[paso.id] }"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                          </div>
-                        </div>
-                        
-                        <!-- Mostrar información de la solicitud -->
-                        <div v-if="tieneSolicitudPendiente(paso) && paso.estado === 'en_revision'" 
-                            class="mb-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
-                          <div class="flex items-center gap-2 text-sm">
-                            <span class="font-medium text-blue-800">
-                              {{ paso.solicitud_revision ? '📋 Revisión Solicitada' : '✅ Aprobación Solicitada' }}
-                            </span>
-                            <span class="text-blue-600">•</span>
-                            <span class="text-blue-700">
-                              Por: {{ (paso.solicitud_revision || paso.solicitud_aprobacion).solicitado_por }}
-                            </span>
-                            <span class="text-blue-600">•</span>
-                            <span class="text-blue-600 text-xs">
-                              {{ formatearFechaRelativa((paso.solicitud_revision || paso.solicitud_aprobacion).fecha_solicitud) }}
-                            </span>
-                          </div>
-                          
-                          <!-- Guía para el mayordomo sobre qué revisar -->
-                          <div v-if="rolUsuarioSeleccionado === 'mayordomo'" class="mt-1 text-xs text-blue-700">
-                            <strong>Guía de revisión:</strong>
-                            <ul class="list-disc list-inside ml-2 mt-1 space-y-1">
-                              <li v-if="paso.solicitud_revision">Verificar que toda la documentación esté completa</li>
-                              <li v-if="paso.solicitud_aprobacion">Validar que cumple con los requisitos establecidos</li>
-                              <li>Revisar documentos adjuntos en este paso</li>
-                              <li>Verificar comentarios anteriores</li>
-                              <li>Confirmar que no hay observaciones pendientes</li>
-                            </ul>
-                          </div>
-                        </div>
-                        
-                        <p class="text-sm text-gray-600 mb-1">Responsable: {{ paso.responsable }}</p>
-                        <p class="text-sm text-gray-500">{{ paso.descripcion }}</p>
-                        
-                        <!-- Resumen de Comentarios -->
-                        <div v-if="paso.comentarios && paso.comentarios.length > 0" class="mt-2">
-                          <div class="flex items-center gap-2 text-sm text-gray-600">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                            </svg>
-                            <span>{{ paso.comentarios.length }} comentario{{ paso.comentarios.length !== 1 ? 's' : '' }}</span>
-                            <span class="text-xs text-gray-400">•</span>
-                            <span class="text-xs text-gray-500">Último: {{ formatearFechaRelativa(paso.comentarios[paso.comentarios.length - 1].fecha) }}</span>
-                          </div>
-                        </div>
+                      <!-- Estado vacío -->
+                      <div v-if="!pasoActivo.comentarios || pasoActivo.comentarios.length === 0" 
+                           class="text-center py-8 text-gray-500">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                        <p class="text-sm">No hay comentarios aún</p>
+                      </div>
+                    </div>
+
+                    <!-- Formulario para Nuevo Comentario -->
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <textarea
+                        v-model="nuevosComentarios[pasoActivo.id]"
+                        placeholder="Escribe un comentario..."
+                        rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none"
+                      ></textarea>
+                      <div class="flex justify-between items-center mt-3">
+                        <span class="text-xs text-gray-500">
+                          {{ nuevosComentarios[pasoActivo.id] ? nuevosComentarios[pasoActivo.id].length : 0 }}/500 caracteres
+                        </span>
+                        <button
+                          @click="agregarComentario(pasoActivo.id)"
+                          :disabled="!nuevosComentarios[pasoActivo.id] || nuevosComentarios[pasoActivo.id].trim().length === 0"
+                          :class="[
+                            'px-4 py-2 rounded-lg transition-colors text-sm font-medium',
+                            nuevosComentarios[pasoActivo.id] && nuevosComentarios[pasoActivo.id].trim().length > 0
+                              ? 'bg-purple-600 text-white hover:bg-purple-700'
+                              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          ]"
+                        >
+                          Agregar Comentario
+                        </button>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Contenido Expandible del Paso -->
-                  <div v-if="pasosExpandidos[paso.id]" class="border-t border-gray-200">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
-                      <!-- Columna Izquierda: Comentarios -->
-                      <div class="space-y-4">
-                        <h5 class="font-medium text-gray-700 flex items-center gap-2">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                          </svg>
-                          Comentarios
-                        </h5>
-                        
-                        <!-- Historial de Comentarios -->
-                        <div v-if="paso.comentarios && paso.comentarios.length > 0" class="space-y-3 max-h-60 overflow-y-auto p-2">
-                          <div
-                            v-for="comentario in paso.comentarios"
-                            :key="comentario.id"
-                            class="p-3 rounded-lg border transition-all duration-300"
-                            :class="getClaseComentario(comentario.tipo)"
-                          >
-                            <div class="flex justify-between items-start mb-2">
-                              <div class="flex items-center gap-2">
-                                <div class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
-                                     :class="getClaseAvatarComentario(comentario.tipo)">
-                                  {{ obtenerIniciales(comentario.usuario) }}
-                                </div>
-                                <span class="font-medium text-sm" :class="getClaseTextoComentario(comentario.tipo)">
-                                  {{ comentario.usuario }}
-                                  <span class="text-xs font-normal ml-1" :class="getClaseBadgeComentario(comentario.tipo)">
-                                    {{ getTipoComentarioLabel(comentario.tipo) }}
-                                  </span>
-                                </span>
-                              </div>
-                              <span class="text-xs" :class="getClaseFechaComentario(comentario.tipo)">
-                                {{ formatearFechaRelativa(comentario.fecha) }}
+                  <!-- Columna Derecha: Documentos Adjuntados -->
+                  <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                      <h5 class="font-semibold text-gray-900 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Documentos Adjuntados
+                        <span v-if="pasoActivo.documentos" class="text-sm text-gray-500">
+                          ({{ pasoActivo.documentos.length }})
+                        </span>
+                      </h5>
+                      <button 
+                        @click="abrirModalSubidaPaso(pasoActivo)"
+                        class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium flex items-center gap-2"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Adjuntar Archivo
+                      </button>
+                    </div>
+                    
+                    <div class="space-y-3 max-h-96 overflow-y-auto">
+                      <div
+                        v-for="doc in pasoActivo.documentos"
+                        :key="doc.id"
+                        class="flex items-center justify-between p-4 bg-white border rounded-lg hover:shadow-sm transition-shadow"
+                      >
+                        <div class="flex items-center gap-3 flex-1">
+                          <div class="w-10 h-10 rounded-lg flex items-center justify-center"
+                              :class="getClaseEstadoDocumento(doc.estado)">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                          </div>
+                          
+                          <div class="flex-1 min-w-0">
+                            <span class="font-medium text-gray-900 block truncate">{{ doc.nombre }}</span>
+                            <span class="text-xs text-gray-500">{{ doc.usuario }} • {{ formatearFechaRelativa(doc.fecha) }}</span>
+                            <p v-if="doc.comentario" class="text-xs text-gray-600 mt-1 truncate">{{ doc.comentario }}</p>
+                            
+                            <!-- Mostrar comentario de observación si existe -->
+                            <div v-if="doc.observacion" class="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                              <p class="text-xs text-yellow-800">
+                                <strong>📝 Observación:</strong> {{ doc.observacion }}
+                              </p>
+                              <span class="text-xs text-yellow-600">
+                                {{ formatearFechaRelativa(doc.fecha_observacion) }}
                               </span>
                             </div>
-                            <p class="text-sm" :class="getClaseTextoComentario(comentario.tipo)">
-                              {{ comentario.texto }}
-                            </p>
                             
-                            <!-- Botón para levantar observación (solo para secretaria en comentarios de observación) -->
-                            <div v-if="comentario.tipo === 'observacion' && rolUsuarioSeleccionado === 'secretaria' && paso.estado === 'observado'" 
-                                 class="mt-3 pt-2 border-t border-yellow-200">
+                            <!-- Mostrar comentario de levantamiento de observación si existe -->
+                            <div v-if="doc.levantamiento_observacion" class="mt-2 p-2 bg-purple-50 border border-purple-200 rounded">
+                              <p class="text-xs text-purple-800">
+                                <strong>🔄 Observación Levantada:</strong> {{ doc.levantamiento_observacion }}
+                              </p>
+                              <span class="text-xs text-purple-600">
+                                {{ formatearFechaRelativa(doc.fecha_levantamiento) }}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="flex flex-col gap-2 items-end">
+                          <!-- Estado del Documento -->
+                          <span class="px-2 py-1 rounded text-xs font-medium w-fit"
+                                :class="getClaseEstadoDocumentoLabel(doc.estado)">
+                            {{ getEstadoDocumentoLabel(doc.estado) }}
+                          </span>
+                          
+                          <!-- Contenedor de botones -->
+                          <div class="flex gap-2">
+                            <!-- Botón Descargar -->
+                            <button
+                              @click="descargarDocumentoPaso(doc)"
+                              class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium flex items-center gap-1"
+                            >
+                              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                              </svg>
+                              Descargar
+                            </button>
+
+                            <!-- Botones para Mayordomo -->
+                            <template v-if="rolUsuarioSeleccionado === 'mayordomo'">
                               <button
-                                @click="levantarObservacionDesdeComentario(paso, comentario)"
-                                class="px-3 py-1 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium flex items-center gap-1"
+                                v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
+                                @click="aprobarDocumento(doc)"
+                                class="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium flex items-center gap-1"
                               >
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                 </svg>
-                                Levantar Observación
+                                Aprobar
                               </button>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <!-- Formulario para Nuevo Comentario -->
-                        <div class="bg-white p-4 rounded-lg border border-gray-200">
-                          <textarea
-                            v-model="nuevosComentarios[paso.id]"
-                            placeholder="Escribe un comentario..."
-                            rows="3"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none"
-                          ></textarea>
-                          <div class="flex justify-between items-center mt-3">
-                            <span class="text-xs text-gray-500">
-                              {{ nuevosComentarios[paso.id] ? nuevosComentarios[paso.id].length : 0 }}/500 caracteres
-                            </span>
-                            <button
-                              @click="agregarComentario(paso.id)"
-                              :disabled="!nuevosComentarios[paso.id] || nuevosComentarios[paso.id].trim().length === 0"
-                              :class="[
-                                'px-4 py-2 rounded-lg transition-colors text-sm font-medium',
-                                nuevosComentarios[paso.id] && nuevosComentarios[paso.id].trim().length > 0
-                                  ? 'bg-purple-600 text-white hover:bg-purple-700'
-                                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                              ]"
-                            >
-                              Agregar Comentario
-                            </button>
+                              
+                              <button
+                                v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
+                                @click="observarDocumento(doc)"
+                                class="px-3 py-1 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-xs font-medium flex items-center gap-1"
+                              >
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                Observar
+                              </button>
+                              
+                              <button
+                                v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
+                                @click="rechazarDocumento(doc)"
+                                class="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs font-medium flex items-center gap-1"
+                              >
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Rechazar
+                              </button>
+                            </template>
                           </div>
                         </div>
                       </div>
-
-                      <!-- Columna Derecha: Documentos Adjuntados -->
-                      <div class="space-y-4">
-                        <div class="flex justify-between items-center">
-                          <h5 class="font-medium text-gray-700 flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                            </svg>
-                            Documentos Adjuntados
-                          </h5>
-                          <button 
-                            @click="abrirModalSubidaPaso(paso)"
-                            class="px-3 py-1 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium flex items-center gap-1"
-                          >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                            </svg>
-                            Adjuntar Archivo
-                          </button>
-                        </div>
-                        
-                        <div class="space-y-3 max-h-96 overflow-y-auto p-2">
-                          <div
-                            v-for="doc in paso.documentos"
-                            :key="doc.id"
-                            class="flex items-center justify-between p-3 bg-white border rounded-lg hover:shadow-sm transition-shadow"
-                          >
-                            <div class="flex items-center gap-3">
-                              <div class="w-8 h-8 rounded-lg flex items-center justify-center"
-                                  :class="getClaseEstadoDocumento(doc.estado)">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                </svg>
-                              </div>
-                              
-                              <div>
-                                <span class="font-medium text-gray-900 block">{{ doc.nombre }}</span>
-                                <span class="text-xs text-gray-500">{{ doc.usuario }} • {{ formatearFechaRelativa(doc.fecha) }}</span>
-                                <p v-if="doc.comentario" class="text-xs text-gray-600 mt-1">{{ doc.comentario }}</p>
-                                
-                                <!-- Mostrar comentario de observación si existe -->
-                                <div v-if="doc.observacion" class="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                                  <p class="text-xs text-yellow-800">
-                                    <strong>📝 Observación:</strong> {{ doc.observacion }}
-                                  </p>
-                                  <span class="text-xs text-yellow-600">
-                                    {{ formatearFechaRelativa(doc.fecha_observacion) }}
-                                  </span>
-                                </div>
-                                
-                                <!-- Mostrar comentario de levantamiento de observación si existe -->
-                                <div v-if="doc.levantamiento_observacion" class="mt-2 p-2 bg-purple-50 border border-purple-200 rounded">
-                                  <p class="text-xs text-purple-800">
-                                    <strong>🔄 Observación Levantada:</strong> {{ doc.levantamiento_observacion }}
-                                  </p>
-                                  <span class="text-xs text-purple-600">
-                                    {{ formatearFechaRelativa(doc.fecha_levantamiento) }}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            <div class="flex flex-col gap-2">
-                              <!-- Estado del Documento -->
-                              <span class="px-2 py-1 rounded text-xs font-medium w-fit"
-                                    :class="getClaseEstadoDocumentoLabel(doc.estado)">
-                                {{ getEstadoDocumentoLabel(doc.estado) }}
-                              </span>
-                              
-                              <!-- Contenedor de botones -->
-                              <div class="grid grid-cols-2 gap-1">
-                                <!-- Botón Descargar -->
-                                <button
-                                  @click="descargarDocumentoPaso(doc)"
-                                  class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium flex items-center justify-center gap-1"
-                                >
-                                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                                  </svg>
-                                  Descargar
-                                </button>
-
-                                <!-- Botones para Mayordomo -->
-                                <template v-if="rolUsuarioSeleccionado === 'mayordomo'">
-                                  <button
-                                    v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
-                                    @click="aprobarDocumento(doc)"
-                                    class="px-2 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium flex items-center justify-center gap-1"
-                                  >
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                    </svg>
-                                    Aprobar
-                                  </button>
-                                  
-                                  <button
-                                    v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
-                                    @click="observarDocumento(doc)"
-                                    class="px-2 py-1 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-xs font-medium flex items-center justify-center gap-1"
-                                  >
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                    Observar
-                                  </button>
-                                  
-                                  <button
-                                    v-if="doc.estado === 'subido' || doc.estado === 'revisado'"
-                                    @click="rechazarDocumento(doc)"
-                                    class="px-2 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs font-medium flex items-center justify-center gap-1"
-                                  >
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                    </svg>
-                                    Rechazar
-                                  </button>
-                                </template>
-                              </div>
-                            </div>
-                          </div>
-                          
-                          <!-- Mensaje cuando no hay documentos -->
-                          <div v-if="!paso.documentos || paso.documentos.length === 0" class="text-center py-4 text-gray-500">
-                            <svg class="w-8 h-8 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                            </svg>
-                            <p class="text-sm">No hay documentos adjuntados</p>
-                          </div>
-                        </div>
+                      
+                      <!-- Mensaje cuando no hay documentos -->
+                      <div v-if="!pasoActivo.documentos || pasoActivo.documentos.length === 0" 
+                           class="text-center py-8 text-gray-500">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <p class="text-sm">No hay documentos adjuntados</p>
                       </div>
                     </div>
+                  </div>
+                </div>
 
-                    <!-- Acciones del Paso -->
-                    <div class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-                      <div class="flex justify-between items-center">
-                        <div class="text-sm text-gray-600">
-                          <span v-if="paso.fechaInicio">Iniciado: {{ formatearFecha(paso.fechaInicio) }}</span>
-                          <span v-if="paso.fechaCompletado"> • Completado: {{ formatearFecha(paso.fechaCompletado) }}</span>
-                        </div>
+                <!-- Acciones del Paso -->
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                  <div class="flex justify-between items-center">
+                    <div class="text-sm text-gray-600">
+                      <span v-if="pasoActivo.fechaInicio">Iniciado: {{ formatearFecha(pasoActivo.fechaInicio) }}</span>
+                      <span v-if="pasoActivo.fechaCompletado"> • Completado: {{ formatearFecha(pasoActivo.fechaCompletado) }}</span>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                      <!-- Botones para Secretaria -->
+                      <template v-if="rolUsuarioSeleccionado === 'secretaria'">
+                        <button
+                          v-if="pasoActivo.estado === 'pendiente' || pasoActivo.estado === 'en_revision' || pasoActivo.estado === 'corregido'"
+                          @click="solicitarRevisionPaso(pasoActivo)"
+                          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                          </svg>
+                          Solicitar Revisión
+                        </button>
                         
-                        <div class="flex gap-2">
-                          <!-- Botones para Secretaria -->
-                          <template v-if="rolUsuarioSeleccionado === 'secretaria'">
-                            <button
-                              v-if="paso.estado === 'pendiente' || paso.estado === 'en_revision' || paso.estado === 'corregido'"
-                              @click="solicitarRevisionPaso(paso)"
-                              class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                              </svg>
-                              Solicitar Revisión
-                            </button>
-                            
-                            <button
-                              v-if="paso.estado === 'pendiente' || paso.estado === 'en_revision' || paso.estado === 'corregido'"
-                              @click="solicitarAprobacionPaso(paso)"
-                              class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                              </svg>
-                              Solicitar Aprobación
-                            </button>
-                            
-                            <!-- Botón Levantar Observación (solo cuando el paso está observado) -->
-                            <button
-                              v-if="paso.estado === 'observado'"
-                              @click="levantarObservacionPaso(paso)"
-                              class="px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                              </svg>
-                              Levantar Observación
-                            </button>
-                            
-                            <button
-                              @click="cancelarPaso(paso)"
-                              class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                              </svg>
-                              Cancelar
-                            </button>
-                          </template>
-                          
-                          <!-- Botones para Mayordomo -->
-                          <template v-if="rolUsuarioSeleccionado === 'mayordomo'">
-                            <button
-                              v-if="paso.estado === 'en_revision' || paso.estado === 'corregido'"
-                              @click="aprobarPaso(paso)"
-                              class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                              </svg>
-                              Aprobar
-                            </button>
-                            
-                            <button
-                              v-if="paso.estado === 'en_revision' || paso.estado === 'corregido'"
-                              @click="observarPaso(paso)"
-                              class="px-3 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                              </svg>
-                              Observar
-                            </button>
-                            
-                            <button
-                              v-if="paso.estado === 'en_revision' || paso.estado === 'corregido'"
-                              @click="rechazarPaso(paso)"
-                              class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                              </svg>
-                              Rechazar
-                            </button>
-                          </template>
-                          
-                          <!-- Botones para Tesorero -->
-                          <template v-if="rolUsuarioSeleccionado === 'tesorero'">
-                            <button
-                              v-if="paso.estado === 'en_revision'"
-                              @click="aprobarPaso(paso)"
-                              class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                              </svg>
-                              Aprobar
-                            </button>
-                            
-                            <button
-                              v-if="paso.estado === 'en_revision'"
-                              @click="observarPaso(paso)"
-                              class="px-3 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-xs font-medium flex items-center gap-1"
-                            >
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                              </svg>
-                              Observar
-                            </button>
-                          </template>
-                        </div>
-                      </div>
+                        <button
+                          v-if="pasoActivo.estado === 'pendiente' || pasoActivo.estado === 'en_revision' || pasoActivo.estado === 'corregido'"
+                          @click="solicitarAprobacionPaso(pasoActivo)"
+                          class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                          </svg>
+                          Solicitar Aprobación
+                        </button>
+                        
+                        <!-- Botón Levantar Observación (solo cuando el paso está observado) -->
+                        <button
+                          v-if="pasoActivo.estado === 'observado'"
+                          @click="levantarObservacionPaso(pasoActivo)"
+                          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                          </svg>
+                          Levantar Observación
+                        </button>
+                        
+                        <button
+                          @click="cancelarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                          </svg>
+                          Cancelar
+                        </button>
+                      </template>
+                      
+                      <!-- Botones para Mayordomo -->
+                      <template v-if="rolUsuarioSeleccionado === 'mayordomo'">
+                        <button
+                          v-if="pasoActivo.estado === 'en_revision' || pasoActivo.estado === 'corregido'"
+                          @click="aprobarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                          </svg>
+                          Aprobar
+                        </button>
+                        
+                        <button
+                          v-if="pasoActivo.estado === 'en_revision' || pasoActivo.estado === 'corregido'"
+                          @click="observarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                          </svg>
+                          Observar
+                        </button>
+                        
+                        <button
+                          v-if="pasoActivo.estado === 'en_revision' || pasoActivo.estado === 'corregido'"
+                          @click="rechazarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                          </svg>
+                          Rechazar
+                        </button>
+                      </template>
+                      
+                      <!-- Botones para Tesorero -->
+                      <template v-if="rolUsuarioSeleccionado === 'tesorero'">
+                        <button
+                          v-if="pasoActivo.estado === 'en_revision'"
+                          @click="aprobarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                          </svg>
+                          Aprobar
+                        </button>
+                        
+                        <button
+                          v-if="pasoActivo.estado === 'en_revision'"
+                          @click="observarPaso(pasoActivo)"
+                          class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                          </svg>
+                          Observar
+                        </button>
+                      </template>
                     </div>
                   </div>
                 </div>
@@ -1329,6 +1322,15 @@
         </div>
       </div>
     </div>
+    <!-- Modal de Vista Previa del Reporte -->
+    <ReportePreviewSecretaria
+      :visible="mostrarVistaPrevia"
+      :documento="documento"
+      :usuario="usuarioActual"
+      :generandoPDF="generandoReporte"
+      @close="mostrarVistaPrevia = false"
+      @download-pdf="descargarPDFDesdeVistaPrevia"
+    />
   </div>
 </template>
 
@@ -1336,11 +1338,48 @@
 // Importaciones
 import type { Documento, ActualizarDocumentoRequest, AvanzarPasoRequest } from '~/composables/useSecretariaDocumentos'
 import { useSecretariaNotificaciones } from '~/composables/useSecretariaNotificaciones'
+import ReportePreviewSecretaria from '@/components/secretaria/ReportePreviewSecretaria.vue'
+const { user: usuario123, hasRole } = useAuth()
 
+// Variables reactivas
+const mostrarVistaPrevia = ref(false)
+const generandoReporte = ref(false)
 // Estado para sistema de usuarios
 const usuarioActual = ref<any>(null)
 const usuariosDisponibles = ref<any[]>([])
 const cargandoUsuarios = ref(false)
+
+// Estado para pestañas
+const pestanaActiva = ref<string>('')
+const pasoActivo = ref<any>(null)
+
+// En las computed properties (después de puedeAvanzar)
+const puedeEditar = computed(() => {
+  if (!documento.value || !usuarioActual.value) return false
+  
+  // Solo secretaría puede editar y solo en estados específicos
+  const rol = usuarioActual.value.rol.nombre.toLowerCase()
+  const estado = documento.value.estado
+  console.log(`🔍 Verificando permisos de edición para rol: ${rol}, estado: ${estado}`)
+  return rol === 'secretaria' || rol === 'superadministrador' && 
+         (estado === 'borrador' || estado === 'en_proceso' || estado === 'observado')
+})
+
+// En los métodos, reemplaza el método editarDocumento existente:
+const editarDocumento = async () => {
+  if (!documento.value || !puedeEditar.value) {
+    alert('No tienes permisos para editar este documento en su estado actual')
+    return
+  }
+  
+  try {
+    // Navegar a la página de edición
+    await router.push(`/secretaria/activos/${documento.value.id}/editar`)
+  } catch (error: any) {
+    console.error('❌ Error navegando a edición:', error)
+    alert('❌ Error al intentar editar el documento: ' + error.message)
+  }
+}
 
 // Computed para el rol basado en usuario real
 const rolUsuarioSeleccionado = computed(() => {
@@ -1393,40 +1432,48 @@ const cargarSolicitudesPendientes = async (documentoId: string) => {
   }
 };
 
-// Cargar usuarios disponibles
 const cargarUsuariosDisponibles = async () => {
   try {
-    cargandoUsuarios.value = true
-    usuariosDisponibles.value = await obtenerUsuariosActivos()
-    
-    // Si hay usuarios, seleccionar el primero por defecto
-    if (usuariosDisponibles.value.length > 0 && !usuarioActual.value) {
-      usuarioActual.value = usuariosDisponibles.value[0]
+    cargandoUsuarios.value = true;
+     usuariosDisponibles.value = await obtenerUsuariosActivos()
+    // ✅ USAR SOLO EL USUARIO DEL COMPOSABLE, NO CARGAR LISTA
+    if (usuario123.value) {
+      usuarioActual.value = mapearUsuario(usuario123.value);
+      console.log('✅ Usuario mapeado:', usuarioActual.value);
+    } else {
+      console.warn('⚠️ No hay usuario autenticado');
+      // Opcional: redirigir al login
+      // await router.push('/login');
     }
+    
   } catch (error) {
-    console.error('Error cargando usuarios:', error)
-    // Para pruebas, crear usuarios de ejemplo
-    usuariosDisponibles.value = [
-      {
-        id: 'usuario_secretaria',
-        nombre: 'Ana García',
-        rol: { nombre: 'secretaria' }
-      },
-      {
-        id: 'usuario_mayordomo', 
-        nombre: 'Carlos López',
-        rol: { nombre: 'mayordomo' }
-      },
-      {
-        id: 'usuario_tesorero',
-        nombre: 'María Rodríguez', 
-        rol: { nombre: 'tesorero' }
-      }
-    ]
+    console.error('Error cargando usuario:', error);
+    // Para desarrollo, crear usuario de ejemplo basado en auth
+    if (usuario123.value) {
+      usuarioActual.value = mapearUsuario(usuario123.value);
+    }
   } finally {
-    cargandoUsuarios.value = false
+    cargandoUsuarios.value = false;
   }
-}
+};
+
+// En tu componente, agrega esta función
+const mapearUsuario = (usuarioFromAuth) => {
+  if (!usuarioFromAuth) return null;
+  
+  return {
+    id: usuarioFromAuth.id,
+    nombre: usuarioFromAuth.name || usuarioFromAuth.nombre || usuarioFromAuth.username,
+    email: usuarioFromAuth.email,
+    username: usuarioFromAuth.username,
+    rol: {
+      id: usuarioFromAuth.role?.id || usuarioFromAuth.role_id,
+      nombre: usuarioFromAuth.role?.name || usuarioFromAuth.role_name
+    },
+    // Mantener datos originales por si acaso
+    _original: usuarioFromAuth
+  };
+};
 
 // Cuando cambia el usuario
 const onUsuarioChange = () => {
@@ -1720,6 +1767,7 @@ const {
   obtenerRoles,
   obtenerSolicitudesDocumento,
   completarSolicitud,
+  generarReporteDocumento,
   loading,
   error 
 } = useSecretariaDocumentos()
@@ -1748,8 +1796,6 @@ const mostrarModalArchivamiento = ref(false)
 const comentarioArchivamiento = ref('')
 
 // Estado para controlar expansión
-const todosPasosExpandidos = ref(false)
-const pasosExpandidos = ref<Record<string, boolean>>({})
 const nuevosComentarios = ref<Record<string, string>>({})
 
 // Estado para nuevo documento
@@ -1804,7 +1850,37 @@ const tiposAnexosFiltrados = computed(() => {
   )
 })
 
-// ========== NUEVOS MÉTODOS PARA OBSERVACIONES Y LEVANTAMIENTOS ==========
+// ========== NUEVOS MÉTODOS PARA PESTAÑAS ==========
+
+// Método para cambiar de pestaña
+const cambiarPestana = (pasoId: string) => {
+  pestanaActiva.value = pasoId
+  pasoActivo.value = pasosConAnexos.value.find(paso => paso.id === pasoId)
+  console.log(`🔄 Cambiando a pestaña: ${pasoActivo.value?.nombre}`)
+}
+
+// Método para obtener el número del paso
+const obtenerNumeroPaso = (pasoId: string) => {
+  const index = pasosConAnexos.value.findIndex(paso => paso.id === pasoId)
+  return index + 1
+}
+
+// Método para obtener clase CSS de pestaña activa
+const getClasePestanaActiva = (estado: string) => {
+  const clases: Record<string, string> = {
+    completado: 'border-green-500 text-green-700 bg-green-50',
+    en_progreso: 'border-blue-500 text-blue-700 bg-blue-50',
+    pendiente: 'border-gray-500 text-gray-700 bg-gray-50',
+    rechazado: 'border-red-500 text-red-700 bg-red-50',
+    observado: 'border-yellow-500 text-yellow-700 bg-yellow-50',
+    aprobado: 'border-green-500 text-green-700 bg-green-50',
+    en_revision: 'border-blue-500 text-blue-700 bg-blue-50',
+    corregido: 'border-purple-500 text-purple-700 bg-purple-50'
+  }
+  return clases[estado] || 'border-purple-500 text-purple-700 bg-purple-50'
+}
+
+// ========== MÉTODOS PARA OBSERVACIONES Y LEVANTAMIENTOS ==========
 
 // Métodos para estilos de comentarios
 const getClaseComentario = (tipo: string) => {
@@ -2207,18 +2283,6 @@ const tieneSolicitudPendiente = (paso: any) => {
   return paso.solicitud_revision || paso.solicitud_aprobacion;
 }
 
-// Obtener la clase CSS para el borde del paso
-const getClaseBordePaso = (paso: any) => {
-  if (paso.estado === 'en_revision' && tieneSolicitudPendiente(paso)) {
-    if (paso.solicitud_revision) {
-      return 'border-puntos-revision solicitud-urgente';
-    } else if (paso.solicitud_aprobacion) {
-      return 'border-puntos-aprobacion solicitud-urgente';
-    }
-  }
-  return '';
-}
-
 // Obtener el texto del estado con información de la solicitud
 const getEstadoConSolicitud = (paso: any) => {
   const estadoBase = getEstadoPasoLabel(paso.estado);
@@ -2471,10 +2535,6 @@ const confirmarObservacion = async () => {
 };
 
 // Métodos de acciones
-const editarDocumento = () => {
-  console.log('Editar documento')
-}
-
 const avanzarPaso = () => {
   console.log('Avanzar paso')
 }
@@ -2483,8 +2543,54 @@ const solicitarAprobacion = () => {
   console.log('Solicitar aprobación')
 }
 
-const generarReporte = () => {
-  console.log('Generar reporte')
+// Método para generar reporte
+const generarReporte = async () => {
+  try {
+    generandoReporte.value = true
+    
+    // Mostrar vista previa primero
+    mostrarVistaPrevia.value = true
+    
+  } catch (error: any) {
+    alert(`Error al generar reporte: ${error.message}`)
+  } finally {
+    generandoReporte.value = false
+  }
+}
+
+// Método para descargar PDF desde la vista previa
+const descargarPDFDesdeVistaPrevia = async () => {
+  try {
+    generandoReporte.value = true
+    console.log('🔄 Iniciando generación de reporte...')
+    
+    // Generar PDF directamente
+    const resultado = await generarReporteDocumento(documento.value.id, 'pdf')
+    
+    if (resultado.success) {
+      // Crear notificación de éxito
+      await crearNotificacion({
+        destinatario_id: obtenerUsuarioPorRol('mayordomo')?.id,
+        tipo: 'reporte_generado',
+        titulo: 'Reporte Generado',
+        mensaje: `Se ha generado un reporte del documento "${documento.value.titulo}"`,
+        documento_id: documento.value.id,
+        metadata: {
+          documento_id: documento.value.id,
+          accion: 'ver_documento'
+        }
+      })
+      
+      console.log('✅ Reporte generado y notificación enviada')
+    }
+    
+  } catch (error: any) {
+    console.error('❌ Error al generar reporte:', error)
+    alert(`Error al generar reporte: ${error.message}`)
+  } finally {
+    generandoReporte.value = false
+    mostrarVistaPrevia.value = false
+  }
 }
 
 const verHistorialCompleto = () => {
@@ -2498,16 +2604,16 @@ const puedeAvanzar = computed(() => {
 // Método para descargar documento
 const descargarDocumentoPaso = async (doc: any) => {
   try {
-    console.log('📥 Descargando documento:', doc);
+    console.log('📥 Descargando documento:', doc, "Archivo: ", doc.archivo, "URL: ", doc.archivo.ruta_archivo);
     
-    if (!doc.archivo || !doc.archivo.url) {
+    if (!doc.archivo || !doc.archivo.ruta_archivo) {
       alert('❌ No hay archivo disponible para descargar');
       return;
     }
 
     // Crear un enlace temporal para la descarga
     const link = document.createElement('a');
-    link.href = doc.archivo.url;
+    link.href = doc.archivo.ruta_archivo;
     link.download = doc.nombre || 'documento_descargado';
     link.target = '_blank';
     
@@ -2524,7 +2630,7 @@ const descargarDocumentoPaso = async (doc: any) => {
   }
 };
 
-// ========== NUEVOS MÉTODOS IMPLEMENTADOS ==========
+// ========== MÉTODOS IMPLEMENTADOS ==========
 
 // Método auxiliar para obtener usuario por rol
 const obtenerUsuarioPorRol = (rol: string) => {
@@ -2689,7 +2795,7 @@ const aprobarPaso = async (paso: any) => {
     paso.estado = 'aprobado';
     
     // ✅ ACTUALIZAR EL PROGRESO DEL DOCUMENTO SI TODOS LOS PASOS ESTÁN COMPLETADOS
-    await actualizarProgresoDocumento();
+    //await actualizarProgresoDocumento();
 
     // Crear notificación para secretaria
     await crearNotificacion({
@@ -2866,7 +2972,7 @@ const agregarComentario = async (pasoId: string) => {
     }
 
     nuevosComentarios.value[pasoId] = '';
-
+    console.log('Listo para agregar notificaciones', obtenerUsuarioPorRol('mayordomo'))
     // ✅ NOTIFICACIÓN SOLO SECRETARÍA
     await crearNotificacionSecretaria({
       destinatario_id: obtenerUsuarioPorRol('mayordomo')?.id,
@@ -3069,34 +3175,8 @@ const inicializarEstadosExpansion = () => {
   if (!documento.value?.pasos_documento) return
   
   documento.value.pasos_documento.forEach(paso => {
-    pasosExpandidos.value[paso.id] = false
     nuevosComentarios.value[paso.id] = ''
   })
-}
-
-const togglePaso = (pasoId: string) => {
-  // Crear una copia reactiva para asegurar que Vue detecte el cambio
-  const nuevosEstados = { ...pasosExpandidos.value };
-  nuevosEstados[pasoId] = !nuevosEstados[pasoId];
-  pasosExpandidos.value = nuevosEstados;
-  
-  console.log(`🔍 Paso ${pasoId} expandido:`, nuevosEstados[pasoId]);
-}
-
-const toggleTodosLosPasos = () => {
-  todosPasosExpandidos.value = !todosPasosExpandidos.value;
-  
-  // Crear un nuevo objeto para asegurar la reactividad
-  const nuevosEstados: Record<string, boolean> = {};
-  
-  if (documento.value?.pasos_documento) {
-    documento.value.pasos_documento.forEach(paso => {
-      nuevosEstados[paso.id] = todosPasosExpandidos.value;
-    });
-  }
-  
-  pasosExpandidos.value = nuevosEstados;
-  console.log(`🔍 Todos los pasos expandidos:`, todosPasosExpandidos.value);
 }
 
 // Computed para fusionar pasos con sus anexos
@@ -3147,7 +3227,7 @@ const cargarDocumento = async () => {
   try {
     // Cargar documento real del backend
     documento.value = await obtenerDocumentoPorId(documentoId);
-    
+    console.log('Documento cargado:', documento.value);
     // Cargar tipos de anexos para este tipo de documento
     if (documento.value?.tipo_documento.id) {
       await cargarTiposAnexos(documento.value.tipo_documento.id)
@@ -3189,6 +3269,11 @@ const cargarDocumento = async () => {
     console.log ("Pasos cargados: ", anexosPorPaso.value)
     // Inicializar estados de expansión
     inicializarEstadosExpansion();
+    
+    // ✅ NUEVO: Establecer la primera pestaña como activa por defecto
+    if (pasosConAnexos.value.length > 0) {
+      cambiarPestana(pasosConAnexos.value[0].id);
+    }
   } catch (err: any) {
     console.error('❌ Error cargando documento:', err);
     error.value = err;
@@ -3217,7 +3302,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const fileInputPaso = ref<HTMLInputElement | null>(null)
 
 onMounted(async () => {
-  console.log('🎬 Componente montado, cargando datos...')
+  console.log('🎬 Componente montado, cargando datos...', usuario123.value)
   
   // Primero cargar usuarios
   await cargarUsuariosDisponibles()
@@ -3230,7 +3315,7 @@ onMounted(async () => {
     await cargarNotificacionesPorUsuario()
   }
   
-  console.log('✅ Sistema de usuarios y documento cargados')
+  console.log('✅ Sistema de usuarios y documento cargados', usuarioActual)
 })
 
 // Watch para cambios en la ruta
@@ -3248,68 +3333,19 @@ watch(() => route.params.id, (newId) => {
   animation: gradient 3s ease infinite;
 }
 
-/* Efecto de borde puntiagudo para revision */
-.border-puntos-revision {
-  border: 2px dashed #3b82f6 !important;
-  background: linear-gradient(45deg, #eff6ff 25%, transparent 25%), 
-              linear-gradient(-45deg, #eff6ff 25%, transparent 25%), 
-              linear-gradient(45deg, transparent 75%, #eff6ff 75%), 
-              linear-gradient(-45deg, transparent 75%, #eff6ff 75%) !important;
-  background-size: 20px 20px !important;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0px !important;
-  animation: moveBackground 2s linear infinite !important;
+/* Ocultar scrollbar pero mantener funcionalidad */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
 
-/* Efecto de borde puntiagudo para aprobación */
-.border-puntos-aprobacion {
-  border: 2px dashed #10b981 !important;
-  background: linear-gradient(45deg, #ecfdf5 25%, transparent 25%), 
-              linear-gradient(-45deg, #ecfdf5 25%, transparent 25%), 
-              linear-gradient(45deg, transparent 75%, #ecfdf5 75%), 
-              linear-gradient(-45deg, transparent 75%, #ecfdf5 75%) !important;
-  background-size: 20px 20px !important;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0px !important;
-  animation: moveBackground 2s linear infinite !important;
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
 }
 
-@keyframes moveBackground {
-  0% {
-    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-  }
-  100% {
-    background-position: 20px 20px, 20px 30px, 30px 10px, 10px 20px;
-  }
-}
-
-/* Indicador de solicitud urgente */
-.solicitud-urgente {
-  position: relative;
-  overflow: hidden;
-}
-
-.solicitud-urgente::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: linear-gradient(45deg, #ff6b6b, #ffa500, #ff6b6b) border-box;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: borderGlow 2s ease-in-out infinite alternate;
-}
-
-@keyframes borderGlow {
-  0% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 1;
-  }
+/* Transiciones suaves para pestañas */
+.transition-all {
+  transition: all 0.3s ease;
 }
 
 @keyframes gradient {
@@ -3322,10 +3358,6 @@ watch(() => route.params.id, (newId) => {
   100% {
     background-position: 0% 50%;
   }
-}
-
-.transition-all {
-  transition: all 0.3s ease;
 }
 
 ::-webkit-scrollbar {
@@ -3356,5 +3388,43 @@ watch(() => route.params.id, (newId) => {
 
 .comentario-rechazo {
   border-left: 4px solid #ef4444;
+}
+
+/* Mejoras visuales para las pestañas */
+.tab-active {
+  position: relative;
+}
+
+.tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+/* Efectos hover para pestañas */
+.tab-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* Animación para cambio de pestaña */
+.tab-content {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 </style>

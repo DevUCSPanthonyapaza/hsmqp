@@ -4,7 +4,7 @@ import { executeQuery } from '../../utils/database'
 export default defineEventHandler(async (event) => {
   try {
     const queryParams = getQuery(event)
-    const { limit = 10 } = queryParams
+    const { limit = 5 } = queryParams
 
     const query = `
       SELECT 
@@ -12,10 +12,10 @@ export default defineEventHandler(async (event) => {
         entidad_id, entidad_nombre, descripcion, created_at
       FROM fiscalizacion_actividades
       ORDER BY created_at DESC
-      LIMIT ?
+      LIMIT ${parseInt(limit as string)}
     `
 
-    const actividades = await executeQuery(query, [parseInt(limit as string)])
+    const actividades = await executeQuery(query)
 
     return {
       success: true,

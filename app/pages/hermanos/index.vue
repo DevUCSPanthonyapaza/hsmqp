@@ -212,7 +212,14 @@
         >
           <!-- Header con estado -->
           <div class="h-2" :class="getEstadoColor(h.estado || '')"></div>
-          
+          <!-- Botón eliminar (icono) -->
+          <button
+            @click.stop="confirmDelete(h)"
+            class="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors z-10"
+            title="Eliminar hermano"
+          >
+            🗑️
+          </button>
           <!-- Contenido -->
           <div class="p-4">
             <!-- Avatar y código -->
@@ -287,6 +294,41 @@
       :hermanoData="selectedHermano"
       @close="closeHermanoModal"
     />
+
+     <!-- Modal de confirmación para eliminar -->
+    <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg max-w-md w-full p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+            <span class="text-red-600 text-xl">⚠️</span>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900">Confirmar eliminación</h3>
+        </div>
+        
+        <p class="text-gray-600 mb-6">
+          ¿Estás seguro de que deseas eliminar a 
+          <strong>{{ hermanoToDelete?.nombres }} {{ hermanoToDelete?.apellidos }}</strong>?
+          Esta acción no se puede deshacer.
+        </p>
+
+        <div class="flex gap-3 justify-end">
+          <button
+            @click="showDeleteModal = false"
+            class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            @click="deleteHermano"
+            :disabled="deleting"
+            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            <span v-if="deleting" class="animate-spin">⏳</span>
+            {{ deleting ? 'Eliminando...' : 'Sí, eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -325,6 +367,53 @@ interface Cuadrilla {
 interface Estado {
   id: number
   nombre: string
+}
+
+// Agregar nuevas variables reactivas
+const showDeleteModal = ref(false)
+const hermanoToDelete = ref<Hermano | null>(null)
+const deleting = ref(false)
+const confirmDelete = (hermano: Hermano) => {
+  hermanoToDelete.value = hermano
+  showDeleteModal.value = true
+}
+
+// Función para eliminar hermano - VERSIÓN CORREGIDA
+const deleteHermano = async () => {
+  if (!hermanoToDelete.value) return
+
+  deleting.value = true
+  try {
+    const response = await $fetch(`/api/hermanos/${hermanoToDelete.value.colegiado_id}`, {
+      method: 'DELETE'
+    })
+
+    if (response.success) {
+      // Mostrar notificación de éxito - CORREGIDO
+      useToast().success(
+        'Hermano eliminado',
+        `${hermanoToDelete.value.nombres} ${hermanoToDelete.value.apellidos} ha sido eliminado exitosamente.`,
+        5000 // 5 segundos
+      )
+
+      // Recargar la lista
+      await fetchHermanos()
+      await fetchStats()
+    }
+  } catch (error: any) {
+    console.error('Error al eliminar hermano:', error)
+    
+    // Mostrar notificación de error - CORREGIDO
+    useToast().error(
+      'Error al eliminar',
+      error.data?.message || 'No se pudo eliminar el hermano',
+      5000
+    )
+  } finally {
+    deleting.value = false
+    showDeleteModal.value = false
+    hermanoToDelete.value = null
+  }
 }
 
 const query = ref('')

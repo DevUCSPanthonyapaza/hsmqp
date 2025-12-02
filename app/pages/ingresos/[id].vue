@@ -58,15 +58,60 @@
             Cancelar
           </button>
 
-          <button
-            @click="imprimirTicket"
-            class="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors shadow-sm text-sm"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            Imprimir
-          </button>
+          <div class="relative" v-if="ingreso">
+            <button
+              @click="toggleMenuImpresion"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors shadow-sm text-sm"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Imprimir
+            </button>
+            
+            <!-- Menú desplegable de impresión -->
+            <div v-if="menuImpresionAbierto" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg z-10 border border-gray-200">
+              <div class="py-1">
+                <button
+                  @click="imprimirPDF"
+                  class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Descargar PDF
+                </button>
+                <button
+                  @click="abrirPDF"
+                  class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  Ver PDF
+                </button>
+                <button
+                  @click="imprimirTermica"
+                  class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Impresión Térmica
+                </button>
+                <button
+                  @click="descargarTextoTermica"
+                  class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Descargar TXT (Térmica)
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -272,13 +317,13 @@
                       <span v-if="detalle.moneda !== 'PEN' && detalle.tipo_cambio">
                         S/ {{ formatearNumero(detalle.tipo_cambio) }}
                       </span>
-                      <span v-else class="text-gray-400">-</span>
+                      <span v-else class="text-gray-400">  </span>
                     </td>
                     <td v-if="tieneMultiplesMonedas" class="px-3 py-3 text-right text-sm text-blue-600">
                       <span v-if="detalle.moneda !== 'PEN' && detalle.tipo_cambio">
                         S/ {{ formatearNumero(detalle.precio_unitario * detalle.tipo_cambio) }}
                       </span>
-                      <span v-else class="text-gray-400">-</span>
+                      <span v-else class="text-gray-400">  </span>
                     </td>
                     <td class="px-3 py-3 text-right text-sm text-red-600">
                       <span v-if="!editando">
@@ -359,9 +404,10 @@
             </div>
           </div>
 
-          <!-- Vista previa de Ticketera -->
+          <!-- Vista previa de Ticketera (usando el componente original pero mejorado) -->
           <div class="bg-white rounded-xl shadow-sm p-6 border border-purple-100">
             <h2 class="text-lg font-bold text-gray-900 mb-4 text-center">Vista Previa del Ticket</h2>
+<<<<<<< Updated upstream
             <div ref="ticketeraContainer" class="flex justify-center">
               <IngresosTicketeraReciboDetallada
                 v-if="ingreso"
@@ -377,6 +423,183 @@
                 :detalles="formatearDetallesParaTicketera()"
                 :aplica-i-g-v="ingreso.aplicaIGV"
               />
+=======
+            
+            <!-- Contenedor de vista previa optimizado -->
+            <div ref="ticketeraContainer" class="ticketera-preview-container">
+              <div v-if="datosTicketera" class="ticketera-preview-content">
+                <!-- Encabezado -->
+                <div class="ticketera-header text-center mb-4">
+                  <h3 class="text-lg font-bold uppercase text-gray-900">{{ datosTicketera.empresa }}</h3>
+                  <p class="text-sm text-gray-600">{{ datosTicketera.ruc }}</p>
+                  <p class="text-sm text-gray-600">{{ datosTicketera.direccion }}</p>
+                  <p class="text-sm text-gray-600">{{ datosTicketera.telefono }}</p>
+                </div>
+                
+                <div class="border-t border-dashed border-gray-300 my-3"></div>
+                
+                <!-- Información del documento -->
+                <div class="mb-4">
+                  <h4 class="text-center font-bold text-gray-900 uppercase mb-2">{{ datosTicketera.tipoDocumento }}</h4>
+                  <div class="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <span class="font-semibold text-gray-700">SERIE:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.serie }}-{{ datosTicketera.numero }}</span>
+                    </div>
+                    <div class="text-right">
+                      <span class="font-semibold text-gray-700">FECHA:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.fechaFormateada }}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Información del cliente -->
+                <div v-if="datosTicketera.cliente" class="mb-4 p-3 bg-gray-50 rounded-lg">
+                  <h5 class="font-bold text-gray-900 mb-2 text-center">INFORMACIÓN DEL CLIENTE</h5>
+                  <div class="space-y-1">
+                    <div>
+                      <span class="font-semibold text-gray-700">NOMBRE:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.cliente.nombre }}</span>
+                    </div>
+                    <div v-if="datosTicketera.cliente.dni">
+                      <span class="font-semibold text-gray-700">DOCUMENTO:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.cliente.dni }}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Detalles -->
+                <div v-if="datosTicketera.detalles && datosTicketera.detalles.length > 0" class="mb-4">
+                  <h5 class="font-bold text-gray-900 mb-2 text-center">DETALLES</h5>
+                  <div class="space-y-2">
+                    <div v-for="(detalle, index) in datosTicketera.detalles" :key="index" class="border-b border-dashed border-gray-200 pb-2">
+                      <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                          <p class="font-semibold text-gray-900">{{ detalle.concepto }}</p>
+                          <p class="text-xs text-gray-600">
+                            Cantidad: {{ detalle.cantidad }} x 
+                            {{ datosTicketera.moneda === 'PEN' ? 'S/' : '$' }}{{ formatearNumero(detalle.precio) }}
+                          </p>
+                        </div>
+                        <div class="text-right">
+                          <p class="font-bold text-gray-900">
+                            {{ datosTicketera.moneda === 'PEN' ? 'S/' : '$' }}{{ formatearNumero(detalle.total) }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Hermanos (si existen) -->
+                <div v-if="datosTicketera.hermanos && datosTicketera.hermanos.length > 0" class="mb-4">
+                  <h5 class="font-bold text-gray-900 mb-2 text-center">DETALLE POR HERMANO</h5>
+                  <div class="space-y-3">
+                    <div v-for="(hermano, index) in datosTicketera.hermanos" :key="index" class="p-3 border border-gray-200 rounded-lg">
+                      <div class="mb-2">
+                        <p class="font-bold text-gray-900">HERMANO {{ index + 1 }}: {{ hermano.numero_documento }}</p>
+                        <p class="text-sm text-gray-700">{{ hermano.nombres }} {{ hermano.apellidos || '' }}</p>
+                      </div>
+                      
+                      <div v-if="hermano.conceptos && hermano.conceptos.length > 0" class="mt-2">
+                        <div v-for="(concepto, cIndex) in hermano.conceptos" :key="cIndex" class="text-sm">
+                          <div class="flex justify-between">
+                            <span class="text-gray-700">{{ concepto.nombre }}</span>
+                            <span class="font-semibold text-gray-900">
+                              {{ datosTicketera.moneda === 'PEN' ? 'S/' : '$' }}{{ formatearNumero(concepto.total) }}
+                            </span>
+                          </div>
+                          <div class="text-xs text-gray-600 ml-2">
+                            {{ concepto.cantidad }} x {{ datosTicketera.moneda === 'PEN' ? 'S/' : '$' }}{{ formatearNumero(concepto.precio_unitario) }}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="border-t border-dashed border-gray-300 my-3"></div>
+                
+                <!-- Totales -->
+                <div class="mb-4">
+                  <h5 class="font-bold text-gray-900 mb-2 text-center">RESUMEN DE TOTALES</h5>
+                  
+                  <!-- Totales por hermano -->
+                  <div v-if="datosTicketera.hermanos && datosTicketera.hermanos.length > 0" class="mb-3">
+                    <div v-for="(hermano, index) in datosTicketera.hermanos" :key="index" class="flex justify-between text-sm mb-1">
+                      <span class="text-gray-700">
+                        Hno. {{ index + 1 }}: {{ hermano.numero_documento }}
+                      </span>
+                      <span class="font-semibold text-gray-900">
+                        {{ datosTicketera.moneda === 'PEN' ? 'S/' : '$' }}
+                        {{ formatearNumero(hermano.conceptos?.reduce((sum: number, c: any) => sum + (c.total || 0), 0) || 0) }}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <!-- Totales generales -->
+                  <div class="space-y-2">
+                    <div class="flex justify-between">
+                      <span class="font-semibold text-gray-700">SUBTOTAL (S/):</span>
+                      <span class="font-semibold text-gray-900">S/ {{ formatearNumero(datosTicketera.subtotal) }}</span>
+                    </div>
+                    
+                    <div v-if="datosTicketera.aplicaIGV">
+                      <div class="flex justify-between text-sm">
+                        <span class="text-gray-700">Base Imponible (S/):</span>
+                        <span class="text-gray-900">S/ {{ formatearNumero(datosTicketera.baseImponible) }}</span>
+                      </div>
+                      <div class="flex justify-between text-sm">
+                        <span class="text-gray-700">IGV 18% (S/):</span>
+                        <span class="text-gray-900">S/ {{ formatearNumero(datosTicketera.igv) }}</span>
+                      </div>
+                    </div>
+                    
+                    <div class="flex justify-between border-t border-gray-300 pt-2 mt-2">
+                      <span class="font-bold text-lg text-gray-900">TOTAL (S/):</span>
+                      <span class="font-bold text-lg text-purple-600">S/ {{ formatearNumero(datosTicketera.totalGeneral) }}</span>
+                    </div>
+                    
+                    <div v-if="!datosTicketera.aplicaIGV" class="text-center text-xs text-gray-500 mt-2">
+                      (Operación sin IGV - Ley 31556)
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Información de pago -->
+                <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                  <h5 class="font-bold text-gray-900 mb-2 text-center">INFORMACIÓN DE PAGO</h5>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <span class="font-semibold text-gray-700">FORMA DE PAGO:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.metodoPago }}</span>
+                    </div>
+                    <div class="text-right">
+                      <span class="font-semibold text-gray-700">MONEDA:</span>
+                      <span class="ml-2 text-gray-900">{{ datosTicketera.moneda === 'PEN' ? 'SOLES' : datosTicketera.moneda }}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Pie de página -->
+                <div class="text-center mt-4 pt-4 border-t border-dashed border-gray-300">
+                  <p class="font-semibold text-gray-900 mb-1">¡Gracias por su compra!</p>
+                  <p class="text-xs text-gray-600">Representación impresa del comprobante</p>
+                  <p class="text-xs text-gray-600">Conserve este documento</p>
+                  <p class="text-xs text-gray-500 mt-2">Comprobante generado electrónicamente</p>
+                </div>
+              </div>
+              
+              <!-- Estado de carga -->
+              <div v-else class="text-center py-8">
+                <div class="animate-spin rounded-full h-8 w-8 border-2 border-purple-600 border-t-transparent mx-auto mb-2"></div>
+                <p class="text-sm text-gray-500">Generando vista previa...</p>
+              </div>
+            </div>
+            
+            <div class="mt-4 text-center text-sm text-gray-500">
+              Vista previa optimizada para impresión
+>>>>>>> Stashed changes
             </div>
           </div>
         </div>
@@ -386,8 +609,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import domtoimage from 'dom-to-image-more'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useTicketeraEngine } from '@/composables/useTicketeraEngine'
 
 // Middleware
 definePageMeta({
@@ -395,6 +618,7 @@ definePageMeta({
 })
 
 const route = useRoute()
+const ticketeraEngine = useTicketeraEngine()
 
 // Estado
 const loading = ref(true)
@@ -403,11 +627,13 @@ const ingreso = ref<any>(null)
 const ticketeraContainer = ref<HTMLElement>()
 const editando = ref(false)
 const guardando = ref(false)
+const menuImpresionAbierto = ref(false)
+const datosTicketera = ref<any>(null)
 
 // Datos para selects
 const tiposDocumento = ref<any[]>([])
 const metodosPago = ref<any[]>([])
-const conceptos = ref<any[]>([]) // Nuevo: para los conceptos de pago
+const conceptos = ref<any[]>([])
 
 // Formulario de edición
 const form = ref({
@@ -419,7 +645,7 @@ const form = ref({
   moneda: 'PEN',
   tipo_cambio: 1,
   aplicaIGV: true,
-  estado: 1,
+  estado: 'ACTIVO',
   observaciones: ''
 })
 
@@ -433,7 +659,7 @@ const toNumber = (val: any): number => {
 // Cargar datos auxiliares
 const cargarDatosAuxiliares = async () => {
   try {
-    // Cargar tipos de documento - CORREGIDO: usar el endpoint correcto
+    // Cargar tipos de documento
     const tiposDocResponse: any = await $fetch('/api/tipos-documento-ingreso')
     if (tiposDocResponse.success) {
       tiposDocumento.value = tiposDocResponse.data
@@ -445,13 +671,85 @@ const cargarDatosAuxiliares = async () => {
       metodosPago.value = metodosPagoResponse.data
     }
 
-    // Cargar conceptos - NUEVO: para los detalles
+    // Cargar conceptos
     const conceptosResponse: any = await $fetch('/api/conceptos')
     if (conceptosResponse.success) {
       conceptos.value = conceptosResponse.data
     }
   } catch (err) {
     console.error('Error al cargar datos auxiliares:', err)
+  }
+}
+
+// Preparar datos para la ticketera
+const prepararDatosTicketera = (ingresoData: any): any => {
+  if (!ingresoData) return null
+  
+  // Formatear fecha
+  const formatearFechaTicketera = (fecha: string): string => {
+    if (!fecha) return ''
+    try {
+      const [año, mes, dia] = fecha.split('-')
+      return `${dia}/${mes}/${año}`
+    } catch {
+      return fecha
+    }
+  }
+
+  // Preparar hermanos con conceptos
+  const hermanosConConceptos = (ingresoData.hermanos || []).map((hermano: any) => ({
+    ...hermano,
+    conceptos: ingresoData.detalles?.filter((detalle: any) => 
+      detalle.hermano_id === hermano.id
+    ).map((detalle: any) => ({
+      nombre: detalle.concepto_nombre,
+      cantidad: toNumber(detalle.cantidad),
+      precio_unitario: toNumber(detalle.precio_unitario),
+      total: calcularSubtotalDetalle(detalle),
+      observacion: detalle.descripcion
+    })) || []
+  }))
+
+  // Calcular subtotal si no existe
+  const subtotal = ingresoData.subtotal || 
+    ingresoData.detalles?.reduce((sum: number, detalle: any) => 
+      sum + calcularSubtotalDetalle(detalle), 0) || 0
+
+  // Calcular base imponible e IGV
+  const totalGeneral = toNumber(ingresoData.total_soles)
+  const aplicaIGV = Boolean(ingresoData.aplicaIGV)
+  const baseImponible = aplicaIGV ? totalGeneral / 1.18 : totalGeneral
+  const igv = aplicaIGV ? totalGeneral - baseImponible : 0
+
+  return {
+    tipoDocumento: ingresoData.tipo_documento || 'TICKET',
+    serie: ingresoData.serie,
+    numero: ingresoData.numero,
+    fecha: ingresoData.fecha_emision,
+    fechaFormateada: formatearFechaTicketera(ingresoData.fecha_emision),
+    empresa: 'HERMANDAD SEÑOR DE LOS MILAGROS',
+    ruc: 'RUC: 20123456789',
+    direccion: 'Cercado - Arequipa',
+    telefono: 'Tel: (01) 427-6441',
+    cliente: ingresoData.receptor ? {
+      nombre: `${ingresoData.receptor.nombres} ${ingresoData.receptor.apellidos}`.trim(),
+      dni: ingresoData.receptor.numero_documento
+    } : undefined,
+    hermanos: hermanosConConceptos,
+    detalles: ingresoData.detalles?.map((detalle: any) => ({
+      concepto: detalle.concepto_nombre,
+      cantidad: toNumber(detalle.cantidad),
+      precio: toNumber(detalle.precio_unitario),
+      total: calcularSubtotalDetalle(detalle),
+      descripcion: detalle.descripcion
+    })) || [],
+    subtotal: subtotal,
+    totalGeneral: totalGeneral,
+    aplicaIGV: aplicaIGV,
+    baseImponible: baseImponible,
+    igv: igv,
+    moneda: ingresoData.moneda || 'PEN',
+    metodoPago: ingresoData.metodo_pago || 'Efectivo'
   }
 }
 
@@ -462,20 +760,16 @@ const cargarIngreso = async () => {
     error.value = ''
     
     const response: any = await $fetch(`/api/ingresos/${route.params.id}`)
-    
     if (response.success) {
-      // ✅ CONVERTIR TODOS LOS VALORES NUMÉRICOS
       ingreso.value = {
         ...response.data,
-        // Convertir valores principales
         total_soles: toNumber(response.data.total_soles),
         subtotal: toNumber(response.data.subtotal),
         igv: toNumber(response.data.igv),
         tipo_cambio: toNumber(response.data.tipo_cambio),
         aplicaIGV: Boolean(response.data.aplicaIGV),
-        estado: Number(response.data.estado),
+        estado: response.data.estado,
         
-        // Convertir detalles
         detalles: (response.data.detalles || []).map((detalle: any) => ({
           ...detalle,
           cantidad: toNumber(detalle.cantidad),
@@ -483,17 +777,13 @@ const cargarIngreso = async () => {
           descuento: toNumber(detalle.descuento),
           total: toNumber(detalle.total),
           tipo_cambio: toNumber(detalle.tipo_cambio),
-          concepto_id: detalle.concepto_id || null // Asegurar que existe concepto_id
+          concepto_id: detalle.concepto_id || null
         })),
         
-        // Convertir hermanos si existen
-        hermanos: (response.data.hermanos || []).map((hermano: any) => ({
-          ...hermano,
-          // Agregar conversiones si hay campos numéricos
-        }))
+        hermanos: response.data.hermanos || []
       }
       
-      // Inicializar formulario con datos actuales
+      // Inicializar formulario
       Object.assign(form.value, {
         tipo_documento_id: response.data.tipo_documento_id,
         serie: response.data.serie,
@@ -503,9 +793,12 @@ const cargarIngreso = async () => {
         moneda: response.data.moneda,
         tipo_cambio: toNumber(response.data.tipo_cambio) || 1,
         aplicaIGV: Boolean(response.data.aplicaIGV),
-        estado: Number(response.data.estado),
+        estado: response.data.estado,
         observaciones: response.data.observaciones || ''
       })
+
+      // Preparar datos para ticketera
+      datosTicketera.value = prepararDatosTicketera(ingreso.value)
     } else {
       error.value = response.message || 'No se pudo cargar el ingreso'
     }
@@ -527,10 +820,8 @@ const tieneMultiplesMonedas = computed(() => {
 const formatearFecha = (fecha: string) => {
   if (!fecha) return ''
   try {
-    // Manejar diferentes formatos de fecha
     const date = new Date(fecha)
     if (isNaN(date.getTime())) {
-      // Si es formato YYYY-MM-DD
       const [año, mes, dia] = fecha.split('-')
       return `${dia}/${mes}/${año}`
     }
@@ -545,7 +836,6 @@ const formatearFechaParaInput = (fecha: string) => {
   try {
     const date = new Date(fecha)
     if (isNaN(date.getTime())) {
-      // Si ya está en formato YYYY-MM-DD
       if (fecha.includes('-')) {
         return fecha
       }
@@ -569,7 +859,6 @@ const calcularSubtotalDetalle = (detalle: any): number => {
   
   const subtotal = (cantidad * precioUnitario) - descuento
   
-  // Si no es PEN y tiene tipo de cambio, convertir a soles
   if (detalle.moneda !== 'PEN' && detalle.tipo_cambio) {
     const tipoCambio = toNumber(detalle.tipo_cambio)
     return subtotal * tipoCambio
@@ -587,20 +876,113 @@ const calcularIGV = (): number => {
   return toNumber(ingreso.value.total_soles) - calcularBaseImponible()
 }
 
-const formatearDetallesParaTicketera = () => {
-  if (!ingreso.value?.detalles) return []
-  
-  return ingreso.value.detalles.map((detalle: any) => ({
-    concepto: detalle.concepto_nombre,
-    cantidad: toNumber(detalle.cantidad),
-    precio: toNumber(detalle.precio_unitario),
-    moneda: detalle.moneda,
-    tipoCambio: toNumber(detalle.tipo_cambio),
-    descuento: toNumber(detalle.descuento),
-    total: calcularSubtotalDetalle(detalle)
-  }))
+// Funciones de impresión
+const toggleMenuImpresion = () => {
+  menuImpresionAbierto.value = !menuImpresionAbierto.value
 }
 
+const imprimirPDF = async () => {
+  try {
+    if (!ingreso.value) return
+    
+    const datosTicketera = prepararDatosTicketera(ingreso.value)
+    const nombreArchivo = `ingreso-${ingreso.value.serie}-${ingreso.value.numero}.pdf`
+    
+    await ticketeraEngine.descargarPDF('ingreso', datosTicketera, nombreArchivo)
+    
+    menuImpresionAbierto.value = false
+  } catch (error) {
+    console.error('Error al generar PDF:', error)
+    alert('Error al generar el PDF. Por favor, intente nuevamente.')
+  }
+}
+
+const abrirPDF = async () => {
+  try {
+    if (!ingreso.value) return
+    
+    const datosTicketera = prepararDatosTicketera(ingreso.value)
+    
+    await ticketeraEngine.abrirPDF('ingreso', datosTicketera)
+    
+    menuImpresionAbierto.value = false
+  } catch (error) {
+    console.error('Error al abrir PDF:', error)
+    alert('Error al abrir el PDF. Por favor, intente nuevamente.')
+  }
+}
+
+const imprimirTermica = () => {
+  try {
+    if (!ingreso.value) return
+    
+    const datosTicketera = prepararDatosTicketera(ingreso.value)
+    const textoTermica = ticketeraEngine.generarTextoTermica('ingreso', datosTicketera)
+    
+    // Crear ventana para impresión
+    const ventanaImpresion = window.open('', '_blank')
+    if (ventanaImpresion) {
+      ventanaImpresion.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Impresión Térmica - ${ingreso.value.serie}-${ingreso.value.numero}</title>
+          <style>
+            body {
+              font-family: 'Courier New', monospace;
+              font-size: 11px;
+              line-height: 1.2;
+              white-space: pre;
+              margin: 0;
+              padding: 10px;
+            }
+            @media print {
+              body {
+                font-size: 9px;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <pre>${textoTermica}</pre>
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(() => {
+                window.close();
+              }, 1000);
+            }
+          <\/script>
+        </body>
+        </html>
+      `)
+      ventanaImpresion.document.close()
+    }
+    
+    menuImpresionAbierto.value = false
+  } catch (error) {
+    console.error('Error al imprimir térmica:', error)
+    alert('Error al generar la impresión térmica. Por favor, intente nuevamente.')
+  }
+}
+
+const descargarTextoTermica = () => {
+  try {
+    if (!ingreso.value) return
+    
+    const datosTicketera = prepararDatosTicketera(ingreso.value)
+    const nombreArchivo = `ingreso-${ingreso.value.serie}-${ingreso.value.numero}-termica.txt`
+    
+    ticketeraEngine.descargarTextoTermica('ingreso', datosTicketera, nombreArchivo)
+    
+    menuImpresionAbierto.value = false
+  } catch (error) {
+    console.error('Error al descargar texto térmica:', error)
+    alert('Error al descargar el archivo de texto. Por favor, intente nuevamente.')
+  }
+}
+
+// Funciones de edición
 const actualizarNombreConcepto = (detalle: any, event: Event) => {
   const select = event.target as HTMLSelectElement
   const conceptoId = select.value
@@ -618,7 +1000,6 @@ const activarEdicion = () => {
 
 const cancelarEdicion = () => {
   editando.value = false
-  // Recargar datos originales
   cargarIngreso()
 }
 
@@ -626,7 +1007,7 @@ const guardarCambios = async () => {
   try {
     guardando.value = true
     
-    // Validar que el tipo_documento_id existe en los tipos disponibles
+    // Validar tipo de documento
     if (form.value.tipo_documento_id && !tiposDocumento.value.find(t => t.id == form.value.tipo_documento_id)) {
       error.value = 'El tipo de documento seleccionado no es válido'
       alert('Error: El tipo de documento seleccionado no es válido')
@@ -634,23 +1015,19 @@ const guardarCambios = async () => {
       return
     }
 
-    // Preparar datos para enviar
+    // Preparar datos
     const datosActualizados = {
       ...form.value,
-      // Asegurar que los IDs sean números
-      tipo_documento_id: form.value.tipo_documento_id ? parseInt(form.value.tipo_documento_id) : null,
-      metodo_pago_id: form.value.metodo_pago_id ? parseInt(form.value.metodo_pago_id) : null,
+      tipo_documento_id: form.value.tipo_documento_id,
+      metodo_pago_id: form.value.metodo_pago_id,
       detalles: ingreso.value.detalles.map((detalle: any) => ({
         ...detalle,
-        // Asegurar que los valores numéricos se envíen como números
         cantidad: toNumber(detalle.cantidad),
         precio_unitario: toNumber(detalle.precio_unitario),
         descuento: toNumber(detalle.descuento),
-        concepto_id: detalle.concepto_id ? parseInt(detalle.concepto_id) : null
+        concepto_id: detalle.concepto_id
       }))
     }
-
-    console.log('Enviando datos:', datosActualizados)
 
     const response: any = await $fetch(`/api/ingresos/${route.params.id}`, {
       method: 'PUT',
@@ -659,8 +1036,7 @@ const guardarCambios = async () => {
 
     if (response.success) {
       editando.value = false
-      await cargarIngreso() // Recargar datos actualizados
-      // Mostrar mensaje de éxito
+      await cargarIngreso()
       alert('Cambios guardados correctamente')
     } else {
       error.value = response.message || 'Error al guardar los cambios'
@@ -699,48 +1075,66 @@ const eliminarDetalle = (index: number) => {
   }
 }
 
-const imprimirTicket = () => {
-  window.print()
-}
-
-const descargarPDF = async () => {
-  if (!ticketeraContainer.value) return
-  
-  try {
-    const ticketera = ticketeraContainer.value.querySelector('.ticketera-container')
-    if (!ticketera) return
-
-    const dataUrl = await domtoimage.toPng(ticketera as HTMLElement, {
-      quality: 0.95,
-      bgcolor: '#ffffff'
-    })
-
-    // Crear un link de descarga
-    const link = document.createElement('a')
-    link.download = `ingreso-${ingreso.value.serie}-${ingreso.value.numero}.png`
-    link.href = dataUrl
-    link.click()
-  } catch (err) {
-    console.error('Error al generar PDF:', err)
-    alert('Error al generar el archivo de descarga')
-  }
-}
-
 // Lifecycle
 onMounted(async () => {
   await cargarDatosAuxiliares()
   await cargarIngreso()
 })
+
+// Watch para cerrar menú de impresión al hacer clic fuera
+onMounted(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (menuImpresionAbierto.value && !(event.target as HTMLElement).closest('.relative')) {
+      menuImpresionAbierto.value = false
+    }
+  }
+  
+  document.addEventListener('click', handleClickOutside)
+  
+  onUnmounted(() => {
+    document.removeEventListener('click', handleClickOutside)
+  })
+})
 </script>
 
 <style scoped>
+.ticketera-preview-container {
+  max-width: 100%;
+  overflow: hidden;
+  background: white;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  font-family: 'Courier New', monospace;
+}
+
+.ticketera-preview-content {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #000000;
+}
+
 @media print {
-  .ticketera-container {
-    page-break-inside: avoid;
+  .ticketera-preview-container {
+    border: none;
+    padding: 0;
+    max-width: 100%;
+  }
+  
+  .ticketera-preview-content {
+    font-size: 9px;
   }
   
   button, .no-print {
     display: none !important;
   }
+}
+
+/* Estilos específicos para la vista previa */
+.ticketera-header h3 {
+  font-size: 0.875rem;
+}
+
+.ticketera-preview-container :deep(.ticketera-unificada) {
+  display: none; /* Ocultamos la ticketera generada automáticamente */
 }
 </style>

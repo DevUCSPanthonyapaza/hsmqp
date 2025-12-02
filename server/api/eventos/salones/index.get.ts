@@ -1,3 +1,4 @@
+// server/api/eventos/salones/index.get.ts
 import { executeQuery } from '../../../utils/database'
 
 export default defineEventHandler(async (event) => {

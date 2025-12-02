@@ -1,5 +1,5 @@
 import { executeQuery } from '../../../utils/database'
-import PDFDocument from 'pdfkit'
+
 
 export default defineEventHandler(async (event) => {
   try {

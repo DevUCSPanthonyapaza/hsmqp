@@ -65,6 +65,6 @@ const cancelar = () => {
 }
 
 const onSolicitudEnviada = () => {
-  navigateTo('/egresos/solicitudes')
+  navigateTo('/egresos')
 }
 </script>

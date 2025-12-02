@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
         COALESCE((
           SELECT SUM(total) 
           FROM egreso 
-          WHERE estado = 'completado' 
+          WHERE estado = 'pagado' 
           ${egresoDateCondition}
         ), 0) as egresos_mes,
         
@@ -111,7 +111,7 @@ export default defineEventHandler(async (event) => {
           COALESCE((
             SELECT SUM(total) 
             FROM egreso 
-            WHERE estado = 'completado' 
+            WHERE estado = 'pagado' 
             ${egresoDateCondition}
           ), 0)
         ) as balance,
@@ -127,7 +127,7 @@ export default defineEventHandler(async (event) => {
         -- Máximo valor para gráficos
         GREATEST(
           (SELECT COALESCE(MAX(total), 0) FROM ingreso WHERE estado = 'ACTIVO' ${ingresoDateCondition}),
-          (SELECT COALESCE(MAX(total), 0) FROM egreso WHERE estado = 'completado' ${egresoDateCondition}),
+          (SELECT COALESCE(MAX(total), 0) FROM egreso WHERE estado = 'pagado' ${egresoDateCondition}),
           1000
         ) as max_valor
     `
@@ -159,7 +159,7 @@ export default defineEventHandler(async (event) => {
           DATE_FORMAT(fecha, '%Y-%m-01') as mes,
           SUM(total) as egresos
         FROM egreso 
-        WHERE estado = 'completado'
+        WHERE estado = 'pagado'
           AND fecha >= DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)
           ${periodo !== 'año' ? `AND fecha >= DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)` : ''}
         GROUP BY DATE_FORMAT(fecha, '%Y-%m-01')
@@ -196,7 +196,7 @@ export default defineEventHandler(async (event) => {
         COALESCE(moneda, 'PEN') as metodo,
         estado
       FROM egreso 
-      WHERE estado = 'completado'
+      WHERE estado = 'pagado'
       ${egresoDateCondition}
       ORDER BY fecha DESC
       LIMIT 5)
@@ -232,7 +232,7 @@ export default defineEventHandler(async (event) => {
         total as monto,
         estado
       FROM egreso 
-      WHERE estado = 'completado'
+      WHERE estado = 'pagado'
       ${egresoDateCondition}
       ORDER BY fecha DESC
       LIMIT 10)
@@ -271,7 +271,7 @@ export default defineEventHandler(async (event) => {
         fecha: new Date(m.fecha).toLocaleDateString('es-PE'),
         tipoClase: isIngreso ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800',
         montoColor: isIngreso ? 'text-green-600' : 'text-red-600',
-        estadoClase: m.estado === 'ACTIVO' || m.estado === 'completado' ? 
+        estadoClase: m.estado === 'ACTIVO' || m.estado === 'pagado' ? 
           'bg-green-100 text-green-800' : 
           m.estado === 'pendiente' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-800'
       }

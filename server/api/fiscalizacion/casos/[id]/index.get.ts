@@ -12,11 +12,14 @@ export default defineEventHandler(async (event) => {
           CONCAT(hd.nombres, ' ', hd.apellidos) as hermano_nombre,
           hd.telefono as hermano_telefono,
           hd.email as hermano_email,
-          hd.estado as hermano_estado,
+          hd.estado__id as hermano_estado_id,
+          he.codigo as hermano_estado,
           ca.cuadrilla_id as hermano_cuadrilla_id,
           cc.nombre as hermano_cuadrilla,
+
           mu.name as mayordomo_nombre,
           mu.email as mayordomo_email,
+
           fu.name as fiscalizador_nombre,
           fu.email as fiscalizador_email
 
@@ -26,6 +29,7 @@ export default defineEventHandler(async (event) => {
       LEFT JOIN colegiado_cuadrillas cc ON ca.cuadrilla_id = cc.id
       LEFT JOIN users mu ON fc.mayordomo_id = mu.id
       LEFT JOIN users fu ON fc.fiscalizador_id = fu.id
+      LEFT JOIN estados he ON hd.estado__id = he.id
 
       WHERE fc.id = ?
     `

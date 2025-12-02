@@ -13,26 +13,12 @@
 
     <!-- Ticketera del Egreso -->
     <div class="flex justify-center">
-      <TicketeraEgreso
-        ref="ticketeraRef"
-        :tipo-documento="tipoDocumento"
-        :serie="serie"
-        :numero="numero"
-        :fecha-emision="fechaEmision"
-        :proveedor-nombre="proveedorNombre"
-        :proveedor-documento="proveedorDocumento"
-        :tipo-gasto="tipoGasto"
-        :categoria="categoria"
-        :metodo-pago="metodoPago"
-        :moneda="moneda"
-        :total="total"
-        :total-soles="totalSoles"
-        :detalles="detallesTicketera"
-        :aplica-igv="aplicaIGV"
-        :descripcion="descripcion"
-        :orden-compra="ordenCompra"
-        :requiere-aprobacion="datos.requiereAprobacion"
-      />
+      <div 
+        ref="ticketeraContainer"
+        class="ticketera-unificada ticketera-egreso"
+        :style="estilosTicketera"
+        v-html="vistaPreviaHTML"
+      ></div>
     </div>
 
     <!-- Información Adicional para Solicitudes Pendientes -->
@@ -109,6 +95,32 @@
       </button>
       
       <button
+        @click="descargarTextoTermica"
+        :disabled="procesando"
+        class="px-6 py-3 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition-colors flex items-center justify-center group disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <svg 
+          v-if="!procesando"
+          class="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" 
+          fill="none" 
+          stroke="currentColor" 
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <svg 
+          v-else
+          class="w-5 h-5 mr-2 animate-spin" 
+          fill="none" 
+          stroke="currentColor" 
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v4m0 12v4m8-10h-4M6 12H2m16.364-6.364l-2.828 2.828M7.464 17.536l-2.828 2.828m12.728 0l-2.828-2.828M7.464 6.464L4.636 3.636"/>
+        </svg>
+        {{ procesando ? 'Generando...' : 'Térmica (.txt)' }}
+      </button>
+      
+      <button
         @click="nuevoEgreso"
         class="px-6 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors flex items-center justify-center group"
       >
@@ -155,7 +167,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted } from 'vue'
-import TicketeraEgreso from './TicketeraEgreso.vue'
+import { useTicketeraEngine } from '~/composables/useTicketeraEngine'
 
 interface Props {
   datos: any
@@ -169,11 +181,69 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 // Refs
-const ticketeraRef = ref<InstanceType<typeof TicketeraEgreso>>()
+const ticketeraContainer = ref<HTMLElement>()
 const procesando = ref(false)
 const mostrarInstrucciones = ref(false)
 
-// Computed para la ticketera
+// Usar el engine de ticketera
+const ticketeraEngine = useTicketeraEngine()
+const { 
+  generarVistaPreviaHTML, 
+  descargarPDF: descargarPDFEngine,
+  descargarTextoTermica: descargarTextoTermicaEngine,
+  generarTextoTermica,
+  formatearNumero,
+  getSimboloMoneda
+} = ticketeraEngine
+
+// Preparar datos para la ticketera
+const datosTicketera = computed(() => {
+  const d = props.datos
+  
+  return {
+    // Información del documento
+    tipoDocumento: d.documento?.tipo?.toUpperCase() || 'FACTURA',
+    serie: d.documento?.serie || '',
+    numero: d.documento?.numero || '',
+    fechaEmision: d.documento?.fechaEmision || '',
+    
+    // Información del proveedor
+    proveedorNombre: d.proveedor_nombre || d.proveedor?.razon_social || 'PROVEEDOR NO ESPECIFICADO',
+    proveedorDocumento: d.proveedor?.numero_documento || '',
+    
+    // Clasificación del gasto
+    tipoGasto: d.tipoGasto || '',
+    categoria: d.categoria || '',
+    
+    // Información de pago
+    metodoPago: d.pago?.metodo?.toUpperCase() || 'TRANSFERENCIA',
+    moneda: d.pago?.moneda || 'PEN',
+    
+    // Detalles del gasto
+    detalles: (d.items || []).map((item: any) => ({
+      concepto: item.descripcion || 'Concepto no especificado',
+      cantidad: item.cantidad || 1,
+      precio: item.precioUnitario || 0,
+      total: (item.cantidad || 1) * (item.precioUnitario || 0)
+    })),
+    
+    // Totales
+    total: d.total || 0,
+    totalSoles: (d.total || 0) * (d.pago?.tipoCambio || 1),
+    
+    // Configuración de impuestos
+    aplicaIGV: d.configuracionIGV !== 'sin',
+    
+    // Información adicional
+    descripcion: d.descripcion || '',
+    ordenCompra: d.orden_compra || '',
+    
+    // Empresa (datos fijos)
+    empresa: 'HERMANDAD DEL SEÑOR DE LOS MILAGROS'
+  }
+})
+
+// Computed
 const tituloMensaje = computed(() => {
   return props.datos.requiereAprobacion 
     ? 'Solicitud Enviada Exitosamente' 
@@ -186,37 +256,72 @@ const mensajeDetalle = computed(() => {
     : 'El egreso ha sido registrado correctamente en el sistema'
 })
 
-const tipoDocumento = computed(() => props.datos.documento?.tipo || 'factura')
-const serie = computed(() => props.datos.documento?.serie || '')
-const numero = computed(() => props.datos.documento?.numero || '')
-const fechaEmision = computed(() => props.datos.documento?.fechaEmision || '')
-const proveedorNombre = computed(() => props.datos.proveedor_nombre || '')
-const proveedorDocumento = computed(() => props.datos.proveedor?.numero_documento || '')
-const tipoGasto = computed(() => props.datos.tipoGasto || '')
-const categoria = computed(() => props.datos.categoria || '')
-const metodoPago = computed(() => props.datos.pago?.metodo || 'transferencia')
-const moneda = computed(() => props.datos.pago?.moneda || 'PEN')
-const total = computed(() => props.datos.total || 0)
-const totalSoles = computed(() => {
-  const total = props.datos.total || 0
-  const tipoCambio = props.datos.pago?.tipoCambio || 1
-  return total * tipoCambio
+const vistaPreviaHTML = computed(() => {
+  try {
+    return generarVistaPreviaHTML('egreso', datosTicketera.value)
+  } catch (error) {
+    console.error('Error generando vista previa HTML:', error)
+    return '<div class="text-red-500 p-4">Error al generar vista previa</div>'
+  }
 })
-const detallesTicketera = computed(() => props.datos.items || [])
-const aplicaIGV = computed(() => props.datos.configuracionIGV !== 'sin')
-const descripcion = computed(() => props.datos.descripcion || '')
-const ordenCompra = computed(() => props.datos.orden_compra || '')
 
-// Método mejorado para imprimir usando el método de la ticketera
+const estilosTicketera = computed(() => {
+  return {
+    fontFamily: 'Courier New, monospace',
+    fontSize: '11px',
+    lineHeight: '1.2',
+    width: '300px',
+    minHeight: '400px',
+    padding: '15px',
+    background: 'white',
+    border: '1px dashed #ccc',
+    margin: '0 auto',
+    color: '#000000'
+  }
+})
+
+// Métodos mejorados para imprimir usando el engine de ticketera
 const imprimirTicketera = async () => {
-  if (!ticketeraRef.value || procesando.value) return
+  if (procesando.value) return
 
   procesando.value = true
   mostrarInstrucciones.value = true
 
   try {
-    // Usar el método de impresión de la ticketera
-    await ticketeraRef.value.imprimirPDF()
+    // Generar texto térmico con comandos ESC/POS
+    const textoTermico = generarTextoTermica('egreso', datosTicketera.value)
+    
+    // Crear un blob con el texto térmico
+    const blob = new Blob([textoTermico], { 
+      type: 'text/plain;charset=utf-8' 
+    })
+    
+    // Crear una URL para el blob
+    const url = URL.createObjectURL(blob)
+    
+    // Intentar abrir la ventana de impresión
+    if (window.navigator && (window.navigator as any).userAgentData) {
+      // Para navegadores modernos con API de impresión
+      const printWindow = window.open(url, '_blank')
+      if (printWindow) {
+        printWindow.onload = () => {
+          printWindow.print()
+        }
+      }
+    } else {
+      // Método alternativo: descargar y luego imprimir
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ticket-egreso-${datosTicketera.value.serie}-${datosTicketera.value.numero}.txt`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }
+    
+    // Liberar la URL después de un tiempo
+    setTimeout(() => {
+      URL.revokeObjectURL(url)
+    }, 1000)
     
     // Ocultar instrucciones después de un tiempo
     setTimeout(() => {
@@ -225,26 +330,54 @@ const imprimirTicketera = async () => {
     
   } catch (error) {
     console.error('Error al imprimir:', error)
-    alert('Error al imprimir el ticket. Por favor, intenta nuevamente.')
+    alert('Error al imprimir el ticket. Por favor, intenta descargar el archivo .txt y ábrelo con tu impresora térmica.')
     mostrarInstrucciones.value = false
   } finally {
     procesando.value = false
   }
 }
 
-// Método para descargar PDF usando el método de la ticketera
+// Método para descargar PDF usando el engine de ticketera
 const descargarPDF = async () => {
-  if (!ticketeraRef.value || procesando.value) return
+  if (procesando.value) return
 
   procesando.value = true
 
   try {
-    const pdf = await ticketeraRef.value.generarPDF()
-    const nombreArchivo = `ticket-egreso-${serie.value}-${numero.value}-${Date.now()}.pdf`
-    pdf.save(nombreArchivo)
+    await descargarPDFEngine(
+      'egreso', 
+      datosTicketera.value, 
+      `ticket-egreso-${datosTicketera.value.serie}-${datosTicketera.value.numero}.pdf`,
+      {
+        ancho: 80,
+        tamanioFuente: 8,
+        incluirQR: true,
+        textoPie: 'Comprobante de egreso generado electrónicamente'
+      }
+    )
   } catch (error) {
     console.error('Error al descargar el PDF:', error)
     alert('Error al descargar el ticket. Por favor, intenta nuevamente.')
+  } finally {
+    procesando.value = false
+  }
+}
+
+// Método para descargar texto térmico
+const descargarTextoTermica = () => {
+  if (procesando.value) return
+
+  procesando.value = true
+
+  try {
+    descargarTextoTermicaEngine(
+      'egreso',
+      datosTicketera.value,
+      `ticket-egreso-${datosTicketera.value.serie}-${datosTicketera.value.numero}.txt`
+    )
+  } catch (error) {
+    console.error('Error al descargar el texto térmico:', error)
+    alert('Error al descargar el archivo. Por favor, intenta nuevamente.')
   } finally {
     procesando.value = false
   }
@@ -258,8 +391,9 @@ const nuevoEgreso = () => {
   emit('completar')
 }
 
-// Ocultar instrucciones después de 8 segundos
+// Generar vista previa al montar el componente
 onMounted(() => {
+  // Ocultar instrucciones después de 8 segundos
   setTimeout(() => {
     mostrarInstrucciones.value = false
   }, 8000)
@@ -271,5 +405,38 @@ onMounted(() => {
   .print\:hidden {
     display: none !important;
   }
+}
+
+/* Estilos adicionales para la ticketera */
+.ticketera-unificada {
+  page-break-inside: avoid;
+}
+
+.ticketera-unificada * {
+  box-sizing: border-box;
+}
+
+.ticketera-unificada .text-right {
+  text-align: right;
+}
+
+.ticketera-unificada .font-semibold {
+  font-weight: 600;
+}
+
+.ticketera-unificada .font-bold {
+  font-weight: 700;
+}
+
+.ticketera-unificada .text-lg {
+  font-size: 13px;
+}
+
+.ticketera-unificada .text-green-600 {
+  color: #059669;
+}
+
+.ticketera-unificada .text-purple-600 {
+  color: #7c3aed;
 }
 </style>

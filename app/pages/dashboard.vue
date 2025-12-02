@@ -13,7 +13,7 @@
       <div class="container mx-auto px-4">
         <div class="flex space-x-1 overflow-x-auto nav-scroll">
           <button
-            v-for="item in mainNavigation"
+            v-for="item in filteredNavigation"
             :key="item.id"
             @click="navigateTo(item.id)"
             :class="[
@@ -39,7 +39,7 @@
     <!-- Contenido Principal -->
     <main class="container mx-auto px-4 py-6">
       <!-- Dashboard Principal -->
-      <div v-if="currentSection === 'dashboard'" class="space-y-6">
+      <div v-if="currentSection === 'dashboard' && canAccessSection('dashboard')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -272,14 +272,12 @@
                 </div>
               </div>
             </div>
-
-         
           </div>
         </div>
       </div>
 
       <!-- Vista de Hermanos -->
-      <div v-if="currentSection === 'hermanos'" class="space-y-6">
+      <div v-if="currentSection === 'hermanos' && canAccessSection('hermanos')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -378,7 +376,6 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
               </div>
-  
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -454,7 +451,7 @@
       </div>
 
       <!-- Vista de Tesorería -->
-      <div v-if="currentSection === 'tesoreria'" class="space-y-6">
+      <div v-if="currentSection === 'tesoreria' && canAccessSection('tesoreria')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -536,108 +533,105 @@
           </div>
         </div>
 
-
-
         <!-- Gráfico y Transacciones -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-  <!-- Gráfico de Flujo de Caja CORREGIDO -->
-  <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-    <h3 class="text-lg font-semibold text-gray-900 mb-4">Flujo de Caja - {{ currentTimePeriodLabel }}</h3>
-    
-    <!-- Gráfico mejorado y corregido -->
-    <div class="h-64 flex items-end justify-between px-4">
-      <div 
-        v-for="(mes, index) in flujoCajaCorregido" 
-        :key="mes.mes"
-        class="flex flex-col items-center flex-1 mx-1"
-      >
-        <!-- Contenedor de barras -->
-        <div class="flex items-end justify-center space-x-2 h-48 w-full">
-          <!-- Barra de ingresos -->
-          <div class="flex flex-col items-center">
-            <div 
-              class="bg-green-500 rounded-t w-6 transition-all duration-500 hover:bg-green-600 cursor-pointer relative group"
-              :style="{ height: calcularAlturaBarra(mes.ingresos) + 'px' }"
-            >
-              <!-- Tooltip -->
-              <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                Ingresos: S/. {{ formatCurrency(mes.ingresos) }}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Gráfico de Flujo de Caja CORREGIDO -->
+          <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Flujo de Caja - {{ currentTimePeriodLabel }}</h3>
+            
+            <!-- Gráfico mejorado y corregido -->
+            <div class="h-64 flex items-end justify-between px-4">
+              <div 
+                v-for="(mes, index) in flujoCajaCorregido" 
+                :key="mes.mes"
+                class="flex flex-col items-center flex-1 mx-1"
+              >
+                <!-- Contenedor de barras -->
+                <div class="flex items-end justify-center space-x-2 h-48 w-full">
+                  <!-- Barra de ingresos -->
+                  <div class="flex flex-col items-center">
+                    <div 
+                      class="bg-green-500 rounded-t w-6 transition-all duration-500 hover:bg-green-600 cursor-pointer relative group"
+                      :style="{ height: calcularAlturaBarra(mes.ingresos) + 'px' }"
+                    >
+                      <!-- Tooltip -->
+                      <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                        Ingresos: S/. {{ formatCurrency(mes.ingresos) }}
+                      </div>
+                    </div>
+                    <span class="text-xs text-green-600 mt-1 font-medium">{{ formatCurrencyCompact(mes.ingresos) }}</span>
+                  </div>
+                  
+                  <!-- Barra de egresos -->
+                  <div class="flex flex-col items-center">
+                    <div 
+                      class="bg-red-500 rounded-t w-6 transition-all duration-500 hover:bg-red-600 cursor-pointer relative group"
+                      :style="{ height: calcularAlturaBarra(mes.egresos) + 'px' }"
+                    >
+                      <!-- Tooltip -->
+                      <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                        Egresos: S/. {{ formatCurrency(mes.egresos) }}
+                      </div>
+                    </div>
+                    <span class="text-xs text-red-600 mt-1 font-medium">{{ formatCurrencyCompact(mes.egresos) }}</span>
+                  </div>
+                </div>
+                
+                <!-- Mes -->
+                <span class="text-xs font-medium text-gray-600 mt-2">{{ mes.mes }}</span>
+                
+                <!-- Balance del mes -->
+                <div class="text-xs mt-1" :class="getBalanceClass(mes.ingresos - mes.egresos)">
+                  {{ getBalanceText(mes.ingresos - mes.egresos) }}
+                </div>
               </div>
             </div>
-            <span class="text-xs text-green-600 mt-1 font-medium">{{ formatCurrencyCompact(mes.ingresos) }}</span>
-          </div>
-          
-          <!-- Barra de egresos -->
-          <div class="flex flex-col items-center">
-            <div 
-              class="bg-red-500 rounded-t w-6 transition-all duration-500 hover:bg-red-600 cursor-pointer relative group"
-              :style="{ height: calcularAlturaBarra(mes.egresos) + 'px' }"
-            >
-              <!-- Tooltip -->
-              <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                Egresos: S/. {{ formatCurrency(mes.egresos) }}
+            
+            <!-- Leyenda mejorada -->
+            <div class="flex justify-center space-x-6 mt-6">
+              <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 bg-green-500 rounded"></div>
+                <span class="text-sm text-gray-600">Ingresos</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 bg-red-500 rounded"></div>
+                <span class="text-sm text-gray-600">Egresos</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 bg-blue-500 rounded"></div>
+                <span class="text-sm text-gray-600">Balance</span>
               </div>
             </div>
-            <span class="text-xs text-red-600 mt-1 font-medium">{{ formatCurrencyCompact(mes.egresos) }}</span>
           </div>
-        </div>
-        
-        <!-- Mes -->
-        <span class="text-xs font-medium text-gray-600 mt-2">{{ mes.mes }}</span>
-        
-        <!-- Balance del mes -->
-        <div class="text-xs mt-1" :class="getBalanceClass(mes.ingresos - mes.egresos)">
-          {{ getBalanceText(mes.ingresos - mes.egresos) }}
-        </div>
-      </div>
-    </div>
-    
-    <!-- Leyenda mejorada -->
-    <div class="flex justify-center space-x-6 mt-6">
-      <div class="flex items-center space-x-2">
-        <div class="w-3 h-3 bg-green-500 rounded"></div>
-        <span class="text-sm text-gray-600">Ingresos</span>
-      </div>
-      <div class="flex items-center space-x-2">
-        <div class="w-3 h-3 bg-red-500 rounded"></div>
-        <span class="text-sm text-gray-600">Egresos</span>
-      </div>
-      <div class="flex items-center space-x-2">
-        <div class="w-3 h-3 bg-blue-500 rounded"></div>
-        <span class="text-sm text-gray-600">Balance</span>
-      </div>
-    </div>
-  </div>
 
-  <!-- El resto del código de transacciones se mantiene igual -->
-  <!-- Últimas Transacciones -->
-  <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-    <div class="px-6 py-4 border-b border-gray-200">
-      <h3 class="text-lg font-semibold text-gray-900">Últimas Transacciones</h3>
-    </div>
-    <div class="p-6 space-y-4">
-      <div 
-        v-for="transaccion in ultimasTransacciones" 
-        :key="transaccion.id"
-        class="flex items-center justify-between smooth-transition hover:bg-gray-50 p-2 rounded"
-      >
-        <div class="flex items-center space-x-3">
-          <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="transaccion.bgColor">
-            <span class="text-sm font-semibold" :class="transaccion.textColor">{{ transaccion.tipo.charAt(0) }}</span>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-900">{{ transaccion.descripcion }}</p>
-            <p class="text-xs text-gray-500">{{ transaccion.fecha }}</p>
+          <!-- Últimas Transacciones -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+              <h3 class="text-lg font-semibold text-gray-900">Últimas Transacciones</h3>
+            </div>
+            <div class="p-6 space-y-4">
+              <div 
+                v-for="transaccion in ultimasTransacciones" 
+                :key="transaccion.id"
+                class="flex items-center justify-between smooth-transition hover:bg-gray-50 p-2 rounded"
+              >
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="transaccion.bgColor">
+                    <span class="text-sm font-semibold" :class="transaccion.textColor">{{ transaccion.tipo.charAt(0) }}</span>
+                  </div>
+                  <div>
+                    <p class="text-sm font-medium text-gray-900">{{ transaccion.descripcion }}</p>
+                    <p class="text-xs text-gray-500">{{ transaccion.fecha }}</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <p class="text-sm font-semibold" :class="transaccion.montoColor">S/. {{ formatCurrency(transaccion.monto) }}</p>
+                  <p class="text-xs text-gray-500">{{ transaccion.metodo }}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="text-right">
-          <p class="text-sm font-semibold" :class="transaccion.montoColor">S/. {{ formatCurrency(transaccion.monto) }}</p>
-          <p class="text-xs text-gray-500">{{ transaccion.metodo }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 
         <!-- Tabla de Movimientos -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200">
@@ -649,7 +643,6 @@
                 <option>Ingresos</option>
                 <option>Egresos</option>
               </select>
-   
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -694,7 +687,7 @@
       </div>
 
       <!-- Vista de Documentos -->
-      <div v-if="currentSection === 'documentos'" class="space-y-6">
+      <div v-if="currentSection === 'documentos' && canAccessSection('documentos')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -844,7 +837,6 @@
                 <option>Aprobado</option>
                 <option>Rechazado</option>
               </select>
-   
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -897,7 +889,7 @@
       </div>
 
       <!-- Vista de Eventos -->
-      <div v-if="currentSection === 'eventos'" class="space-y-6">
+      <div v-if="currentSection === 'eventos' && canAccessSection('eventos')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -1079,7 +1071,6 @@
                 <option>Procesión</option>
                 <option>Actividad</option>
               </select>
-    
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -1148,7 +1139,7 @@
       </div>
 
       <!-- Vista de Reportes -->
-      <div v-if="currentSection === 'reportes'" class="space-y-6">
+      <div v-if="currentSection === 'reportes' && canAccessSection('reportes')" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -1412,6 +1403,28 @@
           </div>
         </div>
       </div>
+
+      <!-- Mensaje de acceso denegado -->
+      <div v-if="!canAccessSection(currentSection)" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+        <div class="max-w-md mx-auto">
+          <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-gray-900 mb-2">Acceso Restringido</h3>
+          <p class="text-gray-600 mb-6">
+            No tienes permisos para acceder a esta sección. Tu rol actual (<strong>{{ usuario123.value?.role?.name }}</strong>) 
+            solo te permite acceder a la sección de Tesorería.
+          </p>
+          <button 
+            @click="navigateTo('tesoreria')"
+            class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+          >
+            Ir a Tesorería
+          </button>
+        </div>
+      </div>
     </main>
   </div>
 </template>
@@ -1419,6 +1432,8 @@
 <script setup>
 // Importar el composable
 import useDashboardGeneral from '@/composables/useDashboardGeneral'
+
+const { user: usuario123, hasRole } = useAuth()
 
 // Filtro global conectado
 const globalFilter = ref({
@@ -1451,7 +1466,7 @@ const timePeriods = [
   { value: 'año', label: 'Año' }
 ]
 
-// Navegación
+// Navegación completa
 const mainNavigation = [
   { id: 'dashboard', icon: 'dashboard', label: 'Dashboard', notification: 0 },
   { id: 'hermanos', icon: 'users', label: 'Hermanos', notification: 5 },
@@ -1460,6 +1475,32 @@ const mainNavigation = [
   { id: 'eventos', icon: 'calendar', label: 'Eventos', notification: 2 },
   { id: 'reportes', icon: 'chart', label: 'Reportes', notification: 0 }
 ]
+
+// Navegación filtrada según rol
+const filteredNavigation = computed(() => {
+  const userRole = usuario123.value?.role?.name
+  
+  if (userRole === 'Tesorero') {
+    // Solo mostrar Tesorería para el rol Tesorero
+    return mainNavigation.filter(item => item.id === 'tesoreria')
+  }
+  
+  // Para otros roles, mostrar toda la navegación
+  return mainNavigation
+})
+
+// Función para verificar acceso a sección
+const canAccessSection = (section) => {
+  const userRole = usuario123.value?.role?.name
+  
+  if (userRole === 'Tesorero') {
+    // Solo permitir acceso a tesorería
+    return section === 'tesoreria'
+  }
+  
+  // Para otros roles, permitir acceso a todas las secciones
+  return true
+}
 
 // Usar el composable
 const {
@@ -1580,6 +1621,18 @@ const currentMonthYear = computed(() => {
 
 // Métodos
 const navigateTo = async (section) => {
+  // Verificar permisos antes de navegar
+  if (!canAccessSection(section)) {
+    // Si no tiene acceso, redirigir a tesorería si es tesorero
+    if (usuario123.value?.role?.name === 'Tesorero') {
+      currentSection.value = 'tesoreria'
+      await fetchTesoreria()
+    } else {
+      currentSection.value = section
+    }
+    return
+  }
+  
   currentSection.value = section
   
   // Cargar datos específicos cuando se navega a una sección
@@ -1673,7 +1726,6 @@ const executeAction = (actionId) => {
 
 // Función para cambiar período globalmente
 const changeTimePeriod = async (period) => {
-
   globalFilter.value.periodo = period
   currentTimePeriod.value = period
   
@@ -1832,6 +1884,13 @@ const getIcon = (iconName) => {
 // Cargar datos iniciales
 onMounted(() => {
   cargarTodo()
+  console.log('Usuario actual:', usuario123.value, usuario123.value?.role?.name)
+  
+  // Si el usuario es Tesorero, forzar navegación a tesorería
+  if (usuario123.value?.role?.name === 'Tesorero') {
+    currentSection.value = 'tesoreria'
+    fetchTesoreria()
+  }
 })
 </script>
 
@@ -1863,6 +1922,7 @@ onMounted(() => {
 .nav-scroll::-webkit-scrollbar-thumb:hover {
   background: #a1a1a1;
 }
+
 /* Estilos para el gráfico corregido */
 .grafico-contenedor {
   min-height: 300px;

@@ -5,7 +5,6 @@ export default defineEventHandler(async (event) => {
   try {
     const queryParams = getQuery(event)
     const { estado, gravedad, hermano_id, fecha_inicio, fecha_fin, page = 1, limit = 10 } = queryParams
-
     let whereConditions = ['1=1']
     let params: any[] = []
 
@@ -35,8 +34,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const offset = (parseInt(page as string) - 1) * parseInt(limit as string)
-    params.push(parseInt(limit as string), offset)
-
+  
     const query = `
       SELECT 
         fc.id,
@@ -62,19 +60,21 @@ export default defineEventHandler(async (event) => {
       INNER JOIN colegiado_data cd ON fc.hermano_id = cd.colegiado_id
       LEFT JOIN colegiado_data md ON fc.mayordomo_id = md.colegiado_id
       WHERE ${whereConditions.join(' AND ')}
+      AND fc.estado != 'eliminado'
       ORDER BY fc.fecha_reporte DESC
-      LIMIT ? OFFSET ?
+      LIMIT ${limit} OFFSET ${offset}
     `
 
     const countQuery = `
       SELECT COUNT(*) as total
       FROM fiscalizacion_casos fc
       WHERE ${whereConditions.join(' AND ')}
+      AND fc.estado != 'eliminado'
     `
 
     const [casos, countResult] = await Promise.all([
-      executeQuery(query, params.slice(0, -2)),
-      executeQuery(countQuery, params.slice(0, -2))
+      executeQuery(query, params),
+      executeQuery(countQuery, params)
     ])
 
     return {

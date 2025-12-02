@@ -584,7 +584,7 @@
                       <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cuadrilla</th>
                     </tr>
                   </thead>
-                  <tbody class="bg-white divide-y divide-gray-200">
+                  <tbody class="bg-white dividey divide-gray-200">
                     <tr 
                       v-for="hermano in hermanosCategoriaFiltrados" 
                       :key="hermano.id"
@@ -1675,38 +1675,34 @@
           </div>
         </div>
 
-        <!-- Paso 5: Confirmación -->
-        <div v-if="pasoActual === 4" class="text-center py-8">
+        <!-- Paso 5: Confirmación y Ticketera -->
+        <div v-if="pasoActual === 4" class="space-y-6">
           <!-- Icono de éxito -->
-          <div class="mb-6">
-            <div class="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
+          <div class="text-center">
+            <div class="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
               <svg class="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
               </svg>
             </div>
+            
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Ingreso Registrado Exitosamente!</h2>
+            <p class="text-gray-600 mb-6">
+              El documento ha sido generado y guardado en el sistema
+            </p>
           </div>
 
-          <!-- Mensaje de éxito -->
-          <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Ingreso Registrado Exitosamente!</h2>
-          <p class="text-gray-600 mb-6">
-            El documento ha sido generado y guardado en el sistema
-          </p>
-          <!-- Ticketera para imprimir -->
-  <div class="max-w-md mx-auto bg-white border border-gray-300 rounded-lg p-4 mb-6">
-    <TicketeraRecibo
-      :codigo="receptorCodigo"
-      :dni="receptorDocumento"
-      :nombre="receptorNombre"
-      :direccion="receptorDireccion"
-      :tipo-documento="tipoDocumentoNombre"
-      :serie="datosFormulario.serie"
-      :numero="datosFormulario.numero"
-      :total="datosFormulario.total"
-      :fecha="datosFormulario.fecha_emision"
-      :detalles="detallesParaTicketera"
-      :aplica-igv="datosFormulario.aplicaIGV"
-    />
-  </div>
+          <!-- Ticketera en VISTA PREVIA -->
+          <div class="max-w-2xl mx-auto bg-white border border-gray-300 rounded-lg p-4 mb-6">
+            <div 
+              v-if="vistaPreviaTicketera" 
+              v-html="vistaPreviaTicketera"
+              class="ticketera-preview"
+            ></div>
+            <div v-else class="text-center py-8">
+              <p class="text-gray-500">Generando vista previa del comprobante...</p>
+            </div>
+          </div>
+
           <!-- Información del documento -->
           <div class="max-w-md mx-auto bg-white border border-gray-200 rounded-lg p-6 mb-6">
             <div class="space-y-3 text-sm">
@@ -1733,29 +1729,45 @@
             </div>
           </div>
 
-          <!-- Acciones rápidas -->
+          <!-- Acciones de impresión y descarga -->
           <div class="max-w-md mx-auto space-y-3 mb-8">
+            <!-- Imprimir en impresora térmica -->
+            <button
+              type="button"
+              @click="imprimirTicketeraTermica"
+              class="w-full px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
+              :disabled="imprimiendo"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+              </svg>
+              <span v-if="!imprimiendo">Imprimir en Impresora Térmica</span>
+              <span v-else>Imprimiendo...</span>
+            </button>
+            
+            <!-- Descargar PDF -->
+            <button
+              type="button"
+              @click="descargarPDF"
+              class="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <span>Descargar PDF</span>
+            </button>
+            
+            <!-- Ver detalle del ingreso -->
             <button
               type="button"
               @click="verDocumento"
-              class="w-full px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
+              class="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
               </svg>
               <span>Ver Detalle del Ingreso</span>
-            </button>
-            
-            <button
-              type="button"
-              @click="imprimirComprobante"
-              class="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
-              </svg>
-              <span>Imprimir Comprobante</span>
             </button>
           </div>
 
@@ -1821,8 +1833,15 @@
 <script setup lang="ts">
 // Composables
 import { useAprobaciones } from '~/composables/useAprobaciones'
-import TicketeraRecibo from '~/components/ingresos/TicketeraRecibo.vue'
+import { useTicketeraEngine } from '~/composables/useTicketeraEngine'
+
 const { crearSolicitudAprobacion } = useAprobaciones()
+const { 
+  generarVistaPreviaHTML, 
+  descargarPDF: descargarPDFEngine,
+  generarTextoTermica,
+  formatearFecha: formatearFechaUtil
+} = useTicketeraEngine()
 
 // Estado
 const pasoActual = ref(0)
@@ -1862,6 +1881,8 @@ const datosFormulario = ref({
 })
 
 const mostrarModalAprobacion = ref(false)
+const vistaPreviaTicketera = ref<string>('')
+const imprimiendo = ref(false)
 
 // Definición de pasos
 const pasos = [
@@ -1987,25 +2008,18 @@ const contarHermanosRequierenAprobacion = computed(() => {
 const puedeAvanzarPaso1 = computed(() => {
   // Verificar tipo de documento
   if (!datosFormulario.value.tipo_documento_id) {
-    console.log('❌ No puede avanzar: falta tipo_documento_id')
     return false
   }
   
   // Verificar según tipo de búsqueda
   if (tipoBusqueda.value === 'hermano') {
-    const puede = !!hermanoSeleccionado.value && estadoPermitePago(hermanoSeleccionado.value.estado_actual)
-    console.log('🔍 Hermano individual:', puede, hermanoSeleccionado.value)
-    return puede
+    return !!hermanoSeleccionado.value && estadoPermitePago(hermanoSeleccionado.value.estado_actual)
   } else if (tipoBusqueda.value === 'cuadrilla' || tipoBusqueda.value === 'categoria') {
-    const puede = hermanosSeleccionadosIds.value.length > 0
-    console.log('👥 Grupo:', tipoBusqueda.value, puede, 'Seleccionados:', hermanosSeleccionadosIds.value.length)
-    return puede
+    return hermanosSeleccionadosIds.value.length > 0
   } else if (tipoBusqueda.value === 'publico') {
     // Para público general, solo requerimos documento y nombre
-    const puede = !!datosFormulario.value.receptor_numero_documento && 
-                  !!datosFormulario.value.receptor_nombre
-    console.log('🌍 Público:', puede, datosFormulario.value.receptor_numero_documento, datosFormulario.value.receptor_nombre)
-    return puede
+    return !!datosFormulario.value.receptor_numero_documento && 
+           !!datosFormulario.value.receptor_nombre
   }
   
   return false
@@ -2055,9 +2069,6 @@ const conceptosPorCategoria = computed(() => {
 })
 
 const hermanosSeleccionadosDetalles = computed(() => {
-  console.log('🔍 Tipo de búsqueda actual:', tipoBusqueda.value)
-  console.log('📦 Datos formulario hermanos_detalles:', datosFormulario.value.hermanos_detalles)
-  
   // Para búsqueda individual
   if (tipoBusqueda.value === 'hermano' && hermanoSeleccionado.value) {
     return [hermanoSeleccionado.value]
@@ -2073,9 +2084,8 @@ const hermanosSeleccionadosDetalles = computed(() => {
     return hermanosCategoria.value.filter(h => hermanosSeleccionadosIds.value.includes(h.id))
   }
   
-  // ✅ PARA PÚBLICO GENERAL - Retornar el array que creamos
+  // Para público general
   if (tipoBusqueda.value === 'publico') {
-    // Asegurarnos de que siempre retorne un array con al menos un elemento
     if (!datosFormulario.value.hermanos_detalles || datosFormulario.value.hermanos_detalles.length === 0) {
       datosFormulario.value.hermanos_detalles = [{
         id: 'publico_general',
@@ -2088,7 +2098,6 @@ const hermanosSeleccionadosDetalles = computed(() => {
         conceptos: []
       }]
     }
-    console.log('👥 Público general - detalles - entro a la secuencia de if de computed hermanoSeleccionado:', datosFormulario.value.hermanos_detalles)
     return datosFormulario.value.hermanos_detalles
   }
   
@@ -2219,10 +2228,8 @@ const totalHermanos = computed(() => {
 })
 
 const tieneConceptos = computed(() => {
-  console.log ('🔍 Verificando si hay conceptos asignados...', datosFormulario.value)
   if (datosFormulario.value.concepto_general) return true
   if (datosFormulario.value.detalles_por_hermano && datosFormulario.value.detalles_por_hermano.length > 0) {
-    console.log  ('🔍 Verificando detalles_por_hermano... - Entro al if de detalles_por_hermano para publico', datosFormulario.value)
     return datosFormulario.value.hermanos_detalles.some((hermano: any) => {
       return tieneConceptosHermano(hermano)
     })
@@ -2362,7 +2369,6 @@ const siguientePaso = () => {
         datosFormulario.value.hermanos_detalles = hermanosSeleccionadosDetalles
         datosFormulario.value.receptor_nombre = `Grupo de ${hermanosSeleccionadosIds.value.length} hermanos (${tipoBusqueda.value === 'cuadrilla' ? 'Cuadrilla' : 'Categoría'})`
       } else if (tipoBusqueda.value === 'publico') {
-        // ✅ PARA PÚBLICO GENERAL - Actualizar el array con los datos actuales
         datosFormulario.value.hermanos_ids = []
         datosFormulario.value.hermanos_detalles = [{
           id: 'publico_general',
@@ -2374,7 +2380,6 @@ const siguientePaso = () => {
           estado_actual: 'HABILITADO',
           conceptos: []
         }]
-        console.log('✅ Receptor público configurado:', datosFormulario.value)
       }
     } else if (pasoActual.value === 2) {
       // Al pasar del paso 3 al 4, preparar los detalles para el resumen
@@ -2406,7 +2411,6 @@ const cargarTiposDocumento = async () => {
     
     if (response.success) {
       tiposDocumento.value = response.data
-      console.log(`✅ ${tiposDocumento.value.length} tipos de documento cargados`)
     }
   } catch (error) {
     console.error('Error al cargar tipos de documento:', error)
@@ -2422,7 +2426,6 @@ const cargarCategoriasPrincipales = async () => {
     const response = await $fetch('/api/categorias/principales') as any
     if (response.success) {
       categoriasPrincipales.value = response.data || []
-      console.log('Categorías principales cargadas:', categoriasPrincipales.value)
     }
   } catch (error) {
     console.error('Error al cargar categorías principales:', error)
@@ -2436,7 +2439,6 @@ const cargarCuadrillas = async () => {
     }) as any
     if (response.success) {
       cuadrillas.value = response.data || []
-      console.log('Cuadrillas cargadas:', cuadrillas.value.length)
     }
   } catch (error) {
     console.error('Error al cargar cuadrillas:', error)
@@ -2468,14 +2470,10 @@ const cargarHermanosPorCategoria = async () => {
     return
   }
   
-  console.log('🔄 Cargando hermanos por categoría:', categoriaSeleccionada.value)
-  
   try {
     const response = await $fetch('/api/hermanos/por-categoria', {
       query: { categoria_id: categoriaSeleccionada.value }
     }) as any
-    
-    console.log('✅ Respuesta hermanos categoría:', response)
     
     if (response.success) {
       hermanosCategoria.value = response.data || []
@@ -2483,12 +2481,9 @@ const cargarHermanosPorCategoria = async () => {
       hermanosSeleccionadosIds.value = hermanosCategoria.value
         .filter((h: any) => estadoPermitePago(h.estado_actual))
         .map((h: any) => h.id)
-      console.log(`✅ ${hermanosCategoria.value.length} hermanos cargados por categoría`)
-    } else {
-      console.error('❌ Error en respuesta:', response.message)
     }
   } catch (error) {
-    console.error('❌ Error al cargar hermanos por categoría:', error)
+    console.error('Error al cargar hermanos por categoría:', error)
   }
 }
 
@@ -2516,7 +2511,6 @@ const buscarHermanosDinamico = async () => {
   }
   
   try {
-    console.log("Buscando hermanos para:", busquedaHermano.value)
     const response = await $fetch('/api/hermanos/buscar', {
       query: { q: busquedaHermano.value }
     }) as any
@@ -2563,18 +2557,13 @@ const limpiarHermano = () => {
 
 const cargarHermanosCuadrilla = async () => {
   if (!cuadrillaSeleccionada.value) {
-    console.log('⚠️ No hay cuadrilla seleccionada')
     return
   }
-  
-  console.log('🔄 Cargando hermanos de cuadrilla:', cuadrillaSeleccionada.value)
   
   try {
     const response = await $fetch('/api/hermanos/por-cuadrilla', {
       query: { cuadrilla_id: cuadrillaSeleccionada.value }
     }) as any
-    
-    console.log('✅ Respuesta hermanos cuadrilla:', response)
     
     if (response.success) {
       hermanosCuadrilla.value = response.data || []
@@ -2582,12 +2571,9 @@ const cargarHermanosCuadrilla = async () => {
       hermanosSeleccionadosIds.value = hermanosCuadrilla.value
         .filter((h: any) => estadoPermitePago(h.estado_actual))
         .map((h: any) => h.id)
-      console.log(`✅ ${hermanosCuadrilla.value.length} hermanos cargados`)
-    } else {
-      console.error('❌ Error en respuesta:', response.message)
     }
   } catch (error) {
-    console.error('❌ Error al cargar hermanos de cuadrilla:', error)
+    console.error('Error al cargar hermanos de cuadrilla:', error)
   }
 }
 
@@ -2693,7 +2679,7 @@ const cambiarTipoBusqueda = (nuevoTipo: 'hermano' | 'cuadrilla' | 'categoria' | 
     datosFormulario.value.receptor_nombre = ''
     datosFormulario.value.receptor_numero_documento = ''
     
-    // ✅ CREAR ARRAY VACÍO PARA PÚBLICO GENERAL
+    // CREAR ARRAY VACÍO PARA PÚBLICO GENERAL
     datosFormulario.value.hermanos_detalles = [{
       id: 'publico_general',
       tipo: 'publico',
@@ -2738,12 +2724,10 @@ const cargarMetodosPago = async () => {
 }
 
 // Métodos para el Paso 3
-
 const prepararDatosPaso3 = () => {
   if (tipoBusqueda.value === 'publico') {
     // Para público general, crear una estructura especial
     datosFormulario.value.detalles_por_hermano = [{
-      // Crear un objeto especial para público general
       id: 'publico_general',
       tipo: 'publico',
       receptor_nombre: datosFormulario.value.receptor_nombre,
@@ -2757,8 +2741,6 @@ const prepararDatosPaso3 = () => {
           observacion: 'Concepto general para público'
         }] : []
     }]
-  
-    console.log('✅ Datos preparados para público general entro al if:', datosFormulario.value)
   } else {
     // Para hermanos, usar la estructura normal
     datosFormulario.value.detalles_por_hermano = hermanosSeleccionadosDetalles.value.map(hermano => ({
@@ -2771,7 +2753,6 @@ const prepararDatosPaso3 = () => {
         observacion: concepto.observacion || ''
       })).filter((concepto: any) => concepto.concepto_id && concepto.precio_unitario > 0)
     }))
-    console.log('✅ Datos preparados para hermanos entro al else:', datosFormulario)
   }
   
   // Calcular totales
@@ -2789,7 +2770,6 @@ const cargarConceptos = async () => {
     
     if (response.success) {
       conceptos.value = response.data || []
-      console.log(`✅ ${conceptos.value.length} conceptos cargados`)
     }
   } catch (error) {
     console.error('Error al cargar conceptos:', error)
@@ -2978,9 +2958,7 @@ const guardarConceptosIndividuales = () => {
 
 // Métodos para el Paso 4
 const formatearFecha = (fecha: string | undefined) => {
-  if (!fecha) return ''
-  const [año, mes, dia] = fecha.split('-')
-  return `${dia}/${mes}/${año}`
+  return formatearFechaUtil(fecha)
 }
 
 const calcularTotalConceptoGeneral = () => {
@@ -3015,17 +2993,13 @@ const obtenerDocumentoHermano = (hermano: any) => {
 }
 
 const obtenerConceptosHermano = (hermano: any) => {
-  console.log('🔍 Verificando conceptos del hermano de la funcion de ObtenerConceptosHermano:', hermano)
   if (hermano.id === 'publico_general') {
     // Para público general, obtener del concepto general
-    console.log('✅ Conceptos del público general estamos en ObtenerConceptosHermano y entro al if porqe es publico:', datosFormulario.value)
     if (datosFormulario.value.hermanos_detalles && datosFormulario.value.hermanos_detalles.length > 0) {
-      console.log('✅  ObtenerConceptosHermano y entro al segundo if porqe es publico y tiene array:', datosFormulario.value)
       return hermano.conceptos
     }
   }
   if (hermano.conceptos && Array.isArray(hermano.conceptos)) {
-    console.log('✅ Conceptos del hermano:', hermano)
     return hermano.conceptos
   }
   return []
@@ -3040,16 +3014,76 @@ const obtenerNombreConcepto = (concepto: any) => {
   return concepto.concepto?.nombre || concepto.nombre || 'Concepto sin nombre'
 }
 
+// Función para preparar datos para la ticketera
+const prepararDatosTicketera = () => {
+  const d = datosFormulario.value
+  
+  // Preparar datos de hermanos para la ticketera
+  const hermanosParaTicketera = datosFormulario.value.hermanos_detalles?.map((hermano: any) => {
+    // Si es público general, preparar datos especiales
+    if (hermano.id === 'publico_general') {
+      return {
+        id: 'publico_general',
+        tipo: 'publico',
+        numero_documento: d.receptor_numero_documento || '',
+        nombres: d.receptor_nombre || 'Público General',
+        apellidos: '',
+        cuadrilla_nombre: 'PÚBLICO GENERAL',
+        conceptos: d.concepto_general ? [{
+          nombre: d.concepto_general.concepto?.nombre || 'Concepto general',
+          cantidad: 1,
+          precio_unitario: d.concepto_general.precio_unitario,
+          total: d.concepto_general.precio_unitario,
+          observacion: 'Concepto general para público'
+        }] : []
+      }
+    }
+    
+    // Para hermanos regulares
+    return {
+      id: hermano.id,
+      numero_documento: hermano.numero_documento || '',
+      nombres: hermano.nombres || '',
+      apellidos: hermano.apellidos || '',
+      cuadrilla_nombre: hermano.cuadrilla_nombre || 'Sin cuadrilla',
+      conceptos: (hermano.conceptos || []).map((concepto: any) => ({
+        nombre: concepto.concepto?.nombre || 'Concepto',
+        cantidad: concepto.cantidad || 1,
+        precio_unitario: concepto.precio_unitario || 0,
+        total: calcularTotalConcepto(concepto),
+        observacion: concepto.observacion || ''
+      }))
+    }
+  }) || []
+
+  return {
+    tipoDocumento: tipoDocumentoNombre.value || 'TICKET - Ticket',
+    serie: d.serie,
+    numero: d.numero,
+    fecha: d.fecha_emision,
+    empresa: 'HERMANDAD SEÑOR DE LOS MILAGROS',
+    ruc: 'RUC: 20123456789',
+    direccion: 'Cercado - Arequipa',
+    telefono: 'Tel: (01) 427-6441',
+    cliente: {
+      nombre: receptorNombre.value,
+      dni: receptorDocumento.value
+    },
+    hermanos: hermanosParaTicketera,
+    subtotal: d.subtotal || 0,
+    totalGeneral: d.total || 0,
+    aplicaIGV: d.aplicaIGV,
+    moneda: d.moneda,
+    metodoPago: metodoPagoNombre.value || 'EFECTIVO'
+  }
+}
+
 const procesarVenta = async () => {
   let ventaData: any = null
-  console.log ("Antes de entrar al try o catch")
+  
   try {
     // Preparar datos nuevamente
-  console.log ('🔍 Esta informacion se pasa antes de preparaDatosPaso3', datosFormulario.value)
-
     prepararDatosPaso3()
-
-    console.log ('🔍 Validando conceptos antes de enviar... esto pasa luego de preaprarDatosPaso3', datosFormulario.value)
 
     // Validación diferente para público general
     let tieneConceptosValidos = false
@@ -3058,7 +3092,6 @@ const procesarVenta = async () => {
       // Para público general, validar de manera diferente
       tieneConceptosValidos = datosFormulario.value.detalles_por_hermano !== null && 
                              datosFormulario.value.total > 0
-      console.log ('✅ Validación para público general:', tieneConceptosValidos)
     } else {
       // Para hermanos, validación normal
       tieneConceptosValidos = datosFormulario.value.detalles_por_hermano?.some((hermano: any) => 
@@ -3075,13 +3108,12 @@ const procesarVenta = async () => {
     if (!tieneConceptosValidos) {
       throw new Error('Debe agregar al menos un concepto válido')
     }
-    console.log ('✅ Logro Pasar la validacion de conceptos despues del trow:', tieneConceptosValidos)
+
     // PREPARAR DETALLES EN FORMATO QUE ESPERA EL BACKEND
     const detallesParaBackend: any[] = []
     
     if (tipoBusqueda.value === 'publico') {
       // Para público general
-      console.log("🔍 Preparando detalles para público general enviando a backend: ", datosFormulario.value.hermanos_detalles)
       datosFormulario.value.hermanos_detalles?.forEach((hermano: any) => {
         hermano.conceptos?.forEach((concepto: any) => {
           detallesParaBackend.push({
@@ -3095,7 +3127,6 @@ const procesarVenta = async () => {
           })
         })
       })
-      console.log ("✅ Detalles preparados para público general: ", detallesParaBackend)
     } else {
       // Para hermanos (lógica existente)
       if (datosFormulario.value.concepto_general) {
@@ -3126,8 +3157,6 @@ const procesarVenta = async () => {
         })
       }
     }
-
-    console.log('📋 Detalles para backend:', detallesParaBackend)
 
     // Preparar datos para el backend
     ventaData = {
@@ -3168,8 +3197,6 @@ const procesarVenta = async () => {
       hermanos_ids: tipoBusqueda.value === 'publico' ? [] : datosFormulario.value.hermanos_ids
     }
 
-    console.log('📤 ENVIANDO AL BACKEND:', JSON.stringify(ventaData, null, 2))
-
     const response: any = await $fetch('/api/ingresos', {
       method: 'POST',
       body: ventaData
@@ -3178,75 +3205,129 @@ const procesarVenta = async () => {
     if (response.success) {
       ingresoCreado.value = response.data
       hermanosActualizados.value = response.data.hermanos_actualizados || 0
-      siguientePaso()
+      
+      // Generar vista previa de la ticketera
+      generarVistaPreviaTicketera()
+      
+      // Avanzar al paso de confirmación
+      pasoActual.value = 4
     } else {
       throw new Error(response.message || 'Error al procesar la venta')
     }
   } catch (error: any) {
-    console.error('❌ Error al procesar venta:', error)
-    if (ventaData) {
-      console.error('📋 Datos enviados:', JSON.stringify(ventaData, null, 2))
-    }
+    console.error('Error al procesar venta:', error)
     alert(error.message || 'Error al procesar la venta. Por favor, intente nuevamente.')
   }
 }
 
-const detallesParaTicketera = computed(() => {
-  if (tipoBusqueda.value === 'publico') {
-    // Para público general
-    if (datosFormulario.value.concepto_general) {
-      return [{
-        descripcion: datosFormulario.value.concepto_general.concepto?.nombre || 'Concepto general',
-        cantidad: 1,
-        precio: datosFormulario.value.concepto_general.precio_unitario,
-        total: datosFormulario.value.concepto_general.precio_unitario
-      }]
-    }
-    return []
-  } else {
-    // Para hermanos (lógica existente)
-    const detalles: any[] = []
-    
-
-    const hermanos_detalles_ticketera = datosFormulario.value.hermanos_detalles.map((hermano: any) => ({
-      id: hermano.id,
-      numero_documento: hermano.numero_documento,
-      nombres: hermano.nombres,
-      apellidos: hermano.apellidos,
-      codigo_hermano: hermano.codigo_hermano,
-      cuadrilla_nombre: hermano.cuadrilla_nombre,
-      categoria_nombre: hermano.categoria_nombre,
-      conceptos: hermano.conceptos ? hermano.conceptos.map((concepto: any) => ({
-        concepto_id: concepto.concepto_id,
-        concepto: concepto.concepto,
-        cantidad: concepto.cantidad || 1,
-        precio_unitario: concepto.precio_unitario,
-        observacion: concepto.observacion,
-        nombre_concepto: concepto.concepto?.nombre || '',
-        codigo_concepto: concepto.concepto?.codigo || ''
-      })) : []
-    }))
-    console.log('📋 Detalles para ticketera:', hermanos_detalles_ticketera)
-    detalles.push({
-      hermanosDetalles: hermanos_detalles_ticketera
-    })
-    return detalles
+// Generar vista previa de la ticketera
+const generarVistaPreviaTicketera = () => {
+  try {
+    const datosTicketera = prepararDatosTicketera()
+    vistaPreviaTicketera.value = generarVistaPreviaHTML('ingreso', datosTicketera)
+  } catch (error) {
+    console.error('Error generando vista previa de ticketera:', error)
+    vistaPreviaTicketera.value = '<div class="text-red-500 p-4">Error generando vista previa del comprobante</div>'
   }
-})
+}
+
+// Imprimir en impresora térmica
+const imprimirTicketeraTermica = async () => {
+  try {
+    imprimiendo.value = true
+    
+    // Preparar datos para la ticketera
+    const datosTicketera = prepararDatosTicketera()
+    
+    // Generar texto para impresión térmica
+    const textoTermica = generarTextoTermica('ingreso', datosTicketera)
+    
+    // Intentar imprimir usando Web Serial API
+    if ('serial' in navigator) {
+      try {
+        // Solicitar permiso para acceder a puerto serial
+        const port = await (navigator as any).serial.requestPort()
+        
+        // Abrir el puerto con la configuración adecuada para impresoras térmicas
+        await port.open({ baudRate: 9600 })
+        
+        // Convertir el texto a Uint8Array
+        const encoder = new TextEncoder()
+        const data = encoder.encode(textoTermica)
+        
+        // Escribir en el puerto serial
+        const writer = port.writable.getWriter()
+        await writer.write(data)
+        writer.release()
+        
+        // Cerrar el puerto
+        await port.close()
+        
+        alert('Impresión enviada a la impresora térmica')
+      } catch (serialError) {
+        console.warn('Error usando Web Serial API:', serialError)
+        
+        // Fallback: Crear archivo .txt para impresión manual
+        const blob = new Blob([textoTermica], { type: 'text/plain;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `ticketera-${datosFormulario.value.serie}-${datosFormulario.value.numero}.txt`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        URL.revokeObjectURL(url)
+        
+        alert('Se descargó el archivo para impresión térmica. Abra el archivo .txt y envíelo a la impresora.')
+      }
+    } else {
+      // Fallback para navegadores sin Web Serial API
+      const blob = new Blob([textoTermica], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ticketera-${datosFormulario.value.serie}-${datosFormulario.value.numero}.txt`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      
+      alert('Se descargó el archivo para impresión térmica. Abra el archivo .txt y envíelo a la impresora.')
+    }
+  } catch (error) {
+    console.error('Error al imprimir:', error)
+    alert('Error al generar archivo de impresión térmica: ' + error)
+  } finally {
+    imprimiendo.value = false
+  }
+}
+
+// Descargar PDF
+const descargarPDF = async () => {
+  try {
+    const datosTicketera = prepararDatosTicketera()
+    const nombre = `ingreso-${datosFormulario.value.serie}-${datosFormulario.value.numero}.pdf`
+    await descargarPDFEngine('ingreso', datosTicketera, nombre)
+  } catch (error) {
+    console.error('Error descargando PDF:', error)
+    alert('Error al descargar PDF: ' + error)
+  }
+}
 
 // Métodos para el Paso 5
 const verDocumento = () => {
-  navigateTo(`/ingresos/${ingresoCreado.value.id}`)
-}
-
-const imprimirComprobante = () => {
-  window.open(`/ingresos/${ingresoCreado.value.id}/imprimir`, '_blank')
+  if (ingresoCreado.value) {
+    navigateTo(`/ingresos/${ingresoCreado.value.id}`)
+  } else {
+    alert('No se ha generado el ingreso aún')
+  }
 }
 
 const reiniciar = () => {
   pasoActual.value = 0
   ingresoCreado.value = null
   requiereAprobacion.value = false
+  vistaPreviaTicketera.value = ''
   datosFormulario.value = {
     tipo_documento_id: '',
     serie: '',
@@ -3337,3 +3418,31 @@ onMounted(() => {
   cargarConceptos()
 })
 </script>
+
+<style scoped>
+/* Estilos para la vista previa de la ticketera */
+.ticketera-preview {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.2;
+  background: white;
+  padding: 15px;
+  border: 1px solid #ccc;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.ticketera-preview :deep(.ticketera-unificada) {
+  font-family: 'Courier New', monospace !important;
+}
+
+.ticketera-preview :deep(.ticketera-empresa) {
+  font-size: 14px !important;
+  font-weight: bold !important;
+}
+
+.ticketera-preview :deep(.ticketera-titulo) {
+  font-weight: bold !important;
+  font-size: 12px !important;
+}
+</style>

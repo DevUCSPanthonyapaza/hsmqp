@@ -451,33 +451,20 @@ const obtenerComentariosPaso = async (documentoId: string, pasoId: string) => {
   }
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /**
  * Obtener tipos de anexos por tipo de documento
  */
-const obtenerTiposAnexosPorTipoDocumento = async (documentoTipoId: string) => {
+const obtenerTiposDocumentos = async () => {
   try {
     const response = await $fetch<{
       success: boolean;
       data: any[];
       total: number;
       message?: string;
-    }>(`/api/secretaria/documentos-tipos/${documentoTipoId}/anexos`, {
+    }>(`/api/secretaria/documentos-tipos/tipo-doc`, {
       method: 'GET'
     });
-
+    console.log('Respuesta de obtenerTiposDocumentos:',response);
     if (!response.success) {
       throw new Error(response.message || 'Error al obtener tipos de anexos');
     }
@@ -491,44 +478,48 @@ const obtenerTiposAnexosPorTipoDocumento = async (documentoTipoId: string) => {
   /**
    * Obtener todos los documentos con filtros
    */
-  const obtenerDocumentos = async (filtros?: {
-    estado?: string;
-    prioridad?: string;
-    documento_tipo_id?: string;
-    fecha_desde?: string;
-    fecha_hasta?: string;
-    folio?: string;
-    page?: number;
-    limit?: number;
-    incluir_detalles?: boolean;
-  }) => {
-    loading.value = true;
-    error.value = null;
+const obtenerDocumentos = async (filtros?: {
+  estado?: string;
+  prioridad?: string;
+  documento_tipo_id?: string;
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  folio?: string;
+  page?: number;
+  limit?: number;
+  incluir_detalles?: boolean;
+}) => {
+  loading.value = true;
+  error.value = null;
 
-    try {
-      const response = await $fetch<{
-        success: boolean;
-        data: any[];
-        pagination?: any;
-        message?: string;
-      }>('/api/secretaria/documentos', {
-        method: 'GET',
-        params: filtros
-      });
-
-      if (!response.success) {
-        throw new Error(response.message || 'Error al obtener documentos');
+  try {
+    const response = await $fetch<{
+      success: boolean;
+      data: any[];
+      pagination?: any;
+      message?: string;
+    }>('/api/secretaria/documentos', {
+      method: 'GET',
+      params: {
+        ...filtros,
+        page: filtros?.page || 1,
+        limit: filtros?.limit || 10
       }
+    });
 
-      return response;
-    } catch (err) {
-      error.value = err as Error;
-      console.error('Error en obtenerDocumentos:', err);
-      throw err;
-    } finally {
-      loading.value = false;
+    if (!response.success) {
+      throw new Error(response.message || 'Error al obtener documentos');
     }
-  };
+
+    return response;
+  } catch (err) {
+    error.value = err as Error;
+    console.error('Error en obtenerDocumentos:', err);
+    throw err;
+  } finally {
+    loading.value = false;
+  }
+};
 
   /**
    * Obtener un documento por ID
@@ -1062,6 +1053,56 @@ const obtenerSolicitudesDocumento = async (documentoId: string) => {
 };
 
 /**
+ * Generar reporte de un documento
+ */
+const generarReporteDocumento = async (documentoId: string, formato = 'pdf') => {
+  try {
+    console.log(`📤 Solicitando generación de reporte para documento: ${documentoId}, formato: ${formato}`)
+    
+    const response = await $fetch(`/api/secretaria/documentos/${documentoId}/generar-reporte`, {
+      method: 'POST',
+      body: {
+        formato,
+        fecha_generacion: new Date().toISOString()
+      },
+      responseType: formato === 'pdf' ? 'blob' : 'json'
+    })
+
+    console.log('✅ Respuesta recibida del servidor')
+
+    // Si es PDF, manejar la descarga del blob
+    if (formato === 'pdf' && response instanceof Blob) {
+      console.log('📥 Descargando PDF...')
+      const url = window.URL.createObjectURL(response)
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `reporte-documento-${documentoId}-${Date.now()}.pdf`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+      console.log('✅ PDF descargado exitosamente')
+      
+      return { 
+        success: true, 
+        message: 'PDF descargado exitosamente',
+        tipo: 'pdf'
+      }
+    }
+
+    // Si es HTML, devolver el contenido
+    return {
+      success: true,
+      data: response,
+      tipo: 'html'
+    }
+  } catch (error: any) {
+    console.error('❌ Error al generar reporte del documento:', error)
+    throw error
+  }
+};
+
+/**
  * Completar una solicitud (marcar como leída)
  */
 const completarSolicitud = async (documentoId: string, solicitudId: string) => {
@@ -1091,6 +1132,7 @@ const completarSolicitud = async (documentoId: string, solicitudId: string) => {
 
     // Métodos principales
     obtenerDocumentos,
+    obtenerTiposDocumentos,
     obtenerDocumentoPorId,
     crearDocumento,
     actualizarDocumento,
@@ -1132,6 +1174,7 @@ const completarSolicitud = async (documentoId: string, solicitudId: string) => {
     // Nuevos métodos para solicitudes
     obtenerSolicitudesDocumento,
     completarSolicitud,
+    generarReporteDocumento,
 
     cambiarEstadoDocumento: (id: string, estado: Documento['estado']) => 
       actualizarDocumento(id, { estado })

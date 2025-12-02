@@ -16,13 +16,19 @@
             </button>
           </div>
           
-          <div class="flex items-center gap-4">
-            <div class="flex items-center gap-2 bg-purple-50 px-4 py-2 rounded-lg">
-              <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
-                <span class="text-white font-bold text-sm">HM</span>
-              </div>
-            </div>
-          </div>
+         <!-- BOTÓN EDITAR AÑADIDO AQUÍ -->
+      <div class="flex items-center gap-3">
+        <button
+          v-if="puedeEditar"
+          @click="editarEvento"
+          class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          Editar Evento
+        </button>
+      </div>
         </div>
       </div>
     </header>
@@ -48,13 +54,13 @@
       <!-- Event Data -->
       <div v-else-if="event" class="space-y-8">
         <!-- Encabezado del Evento Mejorado -->
-        <div class="bg-gradient-to-br from-purple-500 via-purple-600 to-purple-800 rounded-2xl shadow-xl text-white overflow-hidden mb-8 relative">
-          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/30 via-transparent to-transparent"></div>
+        <div class="bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 rounded-2xl shadow-xl text-white overflow-hidden mb-8 relative">
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent"></div>
 
           <div class="p-6 md:p-8">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div class="flex-1">
-                <div class="text-gray-900 inline-flex items-center gap-2 bg-gray-200 bg-opacity-20 backdrop-blur-sm px-3 py-1 rounded-full text-sm mb-4">
+                <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-sm mb-4">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                   </svg>
@@ -63,15 +69,15 @@
                 <h1 class="text-2xl md:text-3xl font-bold mb-2">{{ event.title }}</h1>
                 <p class="text-purple-100 text-base md:text-lg max-w-3xl">{{ event.description }}</p>
               </div>
-              <div class="flex items-center gap-3 bg-gray-200 bg-opacity-15 backdrop-blur-sm rounded-xl p-4">
+              <div class="flex items-center gap-3 bg-white/15 backdrop-blur-sm rounded-xl p-4">
                 <div class="text-center">
-                  <div class="text-xl md:text-2xl font-bold text-gray-900">{{ event.attendees || 0 }}</div>
-                  <div class="text-xs md:text-sm text-purple-500">Asistentes</div>
+                  <div class="text-xl md:text-2xl font-bold">{{ event.attendees || 0 }}</div>
+                  <div class="text-xs md:text-sm text-purple-200">Asistentes</div>
                 </div>
                 <div class="h-10 w-px bg-purple-300"></div>
                 <div class="text-center">
-                  <div class="text-xl md:text-2xl font-bold text-gray-900">{{ event.capacity }}</div>
-                  <div class="text-xs md:text-sm text-purple-500">Capacidad</div>
+                  <div class="text-xl md:text-2xl font-bold">{{ event.capacity }}</div>
+                  <div class="text-xs md:text-sm text-purple-200">Capacidad</div>
                 </div>
               </div>
             </div>
@@ -83,9 +89,7 @@
           <div class="lg:col-span-2 space-y-6">
             <!-- Detalles del Evento Mejorado -->
             <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-              <div class="bg-gradient-to-br from-purple-500 via-purple-600 to-purple-800 px-4 md:px-6 py-6 shadow-xl text-white overflow-hidden mb-8 relative">
-                <div class="relative inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/30 via-transparent to-transparent"></div>
-
+              <div class="bg-gradient-to-br from-purple-600 to-purple-700 px-6 py-4">
                 <h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -93,8 +97,8 @@
                   Detalles del Evento
                 </h2>
               </div>
-              <div class="p-4 md:p-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+              <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div class="space-y-4">
                     <div class="flex items-start gap-3">
                       <div class="bg-purple-50 p-2 rounded-lg">
@@ -140,7 +144,7 @@
                       </div>
                       <div>
                         <h3 class="font-semibold text-gray-900">Organizador</h3>
-                        <p class="text-gray-600">{{ event.organizer.name }}</p>
+                        <p class="text-gray-600 uppercase">{{ event.organizer.name }}</p>
                         <p class="text-sm text-blue-600 mt-1">{{ event.organizer.role }}</p>
                       </div>
                     </div>
@@ -182,9 +186,7 @@
 
             <!-- Asistentes Confirmados con Filtros -->
             <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-              <div class="bg-gradient-to-br from-yellow-500 via-yellow-500 to-yellow-400 px-4 md:px-6 py-6 shadow-xl text-white overflow-hidden mb-8 relative">
-                <div class="relative inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/30 via-transparent to-transparent"></div>
-
+              <div class="bg-gradient-to-br from-amber-500 to-amber-600 px-6 py-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -199,18 +201,18 @@
                       v-for="filter in filters" 
                       :key="filter.id"
                       @click="toggleFilter(filter.id)"
-                      class="px-3 py-1 rounded-full text-sm bg-gray-200 font-medium transition-all"
+                      class="px-3 py-1 rounded-full text-sm font-medium transition-all"
                       :class="activeFilters.includes(filter.id) 
                         ? 'bg-white text-amber-700 shadow-sm' 
-                        : 'bg-gray-100 bg-opacity-20 text-black hover:bg-opacity-30'"
+                        : 'bg-white/20 text-white hover:bg-white/30'"
                     >
-                      {{ filter.label }}
+                      {{ filter.nombre }}
                     </button>
                   </div>
                 </div>
               </div>
               
-              <div class="p-4 md:p-6">
+              <div class="p-6">
                 <!-- Estadísticas Rápidas -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                   <div class="bg-purple-50 p-3 rounded-lg text-center">
@@ -234,18 +236,32 @@
                 <!-- Lista de Asistentes -->
                 <div v-if="filteredAttendees.length > 0" class="space-y-3">
                   <div v-for="attendee in filteredAttendees" :key="attendee.id" 
-                    class="flex items-center gap-4 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                    class="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                     <div class="w-10 h-10 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
                       {{ getInitials(attendee.name) }}
                     </div>
                     <div class="flex-1 min-w-0">
-                      <h3 class="font-semibold text-gray-900 truncate">{{ attendee.name }}</h3>
-                      <p class="text-sm text-gray-600 truncate">{{ attendee.role }}</p>
+                      <h3 class="font-semibold text-gray-900 truncate">{{ attendee.name }} {{ attendee.apellidos }}</h3>
+                      <div class="flex flex-wrap gap-2 mt-1">
+                        <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">{{ attendee.role }}</span>
+                        <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">DNI: {{ attendee.dni }}</span>
+                        <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Código: {{ attendee.codigo }}</span>
+                      </div>
                     </div>
                     <div class="text-right hidden sm:block">
                       <div class="text-xs text-gray-500">Confirmado el</div>
                       <div class="text-sm font-medium text-gray-900">{{ formatShortDate(attendee.confirmedAt) }}</div>
                     </div>
+
+                    <button 
+                      @click="confirmDeleteAttendee(attendee.id, `${attendee.name} ${attendee.apellidos}`)"
+                      class=" text-red-600 hover:bg-red-50 rounded-lg"
+                      title="Eliminar asistencia"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                      </svg>
+                    </button>
                   </div>
                 </div>
                 <div v-else class="text-center py-8">
@@ -261,12 +277,10 @@
           <div class="space-y-6">
             <!-- Información Adicional Mejorada -->
             <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-              <div class="bg-gradient-to-br from-purple-500 via-purple-600 to-purple-800 px-4 md:px-6 py-6 shadow-xl text-white overflow-hidden mb-8 relative">
-                <div class="relative inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/30 via-transparent to-transparent"></div>
-
+              <div class="bg-gradient-to-br from-purple-600 to-purple-700 px-6 py-4">
                 <h2 class="text-lg md:text-xl font-bold text-white">Información del Evento</h2>
               </div>
-              <div class="p-4 md:p-6 space-y-4">
+              <div class="p-6 space-y-4">
                 <div>
                   <h3 class="font-semibold text-gray-900 mb-2">Código del Evento</h3>
                   <div class="bg-purple-50 p-3 rounded-lg font-mono text-purple-800 text-sm">{{ event.code }}</div>
@@ -296,10 +310,10 @@
 
             <!-- Estadísticas Mejoradas -->
             <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-              <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-4 md:px-6 py-4">
+              <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
                 <h2 class="text-lg md:text-xl font-bold text-white">Estadísticas</h2>
               </div>
-              <div class="p-4 md:p-6 space-y-4">
+              <div class="p-6 space-y-4">
                 <div class="flex justify-between items-center">
                   <span class="text-gray-700 text-sm">Capacidad utilizada</span>
                   <span class="font-semibold text-gray-900">{{ calculateCapacityPercentage() }}%</span>
@@ -342,15 +356,15 @@
                 </div>
               </div>
             </div>
-            
-            <!-- Acciones Rápidas Simplificadas -->
+
+            <!-- Acciones Rápidas -->
             <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-              <div class="bg-gradient-to-r from-green-500 to-green-600 px-4 md:px-6 py-4">
+              <div class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4">
                 <h2 class="text-lg md:text-xl font-bold text-white">Acciones Rápidas</h2>
               </div>
-              <div class="p-4 md:p-6 space-y-3">
+              <div class="p-6 space-y-3">
                 <button 
-                  @click="shareEvent"
+                  @click="openShareModal"
                   class="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white py-2 px-4 rounded-lg font-medium transition-all text-sm"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -359,26 +373,55 @@
                   Compartir Evento
                 </button>
                 
-                <button 
-                  @click="exportAttendees"
-                  class="w-full flex items-center justify-center gap-2 bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 rounded-lg font-medium transition-all text-sm"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                  </svg>
-                  Exportar Lista
-                </button>
+                <!-- Botón de Exportar Mejorado -->
+                <div class="relative">
+                  <button 
+                    @click="mostrarOpcionesExport = !mostrarOpcionesExport"
+                    class="w-full flex items-center justify-center gap-2 bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 rounded-lg font-medium transition-all text-sm"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Exportar Lista
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </button>
 
-                <!-- Escanear QR para asistencia -->
-                <button 
-                  @click="openQRScanner"
-                  class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg font-medium transition-all text-sm"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                  </svg>
-                  Registrar Asistencia
-                </button>
+                  <!-- Dropdown de opciones de exportación -->
+                  <div 
+                    v-if="mostrarOpcionesExport" 
+                    class="absolute bottom-full left-0 mb-2 w-full bg-white rounded-lg shadow-lg border border-gray-200 z-10"
+                  >
+                    <div class="py-1">
+                      <button
+                        @click="exportarAsistentes('excel')"
+                        class="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                      >
+                        <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Exportar a Excel
+                      </button>
+                      <button
+                        @click="exportarAsistentes('pdf')"
+                        class="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                      >
+                        <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Exportar a PDF
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Overlay para cerrar el dropdown -->
+                <div 
+                  v-if="mostrarOpcionesExport" 
+                  class="fixed inset-0 z-0" 
+                  @click="mostrarOpcionesExport = false"
+                ></div>
               </div>
             </div>
           </div>
@@ -404,6 +447,17 @@
         </div>
       </div>
     </main>
+
+    <!-- Botón Flotante para Registrar Asistencia -->
+    <button
+      @click="openQRScanner"
+      class="fixed bottom-6 right-6 z-40 w-14 h-14 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-xl"
+      title="Registrar Asistencia"
+    >
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+    </button>
 
     <!-- Modal QR Scanner con Cámara Real -->
     <div v-if="showQRScanner" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -624,21 +678,6 @@
                 {{ flashOn ? 'Apagar Flash' : 'Encender Flash' }}
               </button>
             </div>
-            
-            <!-- Simulación de códigos QR para testing -->
-            <div class="space-y-2">
-              <p class="text-xs text-gray-500 mb-2">Códigos de prueba (si la cámara falla):</p>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <button 
-                  v-for="testCode in testQRCodes" 
-                  :key="testCode.id"
-                  @click="simulateQRScan(testCode.qrCode)"
-                  class="px-3 py-1 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded text-xs font-medium transition-colors"
-                >
-                  {{ testCode.name }}
-                </button>
-              </div>
-            </div>
           </div>
 
           <!-- Entrada manual para respaldo -->
@@ -767,6 +806,96 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal para Compartir Evento -->
+    <div v-if="showShareModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl max-w-md w-full p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-semibold">Compartir Evento</h3>
+          <button @click="closeShareModal" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Enlace del evento:
+            </label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                :value="eventLink"
+                readonly
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50"
+                ref="linkInput"
+              >
+              <button
+                @click="copyLink"
+                class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                Copiar
+              </button>
+            </div>
+          </div>
+          
+          <div v-if="copied" class="bg-green-50 border border-green-200 rounded-lg p-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+              </svg>
+              <span class="text-sm text-green-700 font-medium">Enlace copiado al portapapeles</span>
+            </div>
+          </div>
+          
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">📱</div>
+              <div>
+                <p class="text-sm text-blue-700 font-medium">Compartir en redes sociales</p>
+                <p class="text-xs text-blue-600">Comparte este evento con otros hermanos</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex justify-center gap-4 pt-2">
+            <button
+              @click="shareOnWhatsApp"
+              class="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893 0-3.18-1.262-6.17-3.553-8.416"/>
+              </svg>
+              WhatsApp
+            </button>
+            
+            <button
+              @click="shareOnFacebook"
+              class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+              Facebook
+            </button>
+          </div>
+        </div>
+        
+        <div class="mt-6">
+          <button 
+            @click="closeShareModal"
+            class="w-full bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg font-medium transition-all"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -782,6 +911,8 @@ interface Attendee {
   id: string;
   name: string;
   role: string;
+  dni: string;
+  codigo: string;
   confirmedAt: string;
   colegiado_id?: string;
 }
@@ -806,10 +937,9 @@ interface Event {
   requirements: string[];
 }
 
-interface Filter {
-  id: string;
-  label: string;
-  condition: (attendee: Attendee) => boolean;
+interface Categoria {
+  id: number
+  nombre: string
 }
 
 interface RoleDistribution {
@@ -828,16 +958,24 @@ interface HermanoVerificado {
   estado_display: string;
   foto_perfil?: string;
   descripcion_estado: string;
+  estado_tipo: string;
 }
-
+const { user: usuarioActual, hasRole } = useAuth()
 // Route and State
 const route = useRoute();
+const router = useRouter()
 const eventId = route.params.id as string;
 
 // Estado reactivo
 const event = ref<Event | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
+const eliminandoAsistencia = ref(false)
+
+const { exportEventAttendeesToExcel, exportEventAttendeesToPDF } = useExport()
+// Estado para controlar el dropdown de exportación
+const mostrarOpcionesExport = ref(false)
+const exportando = ref(false)
 
 // Estados para el escaneo QR
 const showQRScanner = ref(false)
@@ -854,36 +992,52 @@ const currentCameraId = ref<string | null>(null)
 const hermanoVerificado = ref<HermanoVerificado | null>(null)
 const qrCodeEscaneado = ref<string>('')
 
+// Estados para el modal de compartir
+const showShareModal = ref(false)
+const copied = ref(false)
+const linkInput = ref<HTMLInputElement | null>(null)
+
 // Referencia al escáner
 let html5QrcodeScanner: any = null
 
 // Filtros para la lista de asistentes
 const activeFilters = ref<string[]>([]);
 
-const filters: Filter[] = [
-  { id: 'cargadores', label: 'Cargadores', condition: (a) => a.role.includes('Cargador') },
-  { id: 'saumadores', label: 'Saumadores', condition: (a) => a.role.includes('Saumador') },
-  { id: 'cantoras', label: 'Cantoras', condition: (a) => a.role.includes('Cantora') },
-  { id: 'diputados', label: 'Diputados', condition: (a) => a.role.includes('Diputado') },
-  { id: 'recientes', label: 'Recientes', condition: (a) => {
-    const confirmedDate = new Date(a.confirmedAt);
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    return confirmedDate > weekAgo;
-  }}
-];
+const filters = ref<Categoria[]>([])
 
-// Códigos QR de prueba
-const testQRCodes = [
-  { id: 1, name: 'Hermano 1', qrCode: 'HERMANO-1' },
-  { id: 2, name: 'Hermano 2', qrCode: 'HERMANO-2' },
-  { id: 3, name: 'Hermano Duplicado', qrCode: 'HERMANO-1' }, // Para probar duplicados
-  { id: 4, name: 'Hermano Inexistente', qrCode: 'HERMANO-999' },
-  { id: 5, name: 'Hermano Suspendido', qrCode: 'HERMANO-3' }
-]
+// En las computed properties (después de puedeAvanzar)
+const puedeEditar = computed(() => {
+  if (!usuarioActual.value) return false
+  
+  // Solo secretaría puede editar y solo en estados específicos
+  const rol = usuarioActual.value.role.name.toLowerCase()
+  console.log(`🔍 Verificando permisos de edición para rol: ${rol}`)
+  return rol === 'secretaria' || rol === 'superadministrador'
+})
+
+// En los métodos, reemplaza el método editarDocumento existente:
+const editarEvento = async () => {
+
+  if (!event.value || !puedeEditar.value) {
+    alert('No tienes permisos para editar este evento en su estado actual')
+    return
+  }
+  try {
+    // Navegar a la página de edición
+    await router.push(`/eventos/${event.value.id}/editar`)
+  } catch (error: any) {
+    console.error('❌ Error navegando a edición:', error)
+    alert('❌ Error al intentar editar el evento: ' + error.message)
+  }
+}
 
 // Estados permitidos para registro
 const estadosPermitidos = ['HABILITADO', 'LICENCIA']
+
+// Computed para el enlace del evento
+const eventLink = computed(() => {
+  return window.location.href;
+});
 
 // Cargar datos del evento
 const loadEventData = async () => {
@@ -902,87 +1056,23 @@ const loadEventData = async () => {
   } catch (err: any) {
     console.error('Error loading event:', err);
     error.value = err.message || 'Error de conexión al cargar el evento';
-    
-    // Datos de ejemplo como fallback
-    event.value = {
-      id: eventId,
-      title: 'Procesión del Señor de los Milagros - Recorrido Central',
-      description: 'Procesión anual en honor al Señor de los Milagros por las calles del centro histórico.',
-      fullDescription: 'La procesión del Señor de los Milagros es la manifestación de fe más importante de nuestra hermandad. Este año recorreremos las principales calles del centro histórico, partiendo desde nuestra sede hacia la Plaza de Armas, con paradas en los templos más significativos de la ciudad. Todos los hermanos están invitados a participar portando la sagrada imagen y acompañando en oración.',
-      date: '2023-10-28',
-      startTime: '15:00',
-      endTime: '19:30',
-      location: 'Sede Central de la Hermandad',
-      locationType: 'Recorrido procesional',
-      organizer: {
-        name: 'Hermano Mayor Carlos Rodríguez',
-        role: 'Hermano Mayor',
-        contact: 'carlos.rodriguez@hermandad.com'
-      },
-      status: 'confirmed',
-      category: 'Procesión',
-      capacity: 200,
-      attendees: 167,
-      attendeesList: [
-        {
-          id: '1',
-          name: 'María González',
-          role: 'Cargadora',
-          confirmedAt: '2023-10-15'
-        },
-        {
-          id: '2',
-          name: 'José López',
-          role: 'Saumador',
-          confirmedAt: '2023-10-16'
-        },
-        {
-          id: '3',
-          name: 'Ana Martínez',
-          role: 'Cantora',
-          confirmedAt: '2023-10-14'
-        },
-        {
-          id: '4',
-          name: 'Roberto Silva',
-          role: 'Diputado de tramo',
-          confirmedAt: '2023-10-17'
-        },
-        {
-          id: '5',
-          name: 'Luisa Fernández',
-          role: 'Cargadora',
-          confirmedAt: '2023-10-18'
-        },
-        {
-          id: '6',
-          name: 'Miguel Ángel Torres',
-          role: 'Saumador',
-          confirmedAt: '2023-10-12'
-        },
-        {
-          id: '7',
-          name: 'Carmen Ruiz',
-          role: 'Cantora',
-          confirmedAt: '2023-10-19'
-        },
-        {
-          id: '8',
-          name: 'Javier Mendoza',
-          role: 'Diputado de tramo',
-          confirmedAt: '2023-10-11'
-        }
-      ],
-      code: 'PROC-2023-028',
-      requirements: [
-        'Túnica morada oficial',
-        'Credencial de hermano',
-        'Mascarilla (opcional)',
-        'Agua para hidratación'
-      ]
-    };
+    event.value = {};
   } finally {
     loading.value = false;
+  }
+};
+
+// Cargar datos de filtro para categorias
+const loadCategoryFilterData = async () => {
+  try {
+    const res = await $fetch<any>('/api/hermanos/filtros')
+    console.log('Category filter data loaded:', res);
+    if (res?.success) {
+      filters.value = res.data.categorias || []
+      console.log('Filters set:', filters.value);
+    }
+  } catch (err: any) {
+    console.error('Error loading category filters:', err);
   }
 };
 
@@ -1002,11 +1092,117 @@ const filteredAttendees = computed(() => {
   
   return event.value.attendeesList.filter(attendee => {
     return activeFilters.value.some(filterId => {
-      const filter = filters.find(f => f.id === filterId);
-      return filter ? filter.condition(attendee) : false;
+      const filter = filters.value.find(f => f.id === filterId);
+      // Asumiendo que el role del attendee coincide con el nombre de la categoría
+      console.log('Filtrando asistente:', attendee.name, 'con rol:', attendee.role, 'usando filtro:', filter);
+      return filter ? attendee.role.includes(filter.nombre) : false;
     });
   });
 });
+
+// Método para exportar asistentes
+const exportarAsistentes = async (formato: 'excel' | 'pdf') => {
+  if (!event.value || !event.value.attendeesList || event.value.attendeesList.length === 0) {
+    alert('No hay asistentes para exportar')
+    return
+  }
+
+  exportando.value = true
+  mostrarOpcionesExport.value = false
+
+  try {
+    const asistentesData = event.value.attendeesList.map(attendee => ({
+      id: attendee.id,
+      name: attendee.name,
+      role: attendee.role,
+      dni: attendee.dni,
+      codigo: attendee.codigo,
+      confirmedAt: attendee.confirmedAt,
+      colegiado_id: attendee.colegiado_id,
+      eventTitle: event.value?.title,
+      eventDate: event.value?.date,
+      eventLocation: event.value?.location
+    }))
+
+    const eventInfo = {
+      title: event.value.title,
+      description: event.value.description,
+      date: event.value.date,
+      startTime: event.value.startTime,
+      endTime: event.value.endTime,
+      location: event.value.location,
+      locationType: event.value.locationType,
+      organizer: event.value.organizer,
+      capacity: event.value.capacity,
+      code: event.value.code,
+      category: event.value.category
+    }
+
+    const filename = `asistentes_${event.value.code}_${new Date().toISOString().split('T')[0]}`
+
+    let success = false
+    if (formato === 'excel') {
+      success = exportEventAttendeesToExcel(asistentesData, eventInfo, filename)
+    } else {
+      success = exportEventAttendeesToPDF(asistentesData, eventInfo, filename)
+    }
+
+    if (!success) {
+      alert('Error al exportar los datos. Intente nuevamente.')
+    }
+  } catch (error) {
+    console.error('Error en exportación:', error)
+    alert('Error al exportar los datos.')
+  } finally {
+    exportando.value = false
+  }
+}
+
+// Métodos para el modal de compartir
+const openShareModal = () => {
+  showShareModal.value = true
+  copied.value = false
+}
+
+const closeShareModal = () => {
+  showShareModal.value = false
+  copied.value = false
+}
+
+const copyLink = async () => {
+  try {
+    await navigator.clipboard.writeText(eventLink.value)
+    copied.value = true
+    
+    // Resetear el estado después de 3 segundos
+    setTimeout(() => {
+      copied.value = false
+    }, 3000)
+  } catch (err) {
+    console.error('Error al copiar el enlace:', err)
+    // Fallback para navegadores que no soportan clipboard API
+    if (linkInput.value) {
+      linkInput.value.select()
+      document.execCommand('copy')
+      copied.value = true
+      
+      setTimeout(() => {
+        copied.value = false
+      }, 3000)
+    }
+  }
+}
+
+const shareOnWhatsApp = () => {
+  const text = `Te invito al evento: ${event.value?.title}\n\n${eventLink.value}`
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`
+  window.open(url, '_blank')
+}
+
+const shareOnFacebook = () => {
+  const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(eventLink.value)}`
+  window.open(url, '_blank')
+}
 
 // Métodos para el escaneo QR
 const openQRScanner = async () => {
@@ -1173,13 +1369,15 @@ const buscarPorCodigo = async () => {
     if (response.success) {
       hermanoVerificado.value = response.data
       qrCodeEscaneado.value = codigoHermano.value
-      
+      const estadoActualHermano = hermanoVerificado.value.estado_tipo || 'NO_DEFINIDO'
+      console.log('Hermano verificado:', hermanoVerificado.value, 'Estado:', estadoActualHermano)
+     
       // Verificar si el estado del hermano permite registro
-      if (estadosPermitidos.includes(hermanoVerificado.value.estado_tipo)) {
+      if (estadosPermitidos.includes(estadoActualHermano)) {
         scanStatus.value = 'hermano_verificado'
       } else {
         scanStatus.value = 'estado_no_permitido'
-        scanError.value = `Hermano ${hermanoVerificado.value.estado_tipo.toLowerCase()}. ${hermanoVerificado.value.descripcion_estado}`
+        scanError.value = `Hermano ${estadoActualHermano.toLowerCase()}`
       }
     } else {
       scanStatus.value = 'error'
@@ -1214,14 +1412,17 @@ const buscarPorDNI = async () => {
       hermanoVerificado.value = response.data
       qrCodeEscaneado.value = hermanoVerificado.value.codigo
       console.log('Hermano verificado:', hermanoVerificado.value, hermanoVerificado.value.estado)
+      
+      const estadoActualHermano = hermanoVerificado.value.estado_tipo || 'NO_DEFINIDO'
+      console.log('Estado actual del hermano:', estadoActualHermano)
       // Verificar si el estado del hermano permite registro
-      if (estadosPermitidos.includes(hermanoVerificado.value.estado_tipo)) {
-        console.log('Estado permitido para registro', hermanoVerificado.value.estado)
+      if (estadosPermitidos.includes(estadoActualHermano)) {
+        console.log('Estado permitido para registro', estadoActualHermano)
         scanStatus.value = 'hermano_verificado'
       } else {
         scanStatus.value = 'estado_no_permitido'
-        console.log('Estado no permitido:', hermanoVerificado.value.estado_tipo)
-        scanError.value = `Hermano ${hermanoVerificado.value.estado_display.toLowerCase()}. ${hermanoVerificado.value.descripcion_estado}`
+        console.log('Estado no permitido:', estadoActualHermano)
+        scanError.value = `Hermano ${hermanoVerificado.value.estado_display.toLowerCase()}`
       }
     } else {
       scanStatus.value = 'error'
@@ -1257,13 +1458,16 @@ const verificarHermano = async (qrCode: string) => {
     console.log('Respuesta de verificación del hermano:', response)
     if (response.success) {
       hermanoVerificado.value = response.data
-      
+      const estadoActualHermano = hermanoVerificado.value.estado_tipo || 'NO_DEFINIDO'
+      console.log('Hermano verificado:', hermanoVerificado.value, 'Estado:', estadoActualHermano)
       // Verificar si el estado del hermano permite registro
-      if (estadosPermitidos.includes(hermanoVerificado.value.estado_tipo)) {
+      if (estadosPermitidos.includes(estadoActualHermano)) {
         scanStatus.value = 'hermano_verificado'
+        console.log('Estado permitido para registro')
       } else {
         scanStatus.value = 'estado_no_permitido'
-        scanError.value = `Hermano ${hermanoVerificado.value.estado_tipo.toLowerCase()}. ${hermanoVerificado.value.descripcion_estado}`
+        scanError.value = `Hermano ${estadoActualHermano.toLowerCase()}. ${hermanoVerificado.value.descripcion_estado}`
+        console.log('Estado no permitido:', estadoActualHermano)
       }
     } else {
       scanStatus.value = 'error'
@@ -1353,6 +1557,38 @@ const confirmarRegistroAsistencia = async () => {
         initQRScanner()
       }
     }, 3000)
+  }
+}
+
+// MÉTODOS PARA ELIMINAR ASISTENTES - AGREGAR ESTAS FUNCIONES
+const confirmDeleteAttendee = async (asistenciaId: string, nombreHermano: string) => {
+  if (confirm(`¿Estás seguro de que deseas eliminar la asistencia de ${nombreHermano}? Esta acción no se puede deshacer.`)) {
+    await deleteAttendee(asistenciaId, nombreHermano)
+  }
+}
+
+const deleteAttendee = async (asistenciaId: string, nombreHermano: string) => {
+  eliminandoAsistencia.value = true
+  
+  try {
+    const response = await $fetch(`/api/eventos/asistencias/${asistenciaId}`, {
+      method: 'DELETE'
+    })
+    
+    if (response.success) {
+      // Mostrar mensaje de éxito
+      useToast().success('Asistencia eliminada', `La asistencia de ${nombreHermano} ha sido eliminada correctamente`)
+      
+      // Recargar los datos del evento para actualizar la lista
+      await loadEventData()
+    } else {
+      useToast().error('Error al eliminar', response.message || 'No se pudo eliminar la asistencia')
+    }
+  } catch (error: any) {
+    console.error('Error eliminando asistencia:', error)
+    useToast().error('Error al eliminar', error.message || 'Error de conexión')
+  } finally {
+    eliminandoAsistencia.value = false
   }
 }
 
@@ -1503,45 +1739,10 @@ const getRoleDistribution = (): RoleDistribution[] => {
   }));
 };
 
-const shareEvent = () => {
-  if (!event.value) return;
-  
-  if (navigator.share) {
-    navigator.share({
-      title: event.value.title,
-      text: event.value.description,
-      url: window.location.href,
-    });
-  } else {
-    navigator.clipboard.writeText(window.location.href);
-    alert('Enlace copiado al portapapeles');
-  }
-};
-
-const exportAttendees = async () => {
-  if (!event.value?.attendeesList) return;
-  
-  try {
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + "Nombre,Rol,Fecha de Confirmación\n"
-      + event.value.attendeesList.map(a => `${a.name},${a.role},${a.confirmedAt}`).join("\n");
-    
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `asistentes_${event.value.code}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  } catch (err) {
-    console.error('Error exporting attendees:', err);
-    alert('Error al exportar la lista de asistentes');
-  }
-};
-
 // Lifecycle
 onMounted(() => {
   loadEventData();
+  loadCategoryFilterData();
 });
 
 // Limpiar el escáner cuando el componente se desmonte
@@ -1641,5 +1842,35 @@ button:hover {
   border-radius: 8px;
   box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
   pointer-events: none;
+}
+
+/* Estilos para el botón flotante */
+.floating-button {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 40;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 10px 25px rgba(124, 58, 237, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.floating-button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 15px 35px rgba(124, 58, 237, 0.4);
+  background: linear-gradient(135deg, #6d28d9, #5b21b6);
+}
+
+.floating-button:active {
+  transform: scale(0.95);
 }
 </style>

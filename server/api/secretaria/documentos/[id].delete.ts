@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
       // Cambiar estado a cancelado
       await connection.execute(`
         UPDATE secretaria_documentos 
-        SET estado = 'cancelado', updated_at = NOW()
+        SET estado = 'eliminado', updated_at = NOW()
         WHERE id = ?
       `, [id])
 
@@ -58,8 +58,8 @@ export default defineEventHandler(async (event) => {
       
       await connection.execute(`
         INSERT INTO secretaria_documentos_historial (
-          id, documento_id, tipo_cambio, estado_anterior, estado_nuevo,
-          comentario
+          id, documento_id, accion, estado_anterior, estado_nuevo,
+          comentarios
         ) VALUES (?, ?, ?, ?, ?, ?)
       `, [
         historialId,

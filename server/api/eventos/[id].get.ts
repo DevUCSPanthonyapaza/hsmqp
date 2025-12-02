@@ -22,18 +22,21 @@ export default defineEventHandler(async (event) => {
         e.fecha as date,
         e.inicio as startTime,
         e.finalizado as endTime,
+        e.lugar as locationId,
         COALESCE(s.nombre, e.lugar) as location,
         CASE 
           WHEN s.nombre IS NOT NULL THEN 'Salón'
           ELSE 'Recorrido procesional'
         END as locationType,
-        e.organizado_por as organizer_name,
-        'Hermano Mayor' as organizer_role,
+        u.id as organizer_id,
+        u.name as organizer_name,
+        r.name as organizer_role,
         e.estado as status,
         et.tipo_evento as category,
         e.capacidad_maxima as capacity,
         e.asistentes_confirmados as attendees,
         e.codigo_tipo_evento as code,
+        e.codigo_acceso as accessCode,
         e.imagen_evento as image,
         e.requiere_registro,
         e.es_publico,
@@ -42,8 +45,10 @@ export default defineEventHandler(async (event) => {
         COUNT(DISTINCT ea.id) as asistentes_confirmados_count
       FROM eventos e
       LEFT JOIN evento_tipo et ON e.codigo_tipo_evento = et.codigo_evento
-      LEFT JOIN salones s ON e.salon_id = s.id
+      LEFT JOIN salones s ON e.lugar = s.id
       LEFT JOIN eventos_asistencias ea ON e.id = ea.evento_id AND ea.asistencia = 1
+      LEFT JOIN users u ON e.organizado_por = u.id
+      LEFT JOIN roles r ON u.role_id = r.id
       WHERE e.id = ?
       GROUP BY e.id
     `, [id])
@@ -62,6 +67,8 @@ export default defineEventHandler(async (event) => {
       SELECT 
         ea.id,
         cd.nombres as name,
+        cd.dni as dni,
+        cd.codigo as codigo,
         cd.apellidos,
         COALESCE(cc.nombre, 'Participante') as role,
         DATE(ea.fecha_registro) as confirmedAt,
@@ -70,7 +77,7 @@ export default defineEventHandler(async (event) => {
       JOIN colegiado_data cd ON ea.hermano_id = cd.colegiado_id
       LEFT JOIN colegiado_asignaciones ca ON cd.colegiado_id = ca.colegiado_id AND ca.activa = 1
       LEFT JOIN colegiado_categorias cc ON ca.categoria_id = cc.id
-      WHERE ea.evento_id = ? AND ea.asistencia = 1
+      WHERE ea.evento_id = ? AND ea.asistencia = 1 and cd.estado_actual != 'eliminado'
       ORDER BY ea.fecha_registro DESC
     `, [id])
 

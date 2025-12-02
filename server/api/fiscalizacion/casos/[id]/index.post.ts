@@ -135,7 +135,7 @@ async function archivarCaso(casoId: string, datos: any) {
 
     await executeQuery(
       `INSERT INTO fiscalizacion_seguimientos (id, caso_id, accion, descripcion, fecha, usuario_id, usuario_nombre, tipo_seguimiento, created_at)
-       VALUES (?, ?, 'Archivo de caso', ?, ?, ?, ?, 'sistema', NOW())`,
+       VALUES (?, ?, 'Archivo de caso', ?, ?, ?, ?, 'cierre', NOW())`,
       [seguimientoId, casoId, descripcion, fecha, usuario_id, usuario_nombre]
     )
 

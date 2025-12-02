@@ -44,10 +44,10 @@ export default defineEventHandler(async (event) => {
         cd.codigo,
         cd.estado_actual
       FROM colegiado_data cd
-      WHERE cd.colegiado_id = ? 
+      WHERE cd.estado_actual != 'eliminado' and (cd.colegiado_id = ? 
          OR cd.dni = ?
          OR cd.codigo = ?
-         OR cd.users_id = ?
+         OR cd.users_id = ?)
       LIMIT 1
     `, [colegiadoId, colegiadoId, colegiadoId, colegiadoId])
 

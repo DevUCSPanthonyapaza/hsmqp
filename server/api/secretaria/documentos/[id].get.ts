@@ -35,12 +35,13 @@ export default defineEventHandler(async (event) => {
         h.nombres as solicitante_nombres,
         h.apellidos as solicitante_apellidos,
         h.dni as solicitante_dni,
+        u.id as usuario_asignado_id,
         u.name as usuario_asignado_nombre
       FROM secretaria_documentos d
       INNER JOIN secretaria_documentos_tipos dt ON d.documento_tipo_id = dt.id
       LEFT JOIN secretaria_flujos_tipos ft ON d.flujo_tipo_id = ft.id
       LEFT JOIN colegiado_data h ON d.solicitante_id = h.colegiado_id
-      LEFT JOIN users u ON d.usuario_asignado_id = u.id
+      LEFT JOIN users u ON d.created_by = u.id
       WHERE d.id = ?
     `, [id])
 
@@ -192,6 +193,7 @@ export default defineEventHandler(async (event) => {
       fecha_vencimiento: documento.fecha_vencimiento,
       fecha_completado: documento.fecha_completado,
       created_at: documento.created_at,
+      created_by: documento.created_by,
       updated_at: documento.updated_at,
       
       // Tipo de documento

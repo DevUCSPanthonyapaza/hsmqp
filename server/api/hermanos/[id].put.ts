@@ -98,6 +98,7 @@ export default defineEventHandler(async (event) => {
       const tipo = String(doc.name).replace('documento_', '')
       const extension = (doc.filename || 'documento.pdf').split('.').pop() || 'pdf'
       
+      // ✅ NORMALIZAR EL TIPO DE DOCUMENTO
       const tipoNormalizado = tipoDocumentoMap[tipo] || tipo.toUpperCase()
       const nombreArchivo = `${tipoNormalizado}_${docId}.${extension}`
       const ruta = join('uploads', 'documentos', nombreArchivo)
@@ -105,29 +106,29 @@ export default defineEventHandler(async (event) => {
       try {
         await writeFile(join(process.cwd(), 'public', ruta), doc.data)
         
-        // Verificar si ya existe un documento de este tipo para este hermano
+        // ✅ VERIFICAR CORRECTAMENTE SI EL DOCUMENTO EXISTE
         const documentoExiste = await executeQuerySingle(
           'SELECT id FROM colegiado_documentos WHERE colegiado_id = ? AND tipo_documento = ?',
-          [id, tipo]
+          [id, tipoNormalizado]  // ✅ Usar tipo normalizado
         )
 
         if (documentoExiste) {
-          // Actualizar documento existente
+          // ✅ ACTUALIZAR documento existente
           await executeQuery(
             `UPDATE colegiado_documentos 
-             SET nombre_archivo = ?, ruta_archivo = ?, tamaño_archivo = ?, tipo_mime = ?, updated_at = NOW()
-             WHERE colegiado_id = ? AND tipo_documento = ?`,
-            [nombreArchivo, ruta, doc.data.length, doc.type, id, tipo]
+            SET nombre_archivo = ?, ruta_archivo = ?, tamaño_archivo = ?, tipo_mime = ?, fecha_actualizacion = NOW()
+            WHERE colegiado_id = ? AND tipo_documento = ?`,  // ✅ Filtro correcto
+            [nombreArchivo, ruta, doc.data.length, doc.type, id, tipoNormalizado]
           )
-          console.log(`✅ Documento actualizado: ${nombreArchivo}`)
+          console.log(`✅ Documento actualizado: ${nombreArchivo} (${tipoNormalizado})`)
         } else {
-          // Insertar nuevo documento
+          // ✅ INSERTAR nuevo documento
           await executeQuery(
             `INSERT INTO colegiado_documentos (id, colegiado_id, tipo_documento, nombre_archivo, ruta_archivo, tamaño_archivo, tipo_mime)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [docId, id, tipo, nombreArchivo, ruta, doc.data.length, doc.type]
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [docId, id, tipoNormalizado, nombreArchivo, ruta, doc.data.length, doc.type]
           )
-          console.log(`✅ Nuevo documento guardado: ${nombreArchivo}`)
+          console.log(`✅ Nuevo documento guardado: ${nombreArchivo} (${tipoNormalizado})`)
         }
       } catch (err) {
         console.error(`❌ Error guardando documento ${doc.filename}:`, err)

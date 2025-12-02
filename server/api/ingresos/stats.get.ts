@@ -1,3 +1,4 @@
+//server/api/ingresos/stats.get.ts
 import { getPool } from '../../utils/database'
 
 // Función helper para parsear safe

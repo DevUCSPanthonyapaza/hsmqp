@@ -197,6 +197,13 @@
                     <ExclamationTriangleIcon class="w-4 h-4" aria-hidden="true" />
                     Aplicar Sanción
                   </button>
+                  <button 
+                    @click="confirmDeleteFlow(caso.id, caso.titulo)"
+                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium flex items-center gap-2"
+                  >
+                    <TrashIcon class="w-4 h-4" aria-hidden="true" />
+                    Eliminar
+                  </button>
                 </div>
               </div>
             </div>
@@ -351,13 +358,15 @@ import {
   EyeIcon,
   ExclamationTriangleIcon,
   ClockIcon,
-  DocumentChartBarIcon
+  DocumentChartBarIcon,
+  TrashIcon
 } from '@heroicons/vue/24/outline'
 
 // Composables
 const {
   obtenerEstadisticas,
   obtenerCasos,
+  eliminarCaso,
   obtenerSancionesVigentes,
   obtenerRevocacionesPendientes,
   obtenerActividadReciente,
@@ -372,7 +381,7 @@ const {
 const loading = ref(true)
 const filtroEstado = ref('todos')
 const filtroGravedad = ref('todas')
-
+const toast = useToast()
 // Datos reactivos
 const casos = ref([])
 const sancionesVigentes = ref([])
@@ -391,7 +400,7 @@ const estadisticas = reactive({
 
 const paginacion = reactive({
   page: 1,
-  limit: 10,
+  limit: 5,
   total: 0,
   pages: 0
 })
@@ -431,6 +440,7 @@ const cargarDashboard = async () => {
 
     if (casosRes.success) {
       casos.value = casosRes.data
+      console.log('Casos cargados:', casos.value)
       Object.assign(paginacion, casosRes.pagination)
     }
 
@@ -467,6 +477,33 @@ const cambiarPagina = (nuevaPagina) => {
   if (nuevaPagina >= 1 && nuevaPagina <= paginacion.pages) {
     paginacion.page = nuevaPagina
     cargarDashboard()
+  }
+}
+
+// Métodos de Acción - AGREGAR ESTAS NUEVAS FUNCIONES
+const confirmDeleteFlow = async (casoId: number, casoTitulo: string) => {
+  if (confirm(`¿Estás seguro de que deseas eliminar el flujo "${casoTitulo}"? Esta acción no se puede deshacer.`)) {
+    await deleteFlow(casoId);
+  }
+}
+
+const deleteFlow = async (casoId: number) => {
+  try {
+    loading.value = true;
+    
+    // Usar el composable para eliminar el documento
+    await eliminarCaso(casoId.toString());
+    
+    toast.success('Flujo eliminado', 'El flujo ha sido eliminado correctamente');
+    
+    // Recargar los datos para actualizar la lista
+    await cargarDashboard();
+    
+  } catch (err) {
+    console.error('Error eliminando flujo:', err);
+    toast.error('Error al eliminar', 'No se pudo eliminar el flujo');
+  } finally {
+    loading.value = false;
   }
 }
 

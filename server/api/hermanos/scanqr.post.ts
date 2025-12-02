@@ -124,10 +124,10 @@ export default defineEventHandler(async (event) => {
 
       FROM colegiado_data cd
       LEFT JOIN estados e ON e.id = cd.estado__id
-      WHERE cd.codigo = ? 
+      WHERE cd.estado_actual != 'eliminado' and (cd.codigo = ? 
          OR cd.dni = ?
          OR cd.colegiado_id = ?
-         OR cd.users_id = ?
+         OR cd.users_id = ?)
     `
 
     const params = [codigo_qr, codigo_qr, codigo_qr, codigo_qr]
