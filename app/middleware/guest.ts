@@ -1,3 +1,4 @@
+//app/middleware/guest.ts
 export default defineNuxtRouteMiddleware(() => {
   const { isLoggedIn } = useAuth()
   

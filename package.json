@@ -30,6 +30,7 @@
     "bcrypt": "^6.0.0",
     "bcryptjs": "^2.4.3",
     "chart.js": "^4.5.0",
+    "child-process-promise": "^2.2.1",
     "cropperjs": "^1.5.13",
     "dom-to-image-more": "^3.7.1",
     "fabric": "^6.0.0",

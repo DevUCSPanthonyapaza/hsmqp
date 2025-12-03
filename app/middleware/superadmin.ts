@@ -1,5 +1,6 @@
 /**
  * Middleware para verificar que solo los superadministradores puedan acceder
+ * app/middleware/superadmin.ts
  */
 export default defineNuxtRouteMiddleware(async (to) => {
   const { user } = useAuth()

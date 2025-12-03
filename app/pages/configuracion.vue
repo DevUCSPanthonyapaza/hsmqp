@@ -11,7 +11,7 @@
     </div>
 
     <!-- Main Content -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div v-if="!accesoDenegado" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="flex gap-8">
         <!-- Sidebar con pestañas verticales agrupadas -->
         <div class="w-64 flex-shrink-0">
@@ -94,7 +94,7 @@
           <TiposMovimiento v-if="activeTab === 'tipos-movimiento'" />
           
           <!-- Sistema Tab -->
-          <ConfiguracionSistema v-if="activeTab === 'sistema'" />
+          <ConfiguracionSistema v-if="activeTab === 'sistema'" :is-admin="esAdmin" />
           
           <!-- Usuarios Tab -->
           <GestionUsuarios v-if="activeTab === 'usuarios'" />
@@ -107,11 +107,31 @@
         </div>
       </div>
     </div>
+
+    <!-- Acceso Denegado -->
+    <div v-else class="flex items-center justify-center min-h-[70vh]">
+      <div class="text-center p-8 max-w-md">
+        <div class="bg-red-50 border border-red-200 rounded-lg p-8">
+          <svg class="h-16 w-16 text-red-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.998-.833-2.732 0L4.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <h2 class="text-2xl font-bold text-red-800 mb-2">Acceso Denegado</h2>
+          <p class="text-red-600 mb-6">No tienes permisos de administrador para acceder a esta sección.</p>
+          <button 
+            @click="redirectToDashboard"
+            class="px-6 py-3 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Volver al Dashboard
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 // Importar componentes existentes
 import ConceptosIngresos from '~/components/configuracion/ConceptosIngresos.vue'
 import TiposDocumentoIngresos from '~/components/configuracion/TiposDocumentoIngresos.vue'
@@ -131,10 +151,44 @@ import RequerimientosTipos from '~/components/configuracion/RequerimientosTipos.
 import TiposDocumentoEgresos from '~/components/configuracion/TiposDocumentoEgresos.vue'
 import ConfiguracionSecretaria from '@/components/configuracion/ConfiguracionSecretaria.vue'
 
+// Composable de autenticación
+const { user, hasRole, isLoggedIn } = useAuth()
+const router = useRouter()
+const esAdmin = computed(() => hasRole('Superadministrador') || hasRole('admin') || hasRole('Administrador'))
+
 // Estado reactivo
 const activeTab = ref('conceptos')
+const accesoDenegado = ref(false)
 
-// Configuración de pestañas agrupadas (actualizada con secretaria)
+// Verificar acceso al montar
+onMounted(() => {
+  verificarAcceso()
+})
+
+// Watch para cambios en autenticación
+watch([() => user.value, () => isLoggedIn.value], () => {
+  verificarAcceso()
+})
+
+const verificarAcceso = () => {
+  if (!isLoggedIn.value) {
+    // Redirigir a login si no está autenticado
+    router.push('/login')
+    return
+  }
+
+  if (!esAdmin.value) {
+    accesoDenegado.value = true
+  } else {
+    accesoDenegado.value = false
+  }
+}
+
+const redirectToDashboard = () => {
+  router.push('/dashboard')
+}
+
+// Configuración de pestañas agrupadas
 const tabGroups = [
   {
     id: 'grupo-finanzas',
@@ -155,7 +209,7 @@ const tabGroups = [
       { id: 'tipos-eventos', name: 'Tipos de Eventos' },
       { id: 'documentos-tipos', name: 'Tipos de Documentos' },
       { id: 'requerimientos-tipos', name: 'Tipos de Requerimientos' },
-      { id: 'secretaria', name: 'Secretaría' } // Nueva pestaña añadida
+      { id: 'secretaria', name: 'Secretaría' }
     ]
   },
   {
@@ -181,7 +235,6 @@ const tabGroups = [
 
 // Meta del head
 definePageMeta({
-  middleware: 'auth',
   layout: 'default'
 })
 
@@ -191,7 +244,6 @@ useHead({
 </script>
 
 <style scoped>
-/* Estilos adicionales si son necesarios */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;

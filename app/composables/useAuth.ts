@@ -92,6 +92,44 @@ const verifyToken = async (): Promise<boolean> => {
   }
 }
 
+const refreshTokenIfNeeded = async (): Promise<string | null> => {
+  if (!token.value) return null
+  
+  try {
+    const response = await $fetch<AuthResponse>('/api/auth/verify-token', {
+      headers: {
+        Authorization: `Bearer ${token.value}`
+      }
+    })
+    
+    if (response.success) {
+      return token.value
+    }
+    
+    // Intentar refresh si tu API lo soporta
+    const refreshResponse = await $fetch<AuthResponse>('/api/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token.value}`
+      }
+    })
+    
+    if (refreshResponse.success && refreshResponse.token) {
+      token.value = refreshResponse.token
+      return refreshResponse.token
+    }
+    
+    // Si no se pudo refrescar, limpiar
+    logout()
+    return null
+    
+  } catch (error) {
+    console.error('Error refreshing token:', error)
+    logout()
+    return null
+  }
+}
+
   // Login
   const login = async (credentials: LoginRequest): Promise<AuthResponse> => {
     try {
@@ -220,6 +258,8 @@ const verifyToken = async (): Promise<boolean> => {
     changePassword,
     hasPermission,
     hasRole,
-    setInitialized
+    setInitialized,
+    refreshTokenIfNeeded,
+    clearExpiredToken
   }
 }

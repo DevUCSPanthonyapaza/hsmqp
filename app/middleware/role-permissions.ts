@@ -1,3 +1,4 @@
+//app/middleware/role-permissions.ts
 export default defineNuxtRouteMiddleware(async (to) => {
   const { user } = useAuth()
 

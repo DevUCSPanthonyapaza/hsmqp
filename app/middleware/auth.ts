@@ -1,3 +1,4 @@
+//app/middleware/auth.ts
 export default defineNuxtRouteMiddleware(() => {
   const { token, user, isInitializing } = useAuth()
   
