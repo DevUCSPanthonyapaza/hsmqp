@@ -407,23 +407,6 @@
           <!-- Vista previa de Ticketera (usando el componente original pero mejorado) -->
           <div class="bg-white rounded-xl shadow-sm p-6 border border-purple-100">
             <h2 class="text-lg font-bold text-gray-900 mb-4 text-center">Vista Previa del Ticket</h2>
-<<<<<<< Updated upstream
-            <div ref="ticketeraContainer" class="flex justify-center">
-              <IngresosTicketeraReciboDetallada
-                v-if="ingreso"
-                :codigo="ingreso.receptor?.codigo || ''"
-                :dni="ingreso.receptor?.numero_documento || ''"
-                :nombre="`${ingreso.receptor?.nombres || ''} ${ingreso.receptor?.apellidos || ''}`.trim() || 'N/A'"
-                :direccion="ingreso.receptor?.direccion || ''"
-                :tipo-documento="ingreso.tipo_documento"
-                :serie="ingreso.serie"
-                :numero="ingreso.numero"
-                :total="ingreso.total_soles"
-                :fecha="ingreso.fecha_emision"
-                :detalles="formatearDetallesParaTicketera()"
-                :aplica-i-g-v="ingreso.aplicaIGV"
-              />
-=======
             
             <!-- Contenedor de vista previa optimizado -->
             <div ref="ticketeraContainer" class="ticketera-preview-container">
@@ -599,7 +582,6 @@
             
             <div class="mt-4 text-center text-sm text-gray-500">
               Vista previa optimizada para impresión
->>>>>>> Stashed changes
             </div>
           </div>
         </div>
