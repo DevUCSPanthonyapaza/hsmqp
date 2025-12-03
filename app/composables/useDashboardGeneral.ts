@@ -311,11 +311,7 @@ export default function useDashboardGeneral() {
       }) || []
 
       // Datos estáticos para complementar
-      const alertasCriticas: AlertaCritica[] = [
-        { id: 1, icono: '⚠️', mensaje: '3 hermanos con deuda mayor a 3 meses' },
-        { id: 2, icono: '📋', mensaje: '5 documentos pendientes de aprobación' },
-        { id: 3, icono: '💰', mensaje: 'Presupuesto del próximo evento requiere revisión' }
-      ]
+      const alertasCriticas: AlertaCritica[] = []
 
       const accionesRapidas: AccionRapida[] = [
         { id: 1, icono: '👥', label: 'Nuevo Hermano' },

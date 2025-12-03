@@ -49,6 +49,7 @@
               </button>
               
               <button
+                v-if="esAdmin"
                 @click="activarEdicion"
                 :disabled="saving"
                 class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1095,6 +1096,9 @@
 
 <script lang="ts" setup>
 import { useTicketeraEngine } from '~/composables/useTicketeraEngine'
+
+const {user: usuarioActual, hasRole} = useAuth()
+const esAdmin = computed(() => hasRole('Superadministrador') || hasRole('CONTADOR'))
 
 // Configuración de ruta
 const route = useRoute()

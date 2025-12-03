@@ -627,7 +627,7 @@
 
           <div class="flex gap-3">
             <button
-              @click="navigateTo('/secretaria')"
+              @click="navigateTo('/secretaria/activos')"
               class="px-6 py-3 text-gray-700 border border-gray-300 rounded-lg hover:border-gray-400 transition-colors font-medium"
             >
               Cancelar

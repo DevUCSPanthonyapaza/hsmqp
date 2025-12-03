@@ -480,7 +480,7 @@
                   
                   <!-- Botón de eliminar/anular -->
                   <button 
-                    v-if="egreso.estado !== 'anulado'"
+                    v-if="egreso.estado !== 'anulado' && esAdmin"
                     @click="eliminarEgreso(egreso.id, false)"
                     class="text-red-600 hover:text-red-900 transition-colors"
                     title="Anular egreso"
@@ -682,6 +682,10 @@ interface Paginacion {
   inicio: number
   fin: number
 }
+
+const {user: usuarioActual, hasRole} = useAuth()
+const esAdmin = computed(() => hasRole('Superadministrador') || hasRole('CONTADOR'))
+
 
 // Estado
 const mostrarTodasCategorias = ref(false)

@@ -1139,7 +1139,7 @@
       </div>
 
       <!-- Vista de Reportes -->
-      <div v-if="currentSection === 'reportes' && canAccessSection('reportes')" class="space-y-6">
+      <div v-if="currentSection === 'reportes' && canAccessSection('reportes') && esDesarrollado" class="space-y-6">
         <!-- Filtro de Tiempo -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div class="flex items-center justify-between">
@@ -1442,6 +1442,8 @@ const globalFilter = ref({
   fechaFin: ''
 })
 
+const esDesarrollado = ref(false)
+
 // Estado reactivo
 const currentSection = ref('dashboard')
 const currentTimePeriod = ref('mes')
@@ -1469,11 +1471,11 @@ const timePeriods = [
 // Navegación completa
 const mainNavigation = [
   { id: 'dashboard', icon: 'dashboard', label: 'Dashboard', notification: 0 },
-  { id: 'hermanos', icon: 'users', label: 'Hermanos', notification: 5 },
-  { id: 'tesoreria', icon: 'currency', label: 'Tesorería', notification: 3 },
-  { id: 'documentos', icon: 'documents', label: 'Documentos', notification: 8 },
-  { id: 'eventos', icon: 'calendar', label: 'Eventos', notification: 2 },
-  { id: 'reportes', icon: 'chart', label: 'Reportes', notification: 0 }
+  { id: 'hermanos', icon: 'users', label: 'Hermanos', notification: 0 },
+  { id: 'tesoreria', icon: 'currency', label: 'Tesorería', notification: 0 },
+  { id: 'documentos', icon: 'documents', label: 'Documentos', notification: 0 },
+  { id: 'eventos', icon: 'calendar', label: 'Eventos', notification: 0 }
+  //{ id: 'reportes', icon: 'chart', label: 'Reportes', notification: 0 }
 ]
 
 // Navegación filtrada según rol

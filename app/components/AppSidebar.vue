@@ -449,21 +449,6 @@
                       Crear nuevo Documento
                     </NuxtLink>
                   </li>
-                  <li v-if="canAccess('secretaria_configuracion')">
-                    <NuxtLink 
-                      to="/secretaria/PlantillaFlujos"
-                      @click="handleMobileLinkClick"
-                      :class="[
-                        'group flex items-center px-3 py-2 rounded-lg text-sm transition-all duration-300',
-                        $route.path === '/secretaria/PlantillaFlujos' 
-                          ? 'bg-purple-100/70 text-purple-800 shadow-sm' 
-                          : 'text-gray-600 hover:bg-purple-50 hover:text-purple-700'
-                      ]"
-                    >
-                      <div class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-3 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-                      Configuración
-                    </NuxtLink>
-                  </li>
                 </ul>
               </Transition>
             </div>
@@ -774,7 +759,6 @@ const userPermissions = ref({
     secretaria: true,
     secretaria_gestion: true,
     secretaria_crear: true,
-    secretaria_configuracion: true,
     asistencia: true,
     asistencia_eventos: true,
     asistencia_salas: true,
@@ -800,7 +784,6 @@ const userPermissions = ref({
     secretaria: true,
     secretaria_gestion: true,
     secretaria_crear: true,
-    secretaria_configuracion: true,
     asistencia: true,
     asistencia_eventos: true,
     asistencia_salas: true,
@@ -826,7 +809,6 @@ const userPermissions = ref({
     secretaria: false,
     secretaria_gestion: false,
     secretaria_crear: false,
-    secretaria_configuracion: false,
     asistencia: false,
     asistencia_eventos: false,
     asistencia_salas: false,
@@ -852,7 +834,6 @@ const userPermissions = ref({
     secretaria: true,
     secretaria_gestion: true,
     secretaria_crear: true,
-    secretaria_configuracion: true,
     asistencia: true,
     asistencia_eventos: true,
     asistencia_salas: true,
@@ -878,7 +859,6 @@ const userPermissions = ref({
     secretaria: false,
     secretaria_gestion: false,
     secretaria_crear: false,
-    secretaria_configuracion: false,
     asistencia: false,
     asistencia_eventos: false,
     asistencia_salas: false,

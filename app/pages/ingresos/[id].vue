@@ -25,7 +25,7 @@
         
         <div class="flex space-x-2">
           <button
-            v-if="!editando"
+            v-if="!editando && esAdmin"
             @click="activarEdicion"
             class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors shadow-sm text-sm"
           >
@@ -598,6 +598,9 @@ import { useTicketeraEngine } from '@/composables/useTicketeraEngine'
 definePageMeta({
   middleware: ['auth']
 })
+
+const {user: usuarioActual, hasRole} = useAuth()
+const esAdmin = computed(() => hasRole('Superadministrador') || hasRole('CONTADOR'))
 
 const route = useRoute()
 const ticketeraEngine = useTicketeraEngine()

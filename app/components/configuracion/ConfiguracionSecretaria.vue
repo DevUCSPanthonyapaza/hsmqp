@@ -181,7 +181,7 @@
                   @click="deleteFlow(flow.id)" 
                   class="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50 transition-colors"
                   title="Eliminar flujo"
-                >
+                > elim
                   <i class="pi pi-trash"></i>
                 </button>
               </div>
@@ -352,7 +352,7 @@
                   class="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50 transition-colors"
                   title="Eliminar documento"
                 >
-                  <i class="pi pi-trash"></i>
+                  elim<i class="pi pi-trash"></i>
                 </button>
               </div>
             </div>
