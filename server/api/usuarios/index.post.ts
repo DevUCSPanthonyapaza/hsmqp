@@ -1,5 +1,5 @@
 import { executeQuery, executeQuerySingle } from '../../utils/database'
-import bcrypt from 'bcrypt'
+import bcrypt from 'bcryptjs'
 
 // Función para generar UUID v4
 function generateUUID() {

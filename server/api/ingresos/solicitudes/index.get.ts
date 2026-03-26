@@ -22,12 +22,12 @@ export default defineEventHandler(async (event) => {
     const params: any[] = []
 
     if (estado && estado !== 'todos') {
-      whereConditions.push('sa.estado = ? COLLATE utf8mb4_unicode_ci')
+      whereConditions.push('sa.estado = ?')
       params.push(estado)
     }
 
     if (tipo) {
-      whereConditions.push('sa.tipo = ? COLLATE utf8mb4_unicode_ci')
+      whereConditions.push('sa.tipo = ?')
       params.push(tipo)
     }
 
@@ -80,10 +80,10 @@ export default defineEventHandler(async (event) => {
         cc.nombre as categoria_nombre,
         ccu.nombre as cuadrilla_nombre
       FROM ingreso_solicitudes_aprobacion sa
-      LEFT JOIN colegiado_data cd ON sa.solicitante_id = cd.colegiado_id COLLATE utf8mb4_unicode_ci
-      LEFT JOIN users u ON sa.aprobador_id = u.id COLLATE utf8mb4_unicode_ci
-      LEFT JOIN colegiado_categorias cc ON sa.categoria_id = cc.id COLLATE utf8mb4_unicode_ci
-      LEFT JOIN colegiado_cuadrillas ccu ON sa.cuadrilla_id = ccu.id COLLATE utf8mb4_unicode_ci
+      LEFT JOIN colegiado_data cd ON sa.solicitante_id = cd.colegiado_id
+      LEFT JOIN users u ON sa.aprobador_id = u.id
+      LEFT JOIN colegiado_categorias cc ON sa.categoria_id = cc.id
+      LEFT JOIN colegiado_cuadrillas ccu ON sa.cuadrilla_id = ccu.id
       WHERE ${whereClause}
       ORDER BY sa.fecha_solicitud DESC
       LIMIT ${limitNum} OFFSET ${offset}

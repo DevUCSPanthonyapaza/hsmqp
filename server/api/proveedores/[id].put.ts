@@ -1,3 +1,4 @@
+//api/proveedores/[id].put.ts
 import { executeQuery } from '../../utils/database'
 import type { CrearProveedorRequest, ProveedorResponse } from '~/shared/types/egresos'
 
@@ -71,8 +72,7 @@ export default defineEventHandler(async (event) => {
         nombre_comercial = ?,
         direccion = ?,
         telefono = ?,
-        correo = ?,
-        updated_at = NOW()
+        correo = ?
       WHERE id = ?
     `
 

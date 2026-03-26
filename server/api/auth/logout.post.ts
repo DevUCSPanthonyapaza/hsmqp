@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
     const authHeader = getHeader(event, 'authorization')
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('Token de autorización requerido')
       return {
         success: false,
         message: 'Token de autorización requerido'
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
     const payload = verifyToken(token)
 
     if (!payload) {
+      console.log('Token inválido')
       return {
         success: false,
         message: 'Token inválido'
@@ -24,6 +26,7 @@ export default defineEventHandler(async (event) => {
 
     // Invalidar sesión
     await invalidateSession(payload.sessionId)
+    console.log('Sesión invalidada:', payload.sessionId)
 
     return {
       success: true,

@@ -1,3 +1,4 @@
+//api/proveedores/[id].delete.ts
 import { executeQuery } from '../../utils/database'
 import type { ProveedorResponse } from '~/shared/types/egresos'
 
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
 
     // Verificar si el proveedor tiene egresos asociados
     const egresosAsociados = await executeQuery(
-      'SELECT COUNT(*) as total FROM egreso WHERE proveedor_id = ?',
+      'SELECT COUNT(*) as total FROM egreso WHERE idproveedor = ?',
       [id]
     )
 

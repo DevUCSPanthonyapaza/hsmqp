@@ -1,3 +1,4 @@
+//api/proveedores/index.get.ts
 import { executeQuery } from '../../utils/database'
 import type { ProveedoresResponse, FiltrosProveedor } from '~/shared/types/egresos'
 

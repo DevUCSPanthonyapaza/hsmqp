@@ -1,0 +1,7 @@
+=== INICIO DE LIMPIEZA: Wed Dec  3 07:00:57 -05 2025 ===
+Base de datos: hsmaqp
+Host: localhost
+Usuario: root
+mysql: [Warning] Using a password on the command line interface can be insecure.
+=== LIMPIEZA COMPLETADA: Wed Dec  3 07:01:00 -05 2025 ===
+mysql: [Warning] Using a password on the command line interface can be insecure.

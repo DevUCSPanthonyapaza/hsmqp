@@ -15,12 +15,12 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt'
   ],
 
-  // Configuración PWA optimizada para Scanner de Asistencia
+  // Configuración PWA optimizada para Sistema HSMAQP
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'Scanner de Asistencia',
-      short_name: 'Scanner',
+      name: 'Sistema HSMAQP',
+      short_name: 'HSMAQP',
       description: 'Sistema de registro de asistencia por QR para eventos',
       theme_color: '#7c3aed',
       background_color: '#ffffff',
@@ -36,14 +36,16 @@ export default defineNuxtConfig({
           type: 'image/png'
         },
         {
-          src: 'pwa-192x192.png',
+          src: '/icon-192x192.png',
           sizes: '192x192',
-          type: 'image/png'
+          type: 'image/png',
+          purpose: 'any'
         },
         {
-          src: 'pwa-512x512.png',
+          src: '/icon-512x512.png',
           sizes: '512x512',
-          type: 'image/png'
+          type: 'image/png',
+          purpose: 'any'
         },
         {
           src: 'maskable-icon-512x512.png',
@@ -69,6 +71,7 @@ export default defineNuxtConfig({
       ]
     },
     workbox: {
+      maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
       navigateFallback: null,
       runtimeCaching: [
@@ -230,7 +233,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#7c3aed' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
-        { name: 'apple-mobile-web-app-title', content: 'Scanner Asistencia' },
+        { name: 'apple-mobile-web-app-title', content: 'HSMA Sistema' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'msapplication-TileColor', content: '#7c3aed' },
         { name: 'msapplication-config', content: '/icons/browserconfig.xml' },
@@ -238,7 +241,8 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' },
         { rel: 'manifest', href: '/manifest.webmanifest' }
       ],
       htmlAttrs: {

@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({
+  definePageMeta({
   middleware: 'guest'
 })
 

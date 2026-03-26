@@ -47,25 +47,41 @@ const initAuth = async () => {
 
   try {
     const storedToken = localStorage.getItem('auth_token')
-    console.log('🔐 Token en localStorage:', storedToken)
-
+    
     if (storedToken) {
-      token.value = storedToken
-      const isValid = await verifyToken()
+      // Verificar si el token está expirado antes de usarlo
+      const isExpired = checkTokenExpiry(storedToken)
       
-      // Si el token no es válido, limpiarlo
-      if (!isValid) {
-        console.log('❌ Token inválido, limpiando...')
+      if (isExpired) {
+        console.log('🗑️ Token expirado, limpiando...')
         clearExpiredToken()
+      } else {
+        token.value = storedToken
+        const isValid = await verifyToken()
+        
+        if (!isValid) {
+          clearExpiredToken()
+        }
       }
-    } else {
-      console.log('❌ No hay token en localStorage')
     }
   } catch (error) {
     console.error('Error initializing auth:', error)
-    clearExpiredToken() // Limpiar en caso de error
+    clearExpiredToken()
   } finally {
     isInitializing.value = false
+  }
+}
+
+// Nueva función para verificar expiración
+const checkTokenExpiry = (token: string): boolean => {
+  try {
+    // Decodificar el token JWT (si es JWT)
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    const expiry = payload.exp * 1000 // Convertir a milisegundos
+    
+    return Date.now() > expiry
+  } catch {
+    return true // Si hay error, asumir expirado
   }
 }
 
@@ -171,24 +187,21 @@ const refreshTokenIfNeeded = async (): Promise<string | null> => {
   }
 
   // Logout
-  const logout = async () => {
-    try {
-      if (token.value) {
-        await $fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token.value}`
-          }
-        })
-      }
-    } catch (error) {
-      // Error silencioso en logout
-    } finally {
-      // Limpiar estado local
-      user.value = null
-      token.value = null
-    }
+const logout = async () => {
+  // Limpiar todo inmediatamente
+  user.value = null
+  token.value = null
+  
+  if (import.meta.client) {
+    localStorage.clear()
+    sessionStorage.clear()
+    
+    // Forzar recarga completa
+    window.location.href = '/login'
   }
+  
+  return { success: true }
+}
 
   // Verificar permisos
   const hasPermission = (permission: string): boolean => {

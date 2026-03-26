@@ -1,5 +1,5 @@
 import { executeQuery, executeQuerySingle } from '../../utils/database'
-import bcrypt from 'bcrypt'
+import bcrypt from 'bcryptjs'
 
 export default defineEventHandler(async (event) => {
   const usuarioId = getRouterParam(event, 'id')

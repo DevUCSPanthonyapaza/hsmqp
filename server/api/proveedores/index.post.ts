@@ -1,3 +1,4 @@
+//api/proveedores/index.post.ts
 import { v4 as uuidv4 } from 'uuid'
 import { executeQuery } from '../../utils/database'
 import type { CrearProveedorRequest, ProveedorResponse } from '~/shared/types/egresos'
@@ -49,8 +50,8 @@ export default defineEventHandler(async (event) => {
     const insertQuery = `
       INSERT INTO proveedor (
         id, tipo_documento, numero_documento, razon_social,
-        nombre_comercial, direccion, telefono, correo, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+        nombre_comercial, direccion, telefono, correo
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `
 
     await executeQuery(insertQuery, [
